@@ -93,6 +93,7 @@ SMOOTH = {0: 150.0, 1: 150.0, 2: 90.0, 3: 90.0, 4: 60.0, 5: 60.0, 6: 40.0, 7: 30
           11: 200.0, 12: 40.0}
 
 t0 = time.time()
+ROAD_STAGE_VERSION = 1   # raise when build_roads or junctions.py changes its output (the road stage cache, D133)
 KEEP = None             # (tx0, tz0, tx1, tz1) with --tiles: build only these tiles (quick test maps)
 
 
@@ -1253,7 +1254,9 @@ def _raster_tile(job):
         p[:, 0] = (wx[a:b] - ox) * s
         p[:, 1] = (wz[a:b] - oz) * s
         draw.line(p.ravel().tolist(), fill=C.L_WATER, width=max(1, int(round(wwidth[li] * s))))
-    return (tx, tz), img.tobytes()
+    # compressed (D133): 82,224 raw tiles of 262 KB each were 21.5 GB held for the whole build; most of a tile is
+    # one or two classes, so it packs to a few KB
+    return (tx, tz), zlib.compress(img.tobytes(), 1)
 
 
 def build_land(work, tiles_needed, workers):
@@ -1316,8 +1319,9 @@ def _init_heights(dem_folder):
 
 
 def _water_mask(land_bytes):
-    """Land-cover water cells at 4 m (the land-cover grid), for the shoreline distance (D33)."""
-    return np.frombuffer(land_bytes, dtype=np.uint8).reshape(LAND_RES, LAND_RES) == C.L_WATER
+    """Land-cover water cells at 4 m (the land-cover grid), for the shoreline distance (D33). The tile comes
+    compressed (D133)."""
+    return np.frombuffer(zlib.decompress(land_bytes), dtype=np.uint8).reshape(LAND_RES, LAND_RES) == C.L_WATER
 
 
 SHORE_SHIFT = 2.0        # metres: the water reaches this far past the land-cover water cells (thin streams keep water)
@@ -1345,6 +1349,7 @@ def _heights_tile(job):
     from scipy import ndimage
     from dem import fill_nan
     (tx, tz), masks = job
+    masks = [None if m is None else _water_mask(m) for m in masks]   # passed compressed (D133)
     dem = _hw['dem']
     has_water = any(m is not None and m.any() for m in masks)
     if has_water:
@@ -1390,8 +1395,8 @@ def _heights_tile(job):
 
 
 def build_heights(land, dem_folder, workers):
-    masks = {t: _water_mask(b) for t, b in land.items()}
-    masks = {t: (m if m.any() else None) for t, m in masks.items()}
+    # only tiles with water, and kept compressed (D133): a 262 KB mask for each of 82,224 tiles was 21.5 GB
+    masks = {t: (b if _water_mask(b).any() else None) for t, b in land.items()}
     jobs = []
     for (tx, tz) in land:
         jobs.append(((tx, tz), [masks.get((tx + i, tz + j)) for j in (-1, 0, 1) for i in (-1, 0, 1)]))
@@ -1548,13 +1553,12 @@ def main():
     dem = DemMosaic(args.dem, cache_blocks=160)
 
     # the whole road stage is kept for a whole-map build (D133: about an hour for all of Poland), named by what it
-    # depends on: the DEM's newest file and the road code's own files, so a change to either builds it afresh
+    # depends on: the DEM's newest file and ROAD_STAGE_VERSION (raise it when the road or junction code changes what
+    # it makes; the file's own date changed with every unrelated edit)
     stage = None
     if KEEP is None:
-        here = os.path.dirname(os.path.abspath(__file__))
-        code = max(int(os.path.getmtime(os.path.join(here, f))) for f in ('build.py', 'junctions.py'))
         demt = int(max((e.stat().st_mtime for e in os.scandir(args.dem) if e.name.endswith('.tif')), default=0))
-        stage = os.path.join(args.work, f'road_stage_{demt}_{code}.pkl')
+        stage = os.path.join(args.work, f'road_stage_{demt}_v{ROAD_STAGE_VERSION}.pkl')
     if stage and os.path.exists(stage):
         import pickle
         with open(stage, 'rb') as fh:
@@ -1598,7 +1602,7 @@ def main():
         blob += struct.pack('<I', 0 if pt is None else len(pt)) + (b'' if pt is None else pt.tobytes())
         br = barriers.get(t, [])
         blob += struct.pack('<I', len(br)) + b''.join(br)
-        blob += land[t]
+        blob += zlib.decompress(land[t])   # kept compressed until written (D133)
         blob += heights[t]
         wb = water.get(t)
         blob += struct.pack('<B', 0 if wb is None else 1) + (b'' if wb is None else wb)
