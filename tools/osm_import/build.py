@@ -1418,12 +1418,13 @@ def build_heights(land, dem_folder, workers, cache_dir=None):
     if cache_dir:
         os.makedirs(cache_dir, exist_ok=True)
         for name in sorted(os.listdir(cache_dir)):
-            if name.startswith('part_') and name.endswith('.pkl'):
+            if name.startswith(('part_', 'zpart_')) and name.endswith('.pkl'):
+                raw = name.startswith('part_')   # the first parts were saved uncompressed
                 with open(os.path.join(cache_dir, name), 'rb') as fh:
                     for t, hb, wb, missing in pickle.load(fh):
-                        out[t] = hb
+                        out[t] = zlib.compress(hb, 1) if raw else hb
                         if wb is not None:
-                            wout[t] = wb
+                            wout[t] = zlib.compress(wb, 1) if raw else wb
                         worst = max(worst, missing)
                 parts += 1
     jobs = []
@@ -1438,7 +1439,7 @@ def build_heights(land, dem_folder, workers, cache_dir=None):
     def save():
         nonlocal parts, pending
         if cache_dir and pending:
-            path = os.path.join(cache_dir, f'part_{parts:05d}.pkl')
+            path = os.path.join(cache_dir, f'zpart_{parts:05d}.pkl')
             with open(path + '.part', 'wb') as fh:
                 pickle.dump(pending, fh, protocol=pickle.HIGHEST_PROTOCOL)
             os.replace(path + '.part', path)
@@ -1447,6 +1448,9 @@ def build_heights(land, dem_folder, workers, cache_dir=None):
 
     with Pool(workers, initializer=_init_heights, initargs=(dem_folder,)) as pool:
         for n, (t, hb, wb, missing) in enumerate(pool.imap_unordered(_heights_tile, jobs, chunksize=8)):
+            # kept compressed until written: 264 KB raw a tile with water, about 20 GB for all of Poland (D134)
+            hb = zlib.compress(hb, 1)
+            wb = None if wb is None else zlib.compress(wb, 1)
             out[t] = hb
             if wb is not None:
                 wout[t] = wb
@@ -1650,8 +1654,9 @@ def main():
         br = barriers.get(t, [])
         blob += struct.pack('<I', len(br)) + b''.join(br)
         blob += zlib.decompress(land[t])   # kept compressed until written (D133)
-        blob += heights[t]
+        blob += zlib.decompress(heights[t])   # kept compressed until written (D134)
         wb = water.get(t)
+        wb = None if wb is None else zlib.decompress(wb)
         blob += struct.pack('<B', 0 if wb is None else 1) + (b'' if wb is None else wb)
         blob += encode_names(t)
         comp = zlib.compress(bytes(blob), 9)
