@@ -1559,6 +1559,7 @@ def main():
         import pickle
         with open(stage, 'rb') as fh:
             roads, jtiles = pickle.load(fh)
+        load_names(args.work)   # the road stage loads the shared name table; the buildings need it too
         log(f'roads and junctions from {os.path.basename(stage)}')
     else:
         roads, jtiles = build_roads(args.work, dem)
