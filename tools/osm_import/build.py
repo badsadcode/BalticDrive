@@ -590,6 +590,7 @@ def build_roads(work, dem):
     on_paved = roads_on_paved(paved, xy, off, attrs)
     junctions = junctions + paved
     jtiles = encode_junctions(junctions)
+    del junctions, paved   # packed into jtiles; 1.1 million surfaces for all of Poland (D133: memory)
 
     tapers = find_tapers(xy, off, node, nnodes, attrs)
     walks = estimate_pavements(work, xy, off, attrs)
@@ -772,12 +773,17 @@ def roads_on_paved(paved, xy, off, attrs):
     polys = [shapely.Polygon(p['xy'][:int(p['ends'][0])]) for p in paved]
     tree = shapely.STRtree(polys)
     cand = np.nonzero((attrs['cls'] >= 5) & (attrs['cls'] <= 9) & ((attrs['flags'] & F_RAIL) == 0))[0]
-    way = np.repeat(np.arange(len(attrs)), np.diff(off))
+    way = np.repeat(np.arange(len(attrs), dtype=np.int32), np.diff(off))
     sel = np.isin(way, cand)
     idx = np.nonzero(sel)[0]
+    del sel
     hit = np.zeros(len(xy), dtype=bool)
-    pi, _ = tree.query(shapely.points(xy[idx]), predicate='intersects')
-    hit[idx[np.unique(pi)]] = True
+    # in batches (D133): a shapely point per road point at once was tens of millions of objects, the fifth stop
+    step = 2_000_000
+    for i in range(0, len(idx), step):
+        part = idx[i:i + step]
+        pi, _ = tree.query(shapely.points(xy[part]), predicate='intersects')
+        hit[part[np.unique(pi)]] = True
     inside = np.bincount(way[hit], minlength=len(attrs))
     total = np.diff(off)
     # service roads (car-park aisles and the lanes around them) lose their verges when they touch a paved area at
@@ -1541,7 +1547,26 @@ def main():
     from dem import DemMosaic
     dem = DemMosaic(args.dem, cache_blocks=160)
 
-    roads, jtiles = build_roads(args.work, dem)
+    # the whole road stage is kept for a whole-map build (D133: about an hour for all of Poland), named by what it
+    # depends on: the DEM's newest file and the road code's own files, so a change to either builds it afresh
+    stage = None
+    if KEEP is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        code = max(int(os.path.getmtime(os.path.join(here, f))) for f in ('build.py', 'junctions.py'))
+        demt = int(max((e.stat().st_mtime for e in os.scandir(args.dem) if e.name.endswith('.tif')), default=0))
+        stage = os.path.join(args.work, f'road_stage_{demt}_{code}.pkl')
+    if stage and os.path.exists(stage):
+        import pickle
+        with open(stage, 'rb') as fh:
+            roads, jtiles = pickle.load(fh)
+        log(f'roads and junctions from {os.path.basename(stage)}')
+    else:
+        roads, jtiles = build_roads(args.work, dem)
+        if stage:
+            import pickle
+            with open(stage + '.part', 'wb') as fh:
+                pickle.dump((roads, jtiles), fh, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(stage + '.part', stage)
     del dem
     buildings = build_buildings(args.work)
     pois = build_pois(args.work)
