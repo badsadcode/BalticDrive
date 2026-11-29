@@ -38,25 +38,36 @@ def build_junctions(xy, off, node, nnodes, attrs, y, lift, log):
     import mapbox_earcut as earcut
 
     npts = len(xy)
-    way = np.repeat(np.arange(len(attrs)), np.diff(off))
+    # Memory (D133): all of Poland is 138 million road points; arrays the size of the road network are kept only
+    # where the junctions below need them, and per-node position, height and width only for junction nodes
+    way = np.repeat(np.arange(len(attrs), dtype=np.int32), np.diff(off))
     cls = attrs['cls'][way]
     hw_pt = attrs['width_dm'][way].astype(np.float64) * 0.05
     counted = np.isin(cls, list(JUNCTION_CLASSES))
+    del cls
     first = np.zeros(npts, dtype=bool); first[off[:-1]] = True
     last = np.zeros(npts, dtype=bool); last[off[1:] - 1] = True
     seg = np.zeros(npts)
     seg[1:] = np.hypot(np.diff(xy[:, 0]), np.diff(xy[:, 1]))
     seg[first] = 0
     along = np.cumsum(seg)
+    del seg
     along -= np.repeat(along[off[:-1]], np.diff(off))       # distance from each way's start
 
     arms = np.zeros(nnodes, dtype=np.int32)
     np.add.at(arms, node[counted], np.where(first | last, 1, 2)[counted])
+    del first, last
     jn = np.nonzero(arms >= 3)[0]
+    del arms
     is_j = np.zeros(nnodes, dtype=bool); is_j[jn] = True
-    pos = np.zeros((nnodes, 2)); pos[node] = xy
-    hgt = np.zeros(nnodes); hgt[node] = y          # road height at each node (grade separation check)
-    hwn = np.zeros(nnodes); np.maximum.at(hwn, node[counted], hw_pt[counted])
+    # a point for each node (the last one, as pos[node] = xy gave): position and road height at junction nodes
+    pt_of = np.empty(nnodes, dtype=np.int32); pt_of[node] = np.arange(npts, dtype=np.int32)
+    pos = xy[pt_of[jn]]          # pos[k]: junction node jn[k]
+    hgt = np.asarray(y)[pt_of[jn]]          # road height at each junction node (grade separation check)
+    del pt_of
+    hwn_all = np.zeros(nnodes); np.maximum.at(hwn_all, node[counted], hw_pt[counted])
+    hwn = hwn_all[jn]
+    del hwn_all
     log(f'junctions: {len(jn)} junction nodes')
 
     # occurrences of each junction node on counted ways
@@ -74,19 +85,19 @@ def build_junctions(xy, off, node, nnodes, attrs, y, lift, log):
             a = parent[a]
         return a
 
-    tree = cKDTree(pos[jn])
-    rmax = 2 * hwn[jn].max() + 8 if len(jn) else 0
+    tree = cKDTree(pos)
+    rmax = 2 * hwn.max() + 8 if len(jn) else 0
     for i, j in tree.query_pairs(rmax):
         a, b = int(jn[i]), int(jn[j])
         # close on the map AND at the same level: a junction on a viaduct never merges with the street below it
-        if np.hypot(*(pos[a] - pos[b])) < hwn[a] + hwn[b] + 8 and abs(hgt[a] - hgt[b]) < 2.5:
+        if np.hypot(*(pos[i] - pos[j])) < hwn[i] + hwn[j] + 8 and abs(hgt[i] - hgt[j]) < 2.5:
             parent[find(a)] = find(b)
     groups = defaultdict(list)
     for n in jn:
         groups[find(int(n))].append(int(n))
     clusters = []
     for g in groups.values():
-        p = pos[g]
+        p = pos[np.searchsorted(jn, g)]
         if len(g) > 1 and max(np.ptp(p[:, 0]), np.ptp(p[:, 1])) > MAX_EXTENT:
             clusters.extend([[n] for n in g])
         else:
