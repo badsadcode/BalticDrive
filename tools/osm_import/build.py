@@ -94,6 +94,8 @@ SMOOTH = {0: 150.0, 1: 150.0, 2: 90.0, 3: 90.0, 4: 60.0, 5: 60.0, 6: 40.0, 7: 30
 
 t0 = time.time()
 ROAD_STAGE_VERSION = 1   # raise when build_roads or junctions.py changes its output (the road stage cache, D133)
+HEIGHTS_VERSION = 1      # raise when _heights_tile changes its output (the per-tile heights cache, D134)
+HEIGHTS_PART = int(os.environ.get('BD_HEIGHTS_PART', 2000))     # tiles per saved heights part
 KEEP = None             # (tx0, tz0, tx1, tz1) with --tiles: build only these tiles (quick test maps)
 
 
@@ -1394,23 +1396,67 @@ def _heights_tile(job):
     return (tx, tz), encode_h(h).tobytes(), None if water is None else water.tobytes(), missing
 
 
-def build_heights(land, dem_folder, workers):
+def _heights_cache_dir(work, land, dem_folder):
+    """Where finished height tiles are saved as the step goes (D134), so a stopped build picks up where it left
+    off. Named by what the heights depend on: the DEM's newest file, every land tile (the water masks and which tiles
+    exist) and HEIGHTS_VERSION."""
+    demt = int(max((e.stat().st_mtime for e in os.scandir(dem_folder) if e.name.endswith('.tif')), default=0))
+    crc = 0
+    for t in sorted(land):
+        crc = zlib.crc32(struct.pack('<ii', *t), crc)
+        crc = zlib.crc32(land[t], crc)
+    return os.path.join(work, f'heights_{demt}_{crc:08x}_v{HEIGHTS_VERSION}')
+
+
+def build_heights(land, dem_folder, workers, cache_dir=None):
+    import pickle
     # only tiles with water, and kept compressed (D133): a 262 KB mask for each of 82,224 tiles was 21.5 GB
     masks = {t: (b if _water_mask(b).any() else None) for t, b in land.items()}
-    jobs = []
-    for (tx, tz) in land:
-        jobs.append(((tx, tz), [masks.get((tx + i, tz + j)) for j in (-1, 0, 1) for i in (-1, 0, 1)]))
-    log(f'sampling heights for {len(jobs)} tiles ({sum(1 for m in masks.values() if m is not None)} with water)')
     out, wout = {}, {}
     worst = 0.0
+    parts = 0
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+        for name in sorted(os.listdir(cache_dir)):
+            if name.startswith('part_') and name.endswith('.pkl'):
+                with open(os.path.join(cache_dir, name), 'rb') as fh:
+                    for t, hb, wb, missing in pickle.load(fh):
+                        out[t] = hb
+                        if wb is not None:
+                            wout[t] = wb
+                        worst = max(worst, missing)
+                parts += 1
+    jobs = []
+    for (tx, tz) in land:
+        if (tx, tz) in out:
+            continue
+        jobs.append(((tx, tz), [masks.get((tx + i, tz + j)) for j in (-1, 0, 1) for i in (-1, 0, 1)]))
+    log(f'sampling heights for {len(jobs)} tiles ({sum(1 for m in masks.values() if m is not None)} with water)'
+        + (f'; {len(out)} already done in {os.path.basename(cache_dir)}' if out else ''))
+    pending = []
+
+    def save():
+        nonlocal parts, pending
+        if cache_dir and pending:
+            path = os.path.join(cache_dir, f'part_{parts:05d}.pkl')
+            with open(path + '.part', 'wb') as fh:
+                pickle.dump(pending, fh, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(path + '.part', path)
+            parts += 1
+        pending = []
+
     with Pool(workers, initializer=_init_heights, initargs=(dem_folder,)) as pool:
         for n, (t, hb, wb, missing) in enumerate(pool.imap_unordered(_heights_tile, jobs, chunksize=8)):
             out[t] = hb
             if wb is not None:
                 wout[t] = wb
             worst = max(worst, missing)
+            pending.append((t, hb, wb, missing))
+            if len(pending) >= HEIGHTS_PART:
+                save()
             if n % 1000 == 0:
                 log(f'heights {n}/{len(jobs)}')
+    save()
     log(f'heights done; worst tile had {worst * 100:.1f} % of its grid outside the DEM')
     return out, wout
 
@@ -1542,6 +1588,7 @@ def main():
     ap.add_argument('--dem', required=True)
     ap.add_argument('--name', default='mazowsze')
     ap.add_argument('--workers', type=int, default=6)
+    ap.add_argument('--height-workers', type=int, help='workers for the heights step (default: --workers; D134)')
     ap.add_argument('--tiles', help='tx0,tz0,tx1,tz1: build only these tiles (a quick test map)')
     args = ap.parse_args()
     global KEEP
@@ -1578,7 +1625,7 @@ def main():
     points = build_points(args.work)
     barriers = build_barriers(args.work)
     land = build_land(args.work, set(roads) | set(jtiles) | set(buildings) | set(points), args.workers)
-    heights, water = build_heights(land, args.dem, args.workers)
+    heights, water = build_heights(land, args.dem, args.height_workers or args.workers, _heights_cache_dir(args.work, land, args.dem))
     txs = [t[0] for t in land]
     tzs = [t[1] for t in land]
     log(f'tile bounds x {min(txs)}..{max(txs)}, z {min(tzs)}..{max(tzs)}')
