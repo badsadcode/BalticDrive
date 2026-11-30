@@ -1639,7 +1639,8 @@ def main():
     pak = open(os.path.join(args.out, f'{args.name}.{pak_no:02d}.pak'), 'wb')
     pak_size = 0
     total = 0
-    for t in sorted(land):
+
+    def tile_blob(t):
         r = roads.get(t, [])
         b = buildings.get(t, [])
         p = pois.get(t, [])
@@ -1659,16 +1660,40 @@ def main():
         wb = None if wb is None else zlib.decompress(wb)
         blob += struct.pack('<B', 0 if wb is None else 1) + (b'' if wb is None else wb)
         blob += encode_names(t)
-        comp = zlib.compress(bytes(blob), 9)
+        return blob
+
+    # tiles are compressed on several threads (zlib lets go of Python's lock), written in the same order (D134):
+    # one core took about 50 minutes for all of Poland
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+    threads = max(1, min(8, (os.cpu_count() or 2) - 2))
+    pending = deque()
+
+    def compressed(blob):
+        return zlib.compress(bytes(blob), 9), len(blob)
+
+    def written():
+        for t in sorted(land):
+            pending.append((t, pool.submit(compressed, tile_blob(t))))
+            if len(pending) > threads * 4:
+                t0, f = pending.popleft()
+                yield (t0,) + f.result()
+        while pending:
+            t0, f = pending.popleft()
+            yield (t0,) + f.result()
+
+    pool = ThreadPoolExecutor(threads)
+    for t, comp, raw in written():
         if pak_size + len(comp) > PAK_LIMIT:
             pak.close()
             pak_no += 1
             pak = open(os.path.join(args.out, f'{args.name}.{pak_no:02d}.pak'), 'wb')
             pak_size = 0
-        index.append((t[0], t[1], pak_no, pak_size, len(comp), len(blob)))
+        index.append((t[0], t[1], pak_no, pak_size, len(comp), raw))
         pak.write(comp)
         pak_size += len(comp)
         total += len(comp)
+    pool.shutdown()
     pak.close()
 
     proj = C.WORLD_PROJ.encode('utf-8')
