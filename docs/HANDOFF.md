@@ -11,6 +11,17 @@ what has been checked on Tom's PC (RTX 3080) and what has not.
 Where it's going: **`docs/CAMPAIGN.md`** — the single-player story (Tom, 20 Nov 2026): escape post-apocalyptic
 Warsaw and drive across Europe to find your friends. A concept; its open questions are Tom's.
 
+## All of Poland (30 Nov, D133–D134)
+
+* `map/poland`: 82,224 tiles, 6.8 GB in 136 paks, every voivodeship; the game opens it by default. Views at Walne and
+  Bryzgiel (Augustów lakes), Gdańsk, Zakopane with the Tatras, Wrocław: 60 fps, nothing missing.
+* Rebuild (Tom's PC, 32 GB; always under the watchdog, and nothing else heavy beside it, test builds included):
+  `python tools/osm_import/build_watch.py --log data/work/build_poland_mem.log --floor-gb 2.5 -- python tools/osm_import/build.py data/work/poland2 map --dem data/dem/gugik10 --name poland --workers 1 --height-workers 3`
+  39 min from the caches in `data/work/poland2` (road stage, road ground and heights, D133–D134); from scratch many
+  hours. A stopped run picks up its saved heights.
+* Next (Tom, 29 Nov): BadCharacters for every character including the player, with look customization; then water
+  (realistic, from scratch, River as reference) and the vicinity inventory, in Tom's order.
+
 ## Verified (12 Nov, Tom's PC, RTX 3080, by the self-tests and their screenshots)
 
 * Full Mazowieckie pack: 11,482 tiles, 686 MB, built in 31 min (road heights 5.5 min, heights 15 min).
@@ -45,7 +56,8 @@ See README.md. The map packs are not in git: build them with tools/osm_import (R
 Mazowieckie with the elevation already downloaded). Elevation for Mazowieckie (570 GUGiK blocks, ~2 GB) lives in
 `data/dem/gugik10`; the extract in `data/source`.
 
-Handy places (world metres, x east, z south): Palace of Culture 68891,639498.
+Handy places (world metres, x east, z south): Palace of Culture 68891,639498; Walne 201248,442252; Bryzgiel
+201016,438709; Gdańsk -87302,403714; Zakopane -3635,968226; Wrocław -208629,760628.
 
 The game needs the BadBuilding library cloned beside it (`../BadBuilding`, github.com/badsadcode/BadBuilding): it is a
 project reference (D29). `--buildings=bb` (or F7 in game) switches to its buildings.

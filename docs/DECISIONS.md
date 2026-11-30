@@ -2067,3 +2067,50 @@ never got back in (getting in needs you beside the door), so the car went on alo
 `Bandit.StandStill`: it still looks and shoots), the car goes back on the road first (`Recover`, the R key's), you're
 put at its door, B goes where three rays from the car find a clear run, and a stop on the way is photographed and
 logged. Six runs in six pass (it was about two in three).
+
+## D133 — All of Poland in one pack: the build made to fit Tom's PC (25–30 Nov)
+Tom: "Yes, start it", once the work PC's GUGiK fill came home (2,724 tiles changed, merged into `data/dem/gugik10`;
+the old versions kept in `data/dem/gugik10_before_work_fill`). Every km² of Poland now has survey elevation (the
+zero-height area is sea and neighbours; highest 2,498 m, Rysy is 2,499). The extract is `data/work/poland2`, the
+pack is `map/poland` (Main already prefers "poland", D105).
+The first build crashed Tom's PC hard after 2 h 36 min (Kernel-Power 41), and a second time later. The cause was
+memory (32 GB, other apps take 10–13 GB, every Pool worker loading its own copy of the work arrays), so:
+* **Watchdog** `tools/osm_import/build_watch.py` (pure ctypes): checks free RAM every 2 s, logs every 30 s, and stops
+  the build's whole process tree at once below a floor (2.5 GB), exit code 3. It stopped eight runs, each one
+  naming the step that was too big; the PC never crashed again.
+* **Road heights** (`solve_heights`, 138,054,940 points): a lookup table instead of `np.vectorize`, int32 indices, W
+  built directly as CSR, A and M as LinearOperators with the diagonal as a vector. Above 40 M points
+  (`BD_BAND_POINTS`) it solves four west-to-east strips with 5 km overlap, whole ways kept, each node taking its own
+  strip's height: on Warsaw at most 1 cm from one solve, mean 0.04 mm (`BD_BAND_CHECK=1` logs it). Peak 27.5 GB → fits.
+* **Ramps and dips** share one graph (`ramp_graph`), grades from a lookup table.
+* **Junctions** (`junctions.py`): int32, per-node arrays only for the 811,553 junction nodes, the rest freed early.
+* **Paved areas**: the point-in-area test in batches of 2 M points.
+* **Land cover**: tiles and water masks kept zlib-compressed until written (21.5 GB raw for 82,224 tiles); land
+  cover runs on 1 worker.
+* **Caches** in the work folder: the road ground (2.5 h → 1 s), the road heights, and the whole road stage
+  (`road_stage_<dem>_v<ROAD_STAGE_VERSION>.pkl`, 1.25 GB; raise `ROAD_STAGE_VERSION` when road or junction output
+  changes; keyed first by build.py's date, which every unrelated edit broke). With it loaded, the name table must be
+  loaded too (`load_names`; my bug, an IndexError on the first cached run).
+Every change was checked by building the Warsaw area (`--tiles 33,312,34,313`) and comparing the pack byte for byte
+with the pre-D133 code (`data/work/lean_test/waw_old`); only the strips differ (≤1 cm), and only above 40 M points.
+Result: 82,224 tiles, 6,821.8 MB in 136 pak files, 117,545 places, 17,830,273 buildings, 738,617 junctions.
+Checked in the game: Walne, Bryzgiel and Ateny by the Augustów lakes, Gdańsk's Główne Miasto, Zakopane with the
+Tatras, Wrocław's islands; 60 fps, nothing missing.
+
+## D134 — Heights saved as they go, kept compressed; the pack written on several threads (29–30 Nov)
+Tom couldn't leave his PC on overnight, and the terrain heights took ~17 h on one worker with nothing kept if it
+stopped. Now:
+* **Saved and resumed:** every 2,000 finished tiles go to `<work>/heights_<dem>_<landcrc>_v<HEIGHTS_VERSION>/`
+  (`BD_HEIGHTS_PART` to change it); a new run loads them and samples only the rest. The folder name covers what the
+  heights depend on (the DEM's newest file, a CRC of every land tile, so the water masks and the tile set, and
+  `HEIGHTS_VERSION`: raise it when `_heights_tile` changes).
+* **Own worker count:** `--height-workers 3` (land cover stays at `--workers 1`); 0.73 → 0.29 s a tile.
+* **Kept compressed:** each finished tile was 264 KB raw in the main process, heading for ~20 GB for Poland; now
+  zlib level 1 until written (memory flat at ~10 GB). Older uncompressed parts (`part_*`) are still read; new ones are
+  `zpart_*`.
+* **Threaded writer:** the pack's level-9 compression runs on up to 8 threads (zlib lets go of Python's lock), tiles
+  written in the same order: ~50 min → 9 min.
+Warsaw stays byte-identical built fresh, resumed from half the parts, from old raw parts mixed with new ones, and with
+the threaded writer. Lesson (my fault): a test build reads the same work folder, so never run one beside the big
+build; it pushed free RAM under the floor and the watchdog stopped the run at 12,000 tiles (before the saving existed).
+The final run: 39 min from the caches, peak 11.9 GB.
