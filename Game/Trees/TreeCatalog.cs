@@ -137,7 +137,8 @@ public sealed class TreeCatalog
         foreach (var source in Meshes(root))
         {
             var mesh = (Mesh)source.Mesh.Duplicate();
-            for (int s = 0; s < mesh.GetSurfaceCount(); s++) mesh.SurfaceSetMaterial(s, Material(source.GetActiveMaterial(s), def.Far || lod == 0 ? 0f : NearOnlyRange));
+            for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+                mesh.SurfaceSetMaterial(s, Material(source.GetActiveMaterial(s), def.Far || lod == 0 ? 0f : NearOnlyRange, Crown(mesh, s)));
             Transform3D transform = source.Transform;
             Node? parent = source.GetParent();
             while (parent is Node3D p && p != root) { transform = p.Transform * transform; parent = p.GetParent(); }
@@ -157,7 +158,18 @@ public sealed class TreeCatalog
     /// <summary>How near the player shrubs and ground plants are drawn (m, D136).</summary>
     public const float NearOnlyRange = 70f;
 
-    private Material Material(Material? material, float drawRange)
+    /// <summary>A foliage surface's crown: the centre and radius of its leaves (model space), for round lighting (D136).</summary>
+    private static (Vector3 Centre, float Radius) Crown(Mesh mesh, int surface)
+    {
+        var verts = (Vector3[])mesh.SurfaceGetArrays(surface)[(int)Mesh.ArrayType.Vertex];
+        if (verts.Length == 0) return (Vector3.Zero, 0);
+        Vector3 lo = verts[0], hi = verts[0];
+        foreach (var v in verts) { lo = lo.Min(v); hi = hi.Max(v); }
+        var size = hi - lo;
+        return ((lo + hi) / 2, Mathf.Max(0.3f, Mathf.Max(size.X, Mathf.Max(size.Y, size.Z)) * 0.5f));
+    }
+
+    private Material Material(Material? material, float drawRange, (Vector3 Centre, float Radius) crown = default)
     {
         if (material is not BaseMaterial3D b) return material!;
         // trunks and branches: "... | wood" in Lumen's pack ("Bark" in the old woodland pack)
@@ -172,13 +184,15 @@ public sealed class TreeCatalog
             bark.SetShaderParameter("tint", Lumen(b) ? b.AlbedoColor * new Color(WoodTint, WoodTint, WoodTint) : b.AlbedoColor);
             return _barks[material] = bark;
         }
-        string key = b.ResourceName;
+        // one per specimen and level (its crown's shape), sharing the texture
+        string key = b.ResourceName + (Lumen(b) ? $"|{crown.Centre}|{crown.Radius:0.00}" : "");
         if (!_foliage.TryGetValue(key, out var foliage))
         {
             _canopy ??= GD.Load<Shader>("res://Shaders/Trees/Canopy.gdshader");
             foliage = new ShaderMaterial { Shader = _canopy, ResourceName = key };
             foliage.SetShaderParameter("pixel_map", b.AlbedoTexture);
             foliage.SetShaderParameter("draw_range", drawRange);
+            if (Lumen(b)) { foliage.SetShaderParameter("crown_centre", crown.Centre); foliage.SetShaderParameter("crown_radius", crown.Radius); }
             foliage.SetShaderParameter("tint", Lumen(b) ? b.AlbedoColor * new Color(FoliageTint, FoliageTint, FoliageTint) : b.AlbedoColor);
             if (b.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor) foliage.SetShaderParameter("alpha_cut", b.AlphaScissorThreshold);
             _foliage[key] = foliage;

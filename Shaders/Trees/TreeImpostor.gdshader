@@ -21,6 +21,7 @@ global uniform vec4 wind;
 #define TREE_NO_LOD_ROLE // (no detailed ↔ lighter hand-over here: no instance uniform)
 #include "res://Shaders/Trees/TreeFade.gdshaderinc"
 
+#include "res://Shaders/Trees/TreeLook.gdshaderinc"
 varying vec3 card_world;
 varying flat int layer0;
 varying flat int layer1;
@@ -30,9 +31,11 @@ varying float view_angle0;
 varying float view_angle1;
 varying float top_rotation;
 varying float yaw;
+varying vec3 crown_tint;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
+	crown_tint = tree_variation(origin);   // the same tree, the same colour as its 3D self (D136)
 	vec3 axis_x = MODEL_MATRIX[0].xyz;
 	float scale = length(axis_x);
 	yaw = atan(-axis_x.z, axis_x.x);
@@ -107,7 +110,7 @@ void fragment() {
 	float lod = textureQueryLod(albedo_frames, uv).y;
 	ALPHA = clamp(albedo.a * (1.0 + lod * 0.45), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	vec3 colour = albedo.rgb * shade;
+	vec3 colour = albedo.rgb * shade * crown_tint;
 	ALBEDO = colour;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 	ROUGHNESS = 0.93;

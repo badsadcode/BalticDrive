@@ -9,6 +9,12 @@ uniform vec3 player_world = vec3(0.0);
 uniform vec2 player_screen = vec2(-10000.0);
 uniform vec2 viewport_pixels = vec2(1280.0, 800.0);
 uniform float clear_radius = 52.0;
+// The crown as a volume (D136): its centre and radius in the model's own space (TreeCatalog measures the foliage);
+// radius 0 = the old woodland pack, lit card by card.
+uniform vec3 crown_centre = vec3(0.0);
+uniform float crown_radius = 0.0;
+varying vec3 crown_tint;
+varying float crown_depth;
 // Leaf translucency (rewrite world setting; 0 in the valley game, which never sets it).
 global uniform float leaf_translucency;
 global uniform vec4 sun_glow;
@@ -18,12 +24,23 @@ global uniform vec4 wind;
 #include "res://Shaders/Trees/WindSway.gdshaderinc"
 #include "res://Shaders/Trees/TreeFade.gdshaderinc"
 #include "res://Shaders/Trees/TreeSway.gdshaderinc"
+#include "res://Shaders/Trees/TreeLook.gdshaderinc"
 varying vec3 world_position;
 void vertex() {
     // shrubs and ground plants only near the player (D136): past draw_range the whole plant collapses to a point
     if (draw_range > 0.0 && distance(CAMERA_POSITION_WORLD, MODEL_MATRIX[3].xyz) > draw_range) { VERTEX = vec3(0.0); }
     tree_lod_role = INSTANCE_CUSTOM.x; // detailed ↔ lighter model role (TreeFade.gdshaderinc)
     vec3 base = MODEL_MATRIX[3].xyz;
+    crown_tint = tree_variation(base);
+    crown_depth = 1.0;
+    if (crown_radius > 0.0) {
+        // round crowns: each leaf card's normal bends toward "out of the crown", so the crown is lit like a soft
+        // ball (sunny side bright, far side shaded) instead of every card alike; inner leaves are deeper in shade
+        vec3 out_dir = VERTEX - crown_centre;
+        float r = length(out_dir);
+        NORMAL = normalize(mix(NORMAL, out_dir / max(r, 0.001), 0.8));
+        crown_depth = smoothstep(0.15, 0.95, r / crown_radius);
+    }
     vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     vec3 offset = tree_sway(base, wp, true);   // the whole tree, branches with it (TreeSway, D136)
     VERTEX += inverse(mat3(MODEL_MATRIX)) * offset;
@@ -35,6 +52,9 @@ void fragment() {
     if (tree_lod_out(world_position, FRAGCOORD.xy)) discard; // rewrite: detailed ↔ lighter model
     vec4 pixel = texture(pixel_map, UV) * tint;
     pixel.rgb *= COLOR.rgb * COLOR.rgb;   // Lumen's crowns carry their inner shade in the vertex colours (white elsewhere, D136)
+    pixel.rgb *= crown_tint * mix(0.62, 1.0, crown_depth);
+    AO = mix(0.45, 1.0, crown_depth);   // the sky's light doesn't reach the middle of a crown
+    AO_LIGHT_AFFECT = 0.25;
     ALBEDO = pixel.rgb;
     ROUGHNESS = 0.93;
     // mipmapped alpha thins leaves out with distance (the mips average leaf and gap): give back coverage by how many
@@ -48,8 +68,9 @@ void fragment() {
         ALPHA_ANTIALIASING_EDGE = alpha_cut;
         ALPHA_TEXTURE_COORDINATE = texels;
     }
-    if (!FRONT_FACING) { NORMAL = -NORMAL; }
-    BACKLIGHT = pixel.rgb * vec3(0.9, 1.08, 0.55) * leaf_translucency;
+    if (!FRONT_FACING && crown_radius <= 0.0) { NORMAL = -NORMAL; }   // round crowns: one normal for both faces
+    // light through the leaves, more at the crown's thin edge than its thick middle
+    BACKLIGHT = pixel.rgb * vec3(0.9, 1.08, 0.55) * leaf_translucency * mix(0.5, 1.25, crown_depth);
     {
         vec3 view_ray = normalize(world_position - CAMERA_POSITION_WORLD);
         float forward = pow(clamp(dot(view_ray, sun_dir_world), 0.0, 1.0), 5.0);

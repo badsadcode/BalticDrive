@@ -2176,3 +2176,11 @@ Same evening (Tom: "deep in the thick forest the frames drop a lot... can we rem
 the whole tree bends in the wind (Shaders/Trees/TreeSway.gdshaderinc, used by leaves and bark alike: Lumen's
 branches are in the wood surface, so a crown that swayed alone slid off its branches), a little stronger than before.
 Frame rates for this step still to measure: the PC was locked (Windows throttles drawing; 10 fps even with no trees).
+Later that evening (Tom: "a little bit better... still pretty low, though stable" — his dumps: 26 fps inside thick
+forest with ~24,500 3D trees, 56–60 elsewhere; "the foliage looks very uniform, is it missing subsurface
+scattering?"): impostors from 230 m (was 350). Translucency was there (it shows toward the sun); the flatness came
+from Lumen's big leaf cards each lit as a flat sheet, and every tree of a species having one colour. Now
+(Shaders/Trees/TreeLook.gdshaderinc, Canopy): leaf normals bend 80 % toward "out of the crown" (TreeCatalog
+measures each foliage surface's centre and radius), so a crown is lit like a soft ball; leaves deep in the crown are
+darker and get less sky light (AO), and let more light through at the thin edge; each tree gets ±9 % brightness and a
+warm/cool shift from its position, the same on its impostor.

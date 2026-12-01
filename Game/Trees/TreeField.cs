@@ -24,7 +24,7 @@ public sealed partial class TreeField : Node3D
     private const float Fade = 40, LodBand = 20;
     private const int Stride = 16;   // floats per 3D instance: transform 12 + custom 4 (x = hand-over role)
 
-    public float NearRange = 200, DetailRange = 350, ImpostorRange = 3000;   // D136: impostors from 350 m (Lumen's pack has no light third model; 700 m was ~30,000 trees of 2,000 triangles)
+    public float NearRange = 200, DetailRange = 230, ImpostorRange = 3000;   // D136: impostors from 230 m (350 still gave 26 fps in thick forest, 24,500 3D trees; Lumen's pack has no light third model; 700 m was ~30,000 trees of 2,000 triangles)
     public int Pending => _jobs.Count;
     public int Missing { get; private set; }
     public long Instances3D { get; private set; }
