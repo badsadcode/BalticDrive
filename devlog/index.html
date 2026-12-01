@@ -2438,6 +2438,42 @@ footer a { color: var(--sign); }
       <ul class="facts"><li>2 days planned</li><li>3 hours needed</li><li>1 clutch on the floor</li><li>1 forest, dark</li><li>0 tow trucks</li></ul>
     </div>
   </article>
+  <article class="entry">
+    <div class="km"><small>KM</small><strong>72</strong></div>
+    <div>
+      <h2>Morze</h2>
+      <div class="date">1 December 2026</div>
+      <p>Tom, looking at the new map: "I need to check Hel." So we flew over the peninsula. The town was there, the
+        port, the beach, the forest down the middle of the spit. And on both sides, where the Baltic and the Bay of
+        Puck should be: grass. Flat green grass at sea level, all the way to grey walls where the map stopped.</p>
+      <figure class="photo">
+        <img src="img/sea-hel-before.webp" alt="The Hel peninsula from the air with flat green grass on both sides where the sea should be, and long grey walls in the distance" loading="lazy">
+        <figcaption>Before: Hel, landlocked. The grey walls are the edge of the world.</figcaption>
+      </figure>
+      <p>The reason is a quirk of OpenStreetMap: lakes and rivers are drawn as water, but the sea isn't drawn at all.
+        There's only the coastline, a line with land on one side. Mazowsze and Podlaskie never needed a sea, so the
+        importer had never looked for one.</p>
+      <p>OpenStreetMap's volunteers also publish the world's seas as ready-made shapes, built from that coastline. We
+        downloaded them (910 MB for the whole planet, of which the Polish coast is 31 pieces) and taught the map
+        builder to paint the sea into the coast. 1,330 tiles now have sea in them, and 9,702 more of open Baltic
+        surround the map, so the horizon is water instead of a wall.</p>
+      <figure class="photo">
+        <img src="img/sea-hel-spit.webp" alt="The long narrow Hel peninsula from the air, a sandy beach on one side, forest and a road in the middle, blue sea on both sides stretching to a hazy horizon" loading="lazy">
+        <figcaption>After: the Hel spit between the open Baltic and the Bay of Puck.</figcaption>
+      </figure>
+      <p>Getting there took three watchdog stops: one because our own test had left something in the way, and two
+        because the PC was busy with three other games' tests at the same time (it's a busy studio). The map now
+        remembers its terrain tile by tile, so adding the sea only meant redoing the coast: 1,586 tiles instead of all
+        82,000, seven minutes instead of six and a half hours.</p>
+      <figure class="photo">
+        <img src="img/sea-sopot.webp" alt="Sopot from the air: town streets and trees on the left, a wide sandy beach curving into the distance, and the sea on the right" loading="lazy">
+        <figcaption>Sopot's beach, with sea. Rokitnik and dune grass coming soon.</figcaption>
+      </figure>
+      <p>The water itself is still the old water: from far away it goes almost white. That's next, and Tom has set the
+        bar high. He wants the Baltic to be the real Baltic, green-grey and moody, with waves that follow the wind.</p>
+      <ul class="facts"><li>910 MB of seas</li><li>31 pieces of Baltic</li><li>1,330 coast tiles</li><li>9,702 tiles of open sea</li><li>1,586 tiles redone, not 82,000</li><li>0 grey walls</li></ul>
+    </div>
+  </article>
 </main>
 
 <footer>

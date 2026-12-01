@@ -19,6 +19,12 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   `python tools/osm_import/build_watch.py --log data/work/build_poland_mem.log --floor-gb 2.5 -- python tools/osm_import/build.py data/work/poland2 map --dem data/dem/gugik10 --name poland --workers 1 --height-workers 3`
   39 min from the caches in `data/work/poland2` (road stage, road ground and heights, D133–D134); from scratch many
   hours. A stopped run picks up its saved heights.
+* The sea (D135, 1 Dec): needs `data/source/water_polygons/water-polygons-split-4326/` (OSM water polygons, 910 MB
+  zip, ODbL); the pack gets `poland.sea` (open-sea tiles). Heights are cached per tile in
+  `data/work/poland2/heights_<dem>_tiles_v1`; the rebuild with the sea took 47 min. Close Godot editors while
+  building: other games' tests pushed free RAM under the watchdog's floor twice.
+* Water plan: docs/WATER.md (Tom's choices: real Baltic, each lake its own, weather waves; lakes and sea first).
+  Trees: docs/TREES.md (Lumen's Polish Landscapes pack, 41 plants; lineup with `--autotest=treelineup`).
 * Next (Tom, 29 Nov): BadCharacters for every character including the player, with look customization; then water
   (realistic, from scratch, River as reference) and the vicinity inventory, in Tom's order.
 

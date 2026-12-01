@@ -1,6 +1,15 @@
 # Trees for Poland (candidates, 1 Dec 2026)
 
-Tom's vegetation packs (`E:\AntiGrav\JustBadTEXTURES`, made by his own Python generator: geometry and textures,
+**Update, same evening:** Lumen (Codex) generated `Polish_Landscapes.zip` for Tom (same folder): 41 plant types in 12 habitats
+(alpine, Baltic dunes, conifer forests, floodplains, forest floor and heath, lowland broadleaf, orchards, parks and
+avenues, reedbeds and sedges, regrowth and edges, upland forests, village hedges), A and B specimens, LOD0 and LOD1,
+164 GLBs with a `catalog.csv` (Polish, English, scientific names, placement). It covers every species below,
+including all the "missing" ones. White willow B is a pollard (wierzba głowiasta), larch B is in autumn gold.
+Unpacked in `data/trees/polish_landscapes/`; the lineup uses `data/trees/candidates_pl/` (43: every A, plus the
+pollard willow and autumn larch).
+
+
+Tom's vegetation packs (`E:\AntiGrav\JustBadTEXTURES`, made by Lumen, the studio's Codex teammate, with Python scripts: geometry and textures,
 no outside art). Each species comes in two growth forms (A, B) and two levels of detail (LOD0 about 4,800–6,500
 triangles, LOD1 about 2,000). Far away the game already uses impostors. Nothing is in `Assets/` yet: the lineup
 (`--autotest=treelineup --trees=data/trees/candidates`) is for Tom to judge first.
@@ -32,7 +41,7 @@ triangles, LOD1 about 2,000). Far away the game already uses impostors. Nothing 
 | 21 | Mountain pine | kosodrzewina | Tatras and Karkonosze above the tree line |
 | 22 | Dwarf willow | wierzba zielna | Highest Tatra slopes (tiny, a ground cover) |
 
-## Missing (worth generating, Tom's generator can make them)
+## Missing (worth generating, Lumen's generator can make them)
 * **Horse chestnut** (kasztanowiec): the town and school-yard tree of Poland.
 * **Poplars** (topola, black and Lombardy): rows along country roads, river valleys, old farm windbreaks.
 * **Black locust** (robinia, grochodrzew): railway embankments, wasteland, very post-apocalyptic.

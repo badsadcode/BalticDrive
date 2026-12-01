@@ -2114,3 +2114,27 @@ Warsaw stays byte-identical built fresh, resumed from half the parts, from old r
 the threaded writer. Lesson (my fault): a test build reads the same work folder, so never run one beside the big
 build; it pushed free RAM under the floor and the watchdog stopped the run at 12,000 tiles (before the saving existed).
 The final run: 39 min from the caches, peak 11.9 GB.
+
+## D135 — The sea (Tom at Hel: "need to check Hel", 1 Dec)
+The first all-Poland pack had no sea: on Hel both the Baltic and the Bay of Puck were grass at 0 m, and where the
+tiles stopped, grey walls climbed to the 100 m plateau the game puts outside the map. The importer only knew water
+areas (lakes, rivers), and OSM has no sea areas, only the coastline. Tom chose the standard fix: **OSM's water
+polygons** (osmdata.openstreetmap.de, `water-polygons-split-4326.zip`, 910 MB, ODbL: the map's existing credit covers
+it), unpacked into `data/source/water_polygons/` (git-ignored; `--sea` points elsewhere, `--sea none` skips it).
+* `tools/osm_import/sea.py` reads the shapefile itself (no GDAL: a polygon shapefile is simple), keeps the pieces
+  near the map (31 records, 180,572 points for the Polish coast, 0.3 s), projects them, and sorts every tile of the
+  map's box widened by 24 tiles: partly sea (1,245), all sea (10,409). Cached as `<work>/sea_<stamp>_<box>.pkl`.
+* The build paints the sea as land-cover water into the partly-sea tiles next to the map, builds all-sea tiles next
+  to land as all-water tiles (so a shore has a seabed beside it, and the shoreline shaping of D33 works), and lists
+  the open sea further out in `<name>.sea` ("BDSE", count, then tx, tz pairs).
+* Sea level: where the DEM has no data over the sea, sea tiles take 0 m (EVRF2007) instead of the nearest land's
+  height; the surface then sits 0.25 m lower and the bed up to 3 m below, as for lakes. Lakes near the borders keep
+  their own levels (only tiles with sea painted in get this).
+* The game (`MapData`) reads `<name>.sea`: those tiles are open water at the same level over a 3 m bed instead of
+  the plateau, and the map screen draws them as water.
+* **Heights cache per tile** (also needed for this): D134's folder was named by the whole land, so any change started
+  all 82,224 tiles again (~6.5 h). Now each tile carries a key of the water among it and its eight neighbours (all
+  `_heights_tile` reads), in `<work>/heights_<dem>_tiles_v<HEIGHTS_VERSION>/` (`kpart_*`); a tile whose key is
+  unchanged keeps its heights. D134's folder is carried over once, keyed with the land it was made from.
+Checked on a test map round Hel (`--tiles=-42,179,-36,186`): water on both sides of the spit, the beach between,
+the town unchanged.

@@ -391,17 +391,20 @@ public sealed class Tests
             _treesStep = 1; _treesT = 0;
             return true;
         }
-        int groups = (_treeSpots.Count + 5) / 6;
+        const int per = 4;
+        int groups = (_treeSpots.Count + per - 1) / per;
         int k = _treesStep - 1;
         if (k <= groups)
         {
-            var spots = k < groups ? _treeSpots.Skip(k * 6).Take(6).ToList() : _treeSpots;
+            var spots = k < groups ? _treeSpots.Skip(k * per).Take(per).ToList() : _treeSpots;
             var a = spots.First().At; var b = spots.Last().At;
             var mid = (a + b) / 2;
-            float width = a.DistanceTo(b) + 16f, tall = spots.Max(s => s.Height);
-            float back = MathF.Max(width * 0.95f, tall * 1.9f);
-            var look = mid + Vector3.Up * tall * 0.45f;
-            _treesCam!.GlobalPosition = mid - fwd * back + Vector3.Up * (tall * 0.35f + 1.7f);
+            float width = a.DistanceTo(b) + 14f, tall = spots.Max(s => s.Height);
+            // a 50° (vertical) camera sees about 0.62 x its distance either side at 16:9: fit the row's width, or its
+            // tallest tree, whichever needs more; the whole row from higher up
+            float back = MathF.Max(width * 0.62f, tall * 1.25f);
+            var look = mid + Vector3.Up * tall * 0.42f;
+            _treesCam!.GlobalPosition = mid - fwd * back + Vector3.Up * (k < groups ? tall * 0.15f + 1.7f : back * 0.25f);
             _treesCam.LookAt(look, Vector3.Up);
             if (_treesT < 2.0) return true;
             Shot(k < groups ? $"trees_{k + 1}" : "trees_all"); _treesStep++; _treesT = 0; return true;
