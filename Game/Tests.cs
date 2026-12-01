@@ -320,6 +320,95 @@ public sealed class Tests
         return false;
     }
 
+    private double _treesT = -1;
+    private bool _treesLook;
+    private int _treesStep;
+    private Camera3D? _treesCam;
+    private readonly List<(Vector3 At, float Height)> _treeSpots = new();
+
+    /// <summary>--autotest=treelineup --trees=FOLDER (an OS path): every .glb in the folder (alphabetical, so number
+    /// them to order) loaded at run time, stood in one row on the ground in front of the walker with its name and
+    /// height, and photographed six at a time from 45 m back, then the whole row. For judging tree candidates
+    /// (Tom's vegetation packs, 1 Dec) before any go into Assets.</summary>
+    private bool TreeLineup(double delta)
+    {
+        if (_treesT < 0)
+        {
+            if (_settledFor < 2.0 || _main.Car == null) return true;
+            _treesT = 0;
+            _main.ToggleOnFoot();
+            return true;
+        }
+        _treesT += delta;
+        var w = _main.Walker!;
+        var world = _main.World!;
+        var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw));
+        var side = new Vector3(-fwd.Z, 0, fwd.X);
+        if (_treesStep == 0)
+        {
+            if (_treesT < 1) return true;
+            string folder = Main.Args.GetValueOrDefault("trees", "");
+            var files = System.IO.Directory.Exists(folder)
+                ? System.IO.Directory.GetFiles(folder, "*.glb").OrderBy(f => f).ToArray() : Array.Empty<string>();
+            if (files.Length == 0) { Log.Error("Test", $"trees: no .glb in '{folder}'"); return false; }
+            var start = w.GlobalPosition + fwd * 30f;
+            float along = 0;
+            foreach (var f in files)
+            {
+                var doc = new GltfDocument();
+                var state = new GltfState();
+                if (doc.AppendFromFile(f, state) != Error.Ok || doc.GenerateScene(state) is not Node3D n)
+                { Log.Error("Test", $"trees: {f} didn't load"); continue; }
+                _main.AddChild(n);
+                Aabb? box = null;
+                int tris = 0;
+                foreach (var m in n.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+                {
+                    var b = m.GlobalTransform * m.GetAabb();
+                    box = box is { } bb ? bb.Merge(b) : b;
+                    tris += m.Mesh?.GetFaces().Length / 3 ?? 0;
+                }
+                var size = box?.Size ?? new Vector3(4, 10, 4);
+                float half = MathF.Max(size.X, size.Z) * 0.5f;
+                along += half + 2f;
+                var at = start + side * along;
+                var (x, _, z) = WorldOrigin.ToWorld(at);
+                at.Y = world.Height(x, z);
+                n.GlobalPosition = at;
+                along += half + 2f;
+                string name = System.IO.Path.GetFileNameWithoutExtension(f);
+                var label = new Label3D { Text = $"{name}\n{size.Y:0.0} m  {tris} tris", FontSize = 64, PixelSize = 0.02f,
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, OutlineSize = 12 };
+                _main.AddChild(label);
+                label.GlobalPosition = at + Vector3.Up * (size.Y + 2f);
+                _treeSpots.Add((at, size.Y));
+                Log.Info("Test", $"trees: {name}: {size.Y:0.0} m tall, {size.X:0.0} x {size.Z:0.0} m, {tris} triangles");
+            }
+            _treesCam = new Camera3D { Fov = 50, Far = 4000 };
+            _main.AddChild(_treesCam);
+            _treesCam.MakeCurrent();
+            w.Visible = false;
+            _treesStep = 1; _treesT = 0;
+            return true;
+        }
+        int groups = (_treeSpots.Count + 5) / 6;
+        int k = _treesStep - 1;
+        if (k <= groups)
+        {
+            var spots = k < groups ? _treeSpots.Skip(k * 6).Take(6).ToList() : _treeSpots;
+            var a = spots.First().At; var b = spots.Last().At;
+            var mid = (a + b) / 2;
+            float width = a.DistanceTo(b) + 16f, tall = spots.Max(s => s.Height);
+            float back = MathF.Max(width * 0.95f, tall * 1.9f);
+            var look = mid + Vector3.Up * tall * 0.45f;
+            _treesCam!.GlobalPosition = mid - fwd * back + Vector3.Up * (tall * 0.35f + 1.7f);
+            _treesCam.LookAt(look, Vector3.Up);
+            if (_treesT < 2.0) return true;
+            Shot(k < groups ? $"trees_{k + 1}" : "trees_all"); _treesStep++; _treesT = 0; return true;
+        }
+        return false;
+    }
+
     private double _peopleT = -1;
     private bool _people;
     private int _peopleStep;
@@ -1514,6 +1603,7 @@ public sealed class Tests
         _build = Main.Args.GetValueOrDefault("autotest", "") == "build";
         _people = Main.Args.GetValueOrDefault("autotest", "") == "people";
         _gunsLook = Main.Args.GetValueOrDefault("autotest", "") == "gunlineup";
+        _treesLook = Main.Args.GetValueOrDefault("autotest", "") == "treelineup";
         _respawn = Main.Args.GetValueOrDefault("autotest", "").Contains("respawn");
         _walk = Main.Args.GetValueOrDefault("autotest", "").Contains("walk");
         _shoot = Main.Args.GetValueOrDefault("autotest", "").Contains("shoot");
@@ -3149,6 +3239,12 @@ public sealed class Tests
         {
             if (WellsTest(delta)) return;
             _wells = false;
+        }
+        if (_treesLook)
+        {
+            if (TreeLineup(delta)) return;
+            _treesLook = false;
+            Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
         }
         if (_gunsLook)
         {
