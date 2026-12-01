@@ -1466,7 +1466,8 @@ def build_heights(land, dem_folder, workers, cache_dir=None, legacy=None, sea=()
                     if keys.get(t) == key:
                         keep(t, hb, wb, missing)
             parts += 1
-        if not names and legacy and os.path.isdir(legacy[0]):
+        mark = None if not legacy else os.path.join(cache_dir, 'carried_' + os.path.basename(legacy[0]))
+        if legacy and os.path.isdir(legacy[0]) and not os.path.exists(mark):
             # carried over from D134's folder: its tiles are valid where the key from the land it was made with
             # equals today's
             _, old = _heights_keys(legacy[1])
@@ -1477,7 +1478,7 @@ def build_heights(land, dem_folder, workers, cache_dir=None, legacy=None, sea=()
                     with open(os.path.join(legacy[0], name), 'rb') as fh:
                         for t, hb, wb, missing in pickle.load(fh):
                             n_old += 1
-                            if t not in keys or old.get(t) != keys[t]:
+                            if t not in keys or old.get(t) != keys[t] or t in out:
                                 continue
                             if raw:
                                 hb = zlib.compress(hb, 1)
@@ -1487,6 +1488,7 @@ def build_heights(land, dem_folder, workers, cache_dir=None, legacy=None, sea=()
                             if len(pending) >= HEIGHTS_PART:
                                 save()
             save()
+            open(mark, 'w').close()   # carried once: test builds may have put tiles here first (my Hel test did)
             log(f'heights: {len(out)} of {n_old} tiles carried over from {os.path.basename(legacy[0])}')
     jobs = []
     for (tx, tz) in land:
