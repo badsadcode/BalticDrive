@@ -202,7 +202,7 @@ public partial class MapScreen : Control
                 long key = TileKey(tx, tz);
                 if (_textures.TryGetValue(key, out var tex))
                     DrawTextureRect(mpp <= 2.5f && _land.TryGetValue(key, out var landTex) ? landTex : tex, new Rect2(ToScreen(tx * (double)MapTile.Size, tz * (double)MapTile.Size), new Vector2(tilePx + 0.5f, tilePx + 0.5f)), false);
-                else if (_map.Data.HasTile(tx, tz) && _pending.Count < 6 && _pending.Add(key))
+                else if ((_map.Data.HasTile(tx, tz) || _map.Data.IsOpenSea(tx, tz)) && _pending.Count < 6 && _pending.Add(key))
                 {
                     int btx = tx, btz = tz;
                     var data = _map.Data;

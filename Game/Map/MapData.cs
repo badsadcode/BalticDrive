@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using BalticDrive.Core;
 
@@ -289,6 +290,21 @@ public sealed class MapTile
         Ground = new float[(HRes + 1) * (HRes + 1)];
         Array.Fill(Ground, height);
     }
+
+    private static readonly byte[] SeaLand = Enumerable.Repeat(MapLand.Water, LandRes * LandRes).ToArray();
+
+    /// <summary>Open sea outside the built tiles (D135, the map's <c>.sea</c> list): water at the level the build gives
+    /// the Baltic (sea level less its 0.25 m drop) over a bed as deep as its deepest carved water (3 m).</summary>
+    public static MapTile OpenSea(int tx, int tz)
+    {
+        var t = new MapTile(tx, tz, SeaSurface - 3f);
+        t.Land = SeaLand;
+        t.Water = new float[(HRes + 1) * (HRes + 1)];
+        Array.Fill(t.Water, SeaSurface);
+        return t;
+    }
+
+    public const float SeaSurface = -0.25f;
 
     public MapTile(int tx, int tz, byte[] raw, float hUnit, float hBase)
     {
@@ -794,6 +810,17 @@ public sealed class MapData : IDisposable
             _index[Key(tx, tz)] = new Entry(pak, off, len, raw);
             MinTx = Math.Min(MinTx, tx); MaxTx = Math.Max(MaxTx, tx); MinTz = Math.Min(MinTz, tz); MaxTz = Math.Max(MaxTz, tz);
         }
+        // the open sea around the map (D135): tiles the build listed as all sea but didn't store
+        string seaPath = Path.Combine(dir, name + ".sea");
+        if (File.Exists(seaPath))
+        {
+            using var sr = new BinaryReader(File.OpenRead(seaPath));
+            if (sr.ReadUInt32() == 0x45534442u)   // "BDSE"
+            {
+                int n = (int)sr.ReadUInt32();
+                for (int i = 0; i < n; i++) _sea.Add(Key(sr.ReadInt32(), sr.ReadInt32()));
+            }
+        }
         Places.AddRange(ReadPlaces(dir, name));
         Log.Info("MapData", $"Map '{name}': {count} tiles, {Places.Count} named places");
     }
@@ -823,6 +850,10 @@ public sealed class MapData : IDisposable
 
     public bool HasTile(int tx, int tz) => _index.ContainsKey(Key(tx, tz));
 
+    /// <summary>Open sea outside the stored tiles (D135).</summary>
+    public bool IsOpenSea(int tx, int tz) => _sea.Contains(Key(tx, tz));
+    private readonly HashSet<long> _sea = new();
+
     public MapTile Tile(int tx, int tz)
         => _tiles.GetOrAdd(Key(tx, tz), _ => new Lazy<MapTile>(() => Load(tx, tz))).Value;
 
@@ -831,7 +862,7 @@ public sealed class MapData : IDisposable
 
     private MapTile Load(int tx, int tz)
     {
-        if (!_index.TryGetValue(Key(tx, tz), out var e)) return new MapTile(tx, tz, OutsideHeight);
+        if (!_index.TryGetValue(Key(tx, tz), out var e)) return _sea.Contains(Key(tx, tz)) ? MapTile.OpenSea(tx, tz) : new MapTile(tx, tz, OutsideHeight);
         try
         {
             var comp = new byte[e.Length];

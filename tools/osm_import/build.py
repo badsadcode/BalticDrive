@@ -1309,6 +1309,7 @@ def build_land(work, tiles_needed, workers):
 
 WATER_SMOOTH = 60.0      # metres: the water surface is the DEM over water, averaged this far (lidar noise, banks)
 WATER_DROP = 0.25        # the surface sits this far below that average
+SEA_LEVEL = 0.0          # metres (EVRF2007): the Baltic, where the DEM has no data over the sea (D135)
 DEPTH_MAX = 3.0          # carved depth far from the shore
 DEPTH_SLOPE = 0.25       # depth gained per metre from the shore
 
@@ -1350,7 +1351,8 @@ def _heights_tile(job):
     """Height grid (and water grid when there is water nearby) for one tile, from a 3x3-tile window."""
     from scipy import ndimage
     from dem import fill_nan
-    (tx, tz), masks = job
+    (tx, tz), masks = job[0], job[1]
+    sea = len(job) > 2 and job[2]           # the sea is painted into this tile (D135)
     masks = [None if m is None else _water_mask(m) for m in masks]   # passed compressed (D133)
     dem = _hw['dem']
     has_water = any(m is not None and m.any() for m in masks)
@@ -1364,7 +1366,8 @@ def _heights_tile(job):
     zs = z0 + np.arange(n) * H_CELL
     gx, gz = np.meshgrid(xs, zs)
     h = dem.sample_world(gx.ravel(), -gz.ravel()).reshape(n, n)
-    missing = float((~np.isfinite(h)).mean())
+    nodata = ~np.isfinite(h)
+    missing = float(nodata.mean())
     h = fill_nan(h)
     water = None
     if has_water:
@@ -1376,6 +1379,8 @@ def _heights_tile(job):
                     cells[j * LAND_RES:(j + 1) * LAND_RES, i * LAND_RES:(i + 1) * LAND_RES] = m
         sd = _shore_distance(cells)
         wm = sd < 0
+        if sea:
+            h = np.where(nodata & wm, SEA_LEVEL, h)   # open sea beyond the survey: sea level, not the nearest land
         sig = WATER_SMOOTH / H_CELL
         num = ndimage.gaussian_filter(np.where(wm, h, 0.0), sig)
         den = ndimage.gaussian_filter(wm.astype(np.float64), sig)
@@ -1396,66 +1401,109 @@ def _heights_tile(job):
     return (tx, tz), encode_h(h).tobytes(), None if water is None else water.tobytes(), missing
 
 
+def _dem_stamp(dem_folder):
+    return int(max((e.stat().st_mtime for e in os.scandir(dem_folder) if e.name.endswith('.tif')), default=0))
+
+
 def _heights_cache_dir(work, land, dem_folder):
-    """Where finished height tiles are saved as the step goes (D134), so a stopped build picks up where it left
-    off. Named by what the heights depend on: the DEM's newest file, every land tile (the water masks and which tiles
-    exist) and HEIGHTS_VERSION."""
-    demt = int(max((e.stat().st_mtime for e in os.scandir(dem_folder) if e.name.endswith('.tif')), default=0))
+    """D134's heights folder, named by the whole land (every tile's water and which tiles exist): any change anywhere
+    started all 82,224 tiles again. Still read once, to carry its tiles into the per-tile folder (D135)."""
     crc = 0
     for t in sorted(land):
         crc = zlib.crc32(struct.pack('<ii', *t), crc)
         crc = zlib.crc32(land[t], crc)
-    return os.path.join(work, f'heights_{demt}_{crc:08x}_v{HEIGHTS_VERSION}')
+    return os.path.join(work, f'heights_{_dem_stamp(dem_folder)}_{crc:08x}_v{HEIGHTS_VERSION}')
 
 
-def build_heights(land, dem_folder, workers, cache_dir=None):
+def _heights_keys(land):
+    """What each tile's heights depend on besides the DEM (D135): the land tiles with water among it and its eight
+    neighbours (_heights_tile reads only those). A tile whose key is unchanged keeps its saved heights."""
+    masks = {t: (b if _water_mask(b).any() else None) for t, b in land.items()}
+    crc = {t: zlib.crc32(b) | 1 for t, b in masks.items() if b is not None}   # | 1: never 0, which means "no water"
+    keys = {}
+    for (tx, tz) in land:
+        keys[(tx, tz)] = zlib.crc32(struct.pack('<9I', *[crc.get((tx + i, tz + j), 0)
+                                                         for j in (-1, 0, 1) for i in (-1, 0, 1)]))
+    return masks, keys
+
+
+def build_heights(land, dem_folder, workers, cache_dir=None, legacy=None, sea=()):
+    """cache_dir: the per-tile heights folder (D135), saved every HEIGHTS_PART tiles; a tile is taken from it when its
+    key (_heights_keys) still matches. legacy: (D134 folder, the land it was made from), carried over once."""
     import pickle
     # only tiles with water, and kept compressed (D133): a 262 KB mask for each of 82,224 tiles was 21.5 GB
-    masks = {t: (b if _water_mask(b).any() else None) for t, b in land.items()}
+    masks, keys = _heights_keys(land)
     out, wout = {}, {}
     worst = 0.0
     parts = 0
-    if cache_dir:
-        os.makedirs(cache_dir, exist_ok=True)
-        for name in sorted(os.listdir(cache_dir)):
-            if name.startswith(('part_', 'zpart_')) and name.endswith('.pkl'):
-                raw = name.startswith('part_')   # the first parts were saved uncompressed
-                with open(os.path.join(cache_dir, name), 'rb') as fh:
-                    for t, hb, wb, missing in pickle.load(fh):
-                        out[t] = zlib.compress(hb, 1) if raw else hb
-                        if wb is not None:
-                            wout[t] = zlib.compress(wb, 1) if raw else wb
-                        worst = max(worst, missing)
-                parts += 1
-    jobs = []
-    for (tx, tz) in land:
-        if (tx, tz) in out:
-            continue
-        jobs.append(((tx, tz), [masks.get((tx + i, tz + j)) for j in (-1, 0, 1) for i in (-1, 0, 1)]))
-    log(f'sampling heights for {len(jobs)} tiles ({sum(1 for m in masks.values() if m is not None)} with water)'
-        + (f'; {len(out)} already done in {os.path.basename(cache_dir)}' if out else ''))
     pending = []
 
     def save():
         nonlocal parts, pending
         if cache_dir and pending:
-            path = os.path.join(cache_dir, f'zpart_{parts:05d}.pkl')
+            path = os.path.join(cache_dir, f'kpart_{parts:05d}.pkl')
             with open(path + '.part', 'wb') as fh:
                 pickle.dump(pending, fh, protocol=pickle.HIGHEST_PROTOCOL)
             os.replace(path + '.part', path)
             parts += 1
         pending = []
 
+    def keep(t, hb, wb, missing):
+        nonlocal worst
+        out[t] = hb
+        if wb is not None:
+            wout[t] = wb
+        else:
+            wout.pop(t, None)
+        worst = max(worst, missing)
+
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+        names = sorted(n for n in os.listdir(cache_dir) if n.startswith('kpart_') and n.endswith('.pkl'))
+        for name in names:
+            with open(os.path.join(cache_dir, name), 'rb') as fh:
+                for t, key, hb, wb, missing in pickle.load(fh):
+                    if keys.get(t) == key:
+                        keep(t, hb, wb, missing)
+            parts += 1
+        if not names and legacy and os.path.isdir(legacy[0]):
+            # carried over from D134's folder: its tiles are valid where the key from the land it was made with
+            # equals today's
+            _, old = _heights_keys(legacy[1])
+            n_old = 0
+            for name in sorted(os.listdir(legacy[0])):
+                if name.startswith(('part_', 'zpart_')) and name.endswith('.pkl'):
+                    raw = name.startswith('part_')   # the first parts were saved uncompressed
+                    with open(os.path.join(legacy[0], name), 'rb') as fh:
+                        for t, hb, wb, missing in pickle.load(fh):
+                            n_old += 1
+                            if t not in keys or old.get(t) != keys[t]:
+                                continue
+                            if raw:
+                                hb = zlib.compress(hb, 1)
+                                wb = None if wb is None else zlib.compress(wb, 1)
+                            keep(t, hb, wb, missing)
+                            pending.append((t, keys[t], hb, wb, missing))
+                            if len(pending) >= HEIGHTS_PART:
+                                save()
+            save()
+            log(f'heights: {len(out)} of {n_old} tiles carried over from {os.path.basename(legacy[0])}')
+    jobs = []
+    for (tx, tz) in land:
+        if (tx, tz) in out:
+            continue
+        jobs.append(((tx, tz), [masks.get((tx + i, tz + j)) for j in (-1, 0, 1) for i in (-1, 0, 1)],
+                     (tx, tz) in sea))
+    log(f'sampling heights for {len(jobs)} tiles ({sum(1 for m in masks.values() if m is not None)} with water)'
+        + (f'; {len(out)} already done in {os.path.basename(cache_dir)}' if out else ''))
+
     with Pool(workers, initializer=_init_heights, initargs=(dem_folder,)) as pool:
         for n, (t, hb, wb, missing) in enumerate(pool.imap_unordered(_heights_tile, jobs, chunksize=8)):
             # kept compressed until written: 264 KB raw a tile with water, about 20 GB for all of Poland (D134)
             hb = zlib.compress(hb, 1)
             wb = None if wb is None else zlib.compress(wb, 1)
-            out[t] = hb
-            if wb is not None:
-                wout[t] = wb
-            worst = max(worst, missing)
-            pending.append((t, hb, wb, missing))
+            keep(t, hb, wb, missing)
+            pending.append((t, keys[t], hb, wb, missing))
             if len(pending) >= HEIGHTS_PART:
                 save()
             if n % 1000 == 0:
@@ -1594,6 +1642,9 @@ def main():
     ap.add_argument('--workers', type=int, default=6)
     ap.add_argument('--height-workers', type=int, help='workers for the heights step (default: --workers; D134)')
     ap.add_argument('--tiles', help='tx0,tz0,tx1,tz1: build only these tiles (a quick test map)')
+    ap.add_argument('--sea', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'source',
+                                                'water_polygons', 'water-polygons-split-4326', 'water_polygons.shp'),
+                    help="OSM water polygons (osmdata.openstreetmap.de, split 4326); 'none' for no sea (D135)")
     args = ap.parse_args()
     global KEEP
     if args.tiles:
@@ -1629,7 +1680,38 @@ def main():
     points = build_points(args.work)
     barriers = build_barriers(args.work)
     land = build_land(args.work, set(roads) | set(jtiles) | set(buildings) | set(points), args.workers)
-    heights, water = build_heights(land, args.dem, args.height_workers or args.workers, _heights_cache_dir(args.work, land, args.dem))
+    # the sea (D135): OSM has only the coastline; its water polygons are painted into the coast tiles, all-sea tiles
+    # beside land are built as water, and the open sea further out is listed for the game
+    land_before = land
+    sea_tiles, far_sea = set(), set()
+    if args.sea != 'none' and os.path.exists(args.sea):
+        import sea as sea_mod
+        sea = sea_mod.prepare(args.work, args.sea, set(land))
+        land = dict(land)
+        content = set(land)
+
+        def near(t, tiles):
+            return any((t[0] + i, t[1] + j) in tiles for j in (-1, 0, 1) for i in (-1, 0, 1))
+        for t, rings in sea['partial'].items():
+            if in_scope(t) and near(t, content):
+                land[t] = sea_mod.paint(land.get(t), t, rings, LAND_RES, C.L_OPEN, C.L_WATER)
+                sea_tiles.add(t)
+        shore = set(land)
+        full = sea_mod.full_tile(LAND_RES, C.L_WATER)
+        for t in sea['full']:
+            if in_scope(t) and (t in land or near(t, shore)):
+                land[t] = full
+                sea_tiles.add(t)
+        far_sea = {t for t in sea['full'] if t not in land and in_scope(t)} if KEEP is None else set()
+        log(f'sea: {len(sea_tiles)} tiles with sea ({len(sea_tiles - content)} new), {len(far_sea)} open-sea tiles '
+            f'listed for the game')
+    else:
+        log('no sea: water polygons not found (D135)')
+    hdir = os.path.join(args.work, f'heights_{_dem_stamp(args.dem)}_tiles_v{HEIGHTS_VERSION}')
+    heights, water = build_heights(land, args.dem, args.height_workers or args.workers, hdir,
+                                   legacy=(_heights_cache_dir(args.work, land_before, args.dem), land_before),
+                                   sea=sea_tiles)
+    del land_before
     txs = [t[0] for t in land]
     tzs = [t[1] for t in land]
     log(f'tile bounds x {min(txs)}..{max(txs)}, z {min(tzs)}..{max(tzs)}')
@@ -1704,6 +1786,12 @@ def main():
         f.write(struct.pack('<I', len(index)))
         for tx, tz, pn, o, n, raw in index:
             f.write(struct.pack('<iiHIII', tx, tz, pn, o, n, raw))
+    # the open sea around the map (D135): the game gives these tiles water at sea level instead of its 100 m plateau
+    with open(os.path.join(args.out, f'{args.name}.sea'), 'wb') as f:
+        f.write(b'BDSE')
+        f.write(struct.pack('<I', len(far_sea)))
+        for tx, tz in sorted(far_sea):
+            f.write(struct.pack('<ii', tx, tz))
     places = build_places(args.work)
     with open(os.path.join(args.out, f'{args.name}.places.json'), 'w', encoding='utf-8') as f:
         json.dump(places, f, ensure_ascii=False, separators=(',', ':'))
