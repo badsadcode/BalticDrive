@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c46uni8qj6rju"
+
+[deps]
+
+files=["res://Assets/Trees/Polish/catalog.biome.translation", "res://Assets/Trees/Polish/catalog.common.translation", "res://Assets/Trees/Polish/catalog.scientific.translation", "res://Assets/Trees/Polish/catalog.variant.translation", "res://Assets/Trees/Polish/catalog.lod.translation", "res://Assets/Trees/Polish/catalog.height.translation", "res://Assets/Trees/Polish/catalog.triangles.translation", "res://Assets/Trees/Polish/catalog.polish.translation", "res://Assets/Trees/Polish/catalog.placement.translation", "res://Assets/Trees/Polish/catalog.form.translation"]
+
+source_file="res://Assets/Trees/Polish/catalog.csv"
+dest_files=["res://Assets/Trees/Polish/catalog.biome.translation", "res://Assets/Trees/Polish/catalog.common.translation", "res://Assets/Trees/Polish/catalog.scientific.translation", "res://Assets/Trees/Polish/catalog.variant.translation", "res://Assets/Trees/Polish/catalog.lod.translation", "res://Assets/Trees/Polish/catalog.height.translation", "res://Assets/Trees/Polish/catalog.triangles.translation", "res://Assets/Trees/Polish/catalog.polish.translation", "res://Assets/Trees/Polish/catalog.placement.translation", "res://Assets/Trees/Polish/catalog.form.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

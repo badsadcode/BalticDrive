@@ -24,7 +24,7 @@ public sealed partial class TreeField : Node3D
     private const float Fade = 40, LodBand = 20;
     private const int Stride = 16;   // floats per 3D instance: transform 12 + custom 4 (x = hand-over role)
 
-    public float NearRange = 200, DetailRange = 700, ImpostorRange = 3000;
+    public float NearRange = 200, DetailRange = 350, ImpostorRange = 3000;   // D136: impostors from 350 m (Lumen's pack has no light third model; 700 m was ~30,000 trees of 2,000 triangles)
     public int Pending => _jobs.Count;
     public int Missing { get; private set; }
     public long Instances3D { get; private set; }
@@ -40,7 +40,16 @@ public sealed partial class TreeField : Node3D
     private readonly Dictionary<(int Species, int Lod), (Mesh Mesh, Transform3D Transform)[]> _parts = new();
     private readonly int _maxJobs = Math.Max(2, System.Environment.ProcessorCount / 3);
 
-    private sealed class Cell { public required Node3D Node; public bool Near; public long Revision; public long Count; }
+    private sealed class Cell
+    {
+        public required Node3D Node; public bool Near; public long Revision; public long Count;
+        /// <summary>The cell's near trees that may cast shadows, and whether they do now (ShadowRange, D136).</summary>
+        public List<MultiMeshInstance3D> Casters = new(); public bool Casting;
+    }
+
+    /// <summary>Only trees in cells within this of the player cast shadows (m, D136): every near tree to 200 m in the
+    /// shadow maps took Białowieża's forest floor from 27 to 17 fps; further off the shadows are too small to see.</summary>
+    public float ShadowRange = 90f;
 
     private sealed class CellData
     {
@@ -55,6 +64,9 @@ public sealed partial class TreeField : Node3D
     }
 
     public TreeField() { Name = "Trees"; }
+
+    /// <summary>Near trees cast shadows (--off=treeshadows for measuring, D136).</summary>
+    public static bool Shadows = true;
 
     public void Configure(MapWorld world)
     {
@@ -89,6 +101,21 @@ public sealed partial class TreeField : Node3D
 
     /// <summary>Per frame: <paramref name="px"/>, <paramref name="pz"/> the focus in world metres, <paramref name="camera"/>
     /// the camera's scene position (the hand-overs are measured from it).</summary>
+    private void UpdateShadows(double px, double pz)
+    {
+        foreach (var (key, cell) in _cells)
+        {
+            if (key.Far || cell.Casters.Count == 0) continue;
+            double size = Size(false), x0 = key.X * size, z0 = key.Z * size;
+            double dx = Math.Max(0, Math.Max(x0 - px, px - (x0 + size))), dz = Math.Max(0, Math.Max(z0 - pz, pz - (z0 + size)));
+            bool cast = Shadows && dx * dx + dz * dz < ShadowRange * ShadowRange;
+            if (cast == cell.Casting) continue;
+            cell.Casting = cast;
+            foreach (var m in cell.Casters)
+                m.CastShadow = cast ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
+        }
+    }
+
     public void Update(double px, double pz, Vector3 camera)
     {
         RenderingServer.GlobalShaderParameterSet("tree_camera", new Vector4(camera.X, camera.Y, camera.Z, 0));
@@ -107,6 +134,8 @@ public sealed partial class TreeField : Node3D
             if (revision != _revision || !_desired.Contains(key)) continue;
             Commit(task.Result, revision);
         }
+
+        UpdateShadows(px, pz);
 
         var missing = _desired.Where(k => !_cells.TryGetValue(k, out var c) || c.Revision != _revision
             || (!k.Far && !c.Near && Dist(k, px, pz) < NearRange + Fade)).ToList();
@@ -147,15 +176,8 @@ public sealed partial class TreeField : Node3D
             }
     }
 
-    /// <summary>Trunk radius at scale 1 by species (pines and spruces stout, birches slim).</summary>
-    private static float TrunkRadius(int species) => species switch
-    {
-        <= TreeSpecies.SpruceB => 0.28f,
-        <= TreeSpecies.OakC => 0.4f,
-        TreeSpecies.Willow => 0.35f,
-        TreeSpecies.Poplar or TreeSpecies.MapleAutumn => 0.3f,
-        _ => 0.18f,
-    };
+    /// <summary>Trunk radius at scale 1 by species (TreeDef.Trunk, D136; 0: low plants you walk and drive through).</summary>
+    private static float TrunkRadius(int species) => TreeSpecies.Defs[species].Trunk;
 
     private readonly Dictionary<int, CylinderShape3D> _trunkShapes = new();
 
@@ -190,16 +212,19 @@ public sealed partial class TreeField : Node3D
             {
                 data.Trunks = new List<Vector4>(trees.Count);
                 foreach (var t in trees)
-                    data.Trunks.Add(new Vector4((float)(t.X - cx), t.Y, (float)(t.Z - cz), TrunkRadius(t.Species) * t.Scale));
+                    if (TrunkRadius(t.Species) > 0) data.Trunks.Add(new Vector4((float)(t.X - cx), t.Y, (float)(t.Z - cz), TrunkRadius(t.Species) * t.Scale));
             }
             foreach (var group in trees.GroupBy(t => t.Species))
             {
+                if (!near && !TreeSpecies.Defs[group.Key].Far) continue;   // shrubs and ground plants: near the player only (D136)
                 var list = group.ToArray();
-                foreach (int lod in near ? new[] { 1, 2 } : new[] { 2 })
+                bool far = TreeSpecies.Defs[group.Key].Far;
+                // shrubs and ground plants: one light model, no hand-over (they vanish at NearOnlyRange instead)
+                foreach (int lod in !far ? new[] { 1 } : near ? new[] { 1, 2 } : new[] { 2 })
                 {
                     var parts = _parts[(group.Key, lod)];
                     // hand-over role (TreeFade.gdshaderinc): 1 = detailed model, 2 = the lighter one in a near cell, 0 = none
-                    float role = lod == 1 ? 1 : near ? 2 : 0;
+                    float role = !far ? 0 : lod == 1 ? 1 : near ? 2 : 0;
                     for (int p = 0; p < parts.Length; p++)
                     {
                         var buffer = new float[list.Length * Stride];
@@ -240,6 +265,7 @@ public sealed partial class TreeField : Node3D
         WorldOrigin.Anchor(node, (key.X + 0.5) * size, (key.Z + 0.5) * size);
         float diagonal = (float)(size * 0.5 * Math.Sqrt(2));
         float lodPad = Mathf.Sqrt(diagonal * diagonal + 30 * 30);
+        var casters = new List<MultiMeshInstance3D>();
         foreach (var (species, lod, part, buffer, count) in data.Batches)
         {
             var mesh = _parts[(species, lod)][part].Mesh;
@@ -247,9 +273,12 @@ public sealed partial class TreeField : Node3D
             multi.InstanceCount = count;
             multi.Buffer = buffer;
             var mmi = new MultiMeshInstance3D { Multimesh = multi, Layers = lod == 1 ? TreeLayers.TreesNear : TreeLayers.TreesFar };
-            if (lod == 1)
+            if (!TreeSpecies.Defs[species].Far)
+                mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;   // under the canopy anyway; thousands of them (D136)
+            else if (lod == 1)
             {
-                mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+                mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;   // switched on near the player (UpdateShadows)
+                casters.Add(mmi);
                 mmi.VisibilityRangeEnd = NearRange + LodBand + lodPad;
             }
             else
@@ -278,7 +307,7 @@ public sealed partial class TreeField : Node3D
                 body.AddChild(new CollisionShape3D { Shape = Trunk(t.W), Position = new Vector3(t.X, t.Y + 3f, t.Z) });
             node.AddChild(body);
         }
-        _cells[key] = new Cell { Node = node, Near = data.Near, Revision = revision, Count = data.Trees };
+        _cells[key] = new Cell { Node = node, Near = data.Near, Revision = revision, Count = data.Trees, Casters = casters };
         if (key.Far) ImpostorInstances += data.Trees; else Instances3D += data.Trees;
     }
 }

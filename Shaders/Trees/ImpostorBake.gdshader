@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
-uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;   // D136
 uniform vec4 tint : source_color = vec4(1.0);
 uniform bool has_texture = true;
 uniform int mode = 0;

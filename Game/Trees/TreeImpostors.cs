@@ -22,7 +22,7 @@ public sealed class TreeImpostors
     public ShaderMaterial Material { get; } = new() { Shader = GD.Load<Shader>("res://Shaders/Trees/TreeImpostor.gdshader") };
     /// <summary>Unit quad (x in [-0.5, 0.5], y in [0, 1]); the shader places it per instance.</summary>
     public ArrayMesh Quad { get; }
-    private readonly Vector4[] _sizes = new Vector4[32];
+    private readonly Vector4[] _sizes = new Vector4[64];   // TreeImpostor.gdshader species_size[64]: Lumen's 56 far plants (D136)
 
     public TreeImpostors()
     {
@@ -47,7 +47,7 @@ public sealed class TreeImpostors
         Baking = true;
         var started = Time.GetTicksMsec();
         var bakeShader = GD.Load<Shader>("res://Shaders/Trees/ImpostorBake.gdshader");
-        int species = TreeSpecies.Names.Length;
+        int species = TreeSpecies.FarCount;   // only trees seen from afar get impostors (D136)
         var albedoAt = new Image[species * Frames];
         var normalAt = new Image[species * Frames];
         bool trace = OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--impostor-dump="));

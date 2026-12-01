@@ -10,7 +10,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_disab
 uniform sampler2DArray albedo_frames : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray normal_frames : filter_linear_mipmap, repeat_disable;
 // Per species: x = view size (m, square), y = bottom of the view above the tree's origin (m).
-uniform vec4 species_size[32];
+uniform vec4 species_size[64];
 uniform int views = 8;
 // Matched by eye to the 3D trees (impostors have no self-shadowing inside the crown).
 uniform float shade = 0.86;

@@ -1,23 +1,106 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace BalticDrive.Trees;
 
+/// <summary>One plant in the catalog: a specimen (A or B) of a species from Lumen's Polish landscape pack
+/// (Assets/Trees/Polish, D136). <c>Group</c> is the name placement and GameData/regions.json use (both specimens of a
+/// group are picked between); <c>Far</c> plants also get impostors and grow in far cells (trees, and the mountain
+/// pine's carpets); the rest (shrubs, ground plants) only stand near the player. <c>Wood</c>: can be cut for firewood
+/// (D111). <c>Trunk</c>: trunk radius at scale 1 (car collision; 0 = none).</summary>
+public readonly record struct TreeDef(string Group, string File, bool Far, bool Wood, float Trunk);
+
 /// <summary>
-/// The tree species: Tom's Thornwake Woodland pack (Assets/Vegetation, three levels of detail each). The index is what
-/// tree cells, impostors and placement use.
+/// The tree species (D136): Lumen's Polish landscape vegetation, 41 plants in two specimens each. The index is what
+/// tree cells, impostors and placement use; the far ones come first (the impostor atlas has a layer set per index).
 /// </summary>
 public static class TreeSpecies
 {
-    public static readonly string[] Names =
-    {
-        "Pine_A", "Pine_B", "Pine_C", "Spruce_A", "Spruce_B", "Oak_A", "Oak_B", "Oak_C", "Birch_Green_A", "Birch_Green_B",
-        "Birch_Green_C", "Maple_Autumn_A", "Poplar_A", "Willow_A", "Sparse_A", "Birch_Autumn_A", "Birch_Autumn_B",
-    };
+    public static readonly TreeDef[] Defs = Build();
+    public static readonly string[] Names = Defs.Select(d => d.File).ToArray();
+    /// <summary>Plants 0 .. FarCount - 1 have impostors and grow in far cells.</summary>
+    public static readonly int FarCount = Defs.Count(d => d.Far);
+    private static readonly Dictionary<string, (int First, int Variants)> Groups = new();
 
-    public const int PineA = 0, PineB = 1, PineC = 2, SpruceA = 3, SpruceB = 4, OakA = 5, OakB = 6, OakC = 7, BirchA = 8, BirchB = 9,
-        BirchC = 10, MapleAutumn = 11, Poplar = 12, Willow = 13, Sparse = 14, BirchAutumnA = 15, BirchAutumnB = 16;
+    private static TreeDef[] Build()
+    {
+        var list = new List<TreeDef>();
+        void Two(string group, string file, float trunk, bool far = true, bool wood = true)
+        {
+            list.Add(new TreeDef(group, file + "_A", far, wood, trunk));
+            list.Add(new TreeDef(group, file + "_B", far, wood, trunk));
+        }
+        // trees (impostors, far cells)
+        Two("pine", "scots_pine", 0.28f);
+        Two("spruce", "norway_spruce", 0.3f);
+        Two("birch", "silver_birch", 0.18f);
+        Two("oak", "english_oak", 0.42f);
+        Two("sessile_oak", "sessile_oak", 0.4f);
+        Two("beech", "european_beech", 0.35f);
+        Two("hornbeam", "european_hornbeam", 0.25f);
+        Two("fir", "european_silver_fir", 0.32f);
+        list.Add(new TreeDef("larch", "european_larch_A", true, true, 0.28f));
+        list.Add(new TreeDef("larch_autumn", "european_larch_B", true, true, 0.28f));
+        Two("alder", "black_alder", 0.25f);
+        list.Add(new TreeDef("willow", "white_willow_A", true, true, 0.38f));
+        list.Add(new TreeDef("willow_pollard", "white_willow_B", true, true, 0.42f));
+        Two("ash", "european_ash", 0.3f);
+        Two("aspen", "eurasian_aspen", 0.22f);
+        Two("rowan", "european_rowan", 0.15f);
+        Two("cherry", "wild_cherry", 0.22f);
+        Two("lime", "small-leaved_lime", 0.32f);
+        Two("maple", "norway_maple", 0.3f);
+        Two("sycamore", "sycamore_maple", 0.3f);
+        Two("elm", "european_white_elm", 0.32f);
+        Two("chestnut", "horse_chestnut", 0.38f);
+        Two("poplar", "black_poplar", 0.4f);
+        Two("lombardy", "lombardy_poplar", 0.3f);
+        Two("locust", "black_locust", 0.22f);
+        Two("apple", "domestic_apple", 0.14f);
+        Two("pear", "common_pear", 0.14f);
+        Two("plum", "european_plum", 0.12f);
+        Two("sour_cherry", "sour_cherry", 0.1f);
+        Two("mountain_pine", "mountain_pine", 0f, far: true, wood: false);
+        // shrubs and ground plants (near the player only)
+        Two("hazel", "common_hazel", 0.06f, far: false);
+        Two("juniper", "common_juniper", 0.06f, far: false);
+        Two("elder", "black_elder", 0.06f, far: false);
+        Two("hawthorn", "common_hawthorn", 0.06f, far: false);
+        Two("blackthorn", "blackthorn", 0f, far: false, wood: false);
+        Two("lilac", "common_lilac", 0f, far: false, wood: false);
+        Two("buckthorn", "sea_buckthorn", 0f, far: false, wood: false);
+        Two("dwarf_willow", "dwarf_willow", 0f, far: false, wood: false);
+        Two("bilberry", "bilberry", 0f, far: false, wood: false);
+        Two("heather", "common_heather", 0f, far: false, wood: false);
+        Two("marram", "marram_grass", 0f, far: false, wood: false);
+        Two("reed", "common_reed", 0f, far: false, wood: false);
+        Two("sedge", "greater_tussock-sedge", 0f, far: false, wood: false);
+        return list.ToArray();
+    }
+
+    /// <summary>A group's first index and how many specimens it has (placement picks among them).</summary>
+    public static (int First, int Variants) Group(string name)
+    {
+        lock (Groups)
+        {
+            if (Groups.Count == 0)
+                for (int i = 0; i < Defs.Length; i++)
+                    if (Groups.TryGetValue(Defs[i].Group, out var g)) Groups[Defs[i].Group] = (g.First, g.Variants + 1);
+                    else Groups[Defs[i].Group] = (i, 1);
+            // the names used before D136 (GameData/regions.json may still say them)
+            string n = name switch { "birch_autumn" => "birch", "sparse" => "rowan", _ => name };
+            return Groups.TryGetValue(n, out var found) ? found : throw new FormatException($"unknown tree '{name}'");
+        }
+    }
+
+    /// <summary>A specimen of a group, chosen by <paramref name="h"/>.</summary>
+    public static int Of(string group, uint h)
+    {
+        var (first, variants) = Group(group);
+        return first + (int)(h % (uint)variants);
+    }
 }
 
 /// <summary>Render layers for the tree batches (as Thornwake's, so its shaders and bake behave the same).</summary>
@@ -42,14 +125,19 @@ public sealed class TreeCatalog
     {
         if (_parts.TryGetValue((species, lod), out var parts)) return parts;
         parts = new List<(Mesh, Transform3D)>();
-        string name = "TREE_" + TreeSpecies.Names[species] + (lod == 0 ? "" : "_LOD" + lod);
-        var scene = GD.Load<PackedScene>("res://Assets/Vegetation/" + name + ".glb")
-            ?? throw new InvalidOperationException("Missing woodland model: " + name);
+        // lod 0: the impostor bake; 1: near the player; 2: the middle distance. Lumen's pack has two levels: trees
+        // near the player use the detailed one (LOD0, ~5,000 triangles), everything else and every shrub the light one
+        // (LOD1, ~2,000; a shrub's LOD0 is ~10,700) (D136)
+        var def = TreeSpecies.Defs[species];
+        int file = lod == 0 ? 0 : 1;   // near trees too use LOD1: LOD0 near the player halved the frame rate (D136)
+        string name = TreeSpecies.Names[species] + "_LOD" + file;
+        var scene = GD.Load<PackedScene>("res://Assets/Trees/Polish/" + name + ".glb")
+            ?? throw new InvalidOperationException("Missing tree model: " + name);
         var root = scene.Instantiate<Node3D>();
         foreach (var source in Meshes(root))
         {
             var mesh = (Mesh)source.Mesh.Duplicate();
-            for (int s = 0; s < mesh.GetSurfaceCount(); s++) mesh.SurfaceSetMaterial(s, Material(source.GetActiveMaterial(s)));
+            for (int s = 0; s < mesh.GetSurfaceCount(); s++) mesh.SurfaceSetMaterial(s, Material(source.GetActiveMaterial(s), def.Far || lod == 0 ? 0f : NearOnlyRange));
             Transform3D transform = source.Transform;
             Node? parent = source.GetParent();
             while (parent is Node3D p && p != root) { transform = p.Transform * transform; parent = p.GetParent(); }
@@ -59,26 +147,40 @@ public sealed class TreeCatalog
         return _parts[(species, lod)] = parts;
     }
 
-    private Material Material(Material? material)
+    // Lumen's textures are painted about twice as bright as the woodland pack the world's light was tuned for (leaf
+    // green ~0.51 against ~0.26, D136; Tom: "way too bright... they stand out"): their tint brings them down
+    // (sRGB values; the shaders' tint is source_color, so 0.70 is about 0.45 in linear light)
+    public static float FoliageTint = 0.70f, WoodTint = 0.74f;
+
+    private static bool Lumen(BaseMaterial3D b) => b.ResourceName.Contains(" | ");
+
+    /// <summary>How near the player shrubs and ground plants are drawn (m, D136).</summary>
+    public const float NearOnlyRange = 70f;
+
+    private Material Material(Material? material, float drawRange)
     {
         if (material is not BaseMaterial3D b) return material!;
-        if (b.ResourceName.Contains("Bark"))
+        // trunks and branches: "... | wood" in Lumen's pack ("Bark" in the old woodland pack)
+        if (b.ResourceName.Contains("wood") || b.ResourceName.Contains("Bark"))
         {
             if (_barks.TryGetValue(material, out var done)) return done;
             _bark ??= GD.Load<Shader>("res://Shaders/Trees/TreeBark.gdshader");
             var bark = new ShaderMaterial { Shader = _bark };
             bark.SetShaderParameter("has_texture", b.AlbedoTexture != null);
             if (b.AlbedoTexture != null) bark.SetShaderParameter("albedo_tex", b.AlbedoTexture);
-            bark.SetShaderParameter("tint", b.AlbedoColor);
+            bark.SetShaderParameter("draw_range", drawRange);
+            bark.SetShaderParameter("tint", Lumen(b) ? b.AlbedoColor * new Color(WoodTint, WoodTint, WoodTint) : b.AlbedoColor);
             return _barks[material] = bark;
         }
         string key = b.ResourceName;
         if (!_foliage.TryGetValue(key, out var foliage))
         {
-            _canopy ??= GD.Load<Shader>("res://Assets/Vegetation/Canopy.gdshader");
+            _canopy ??= GD.Load<Shader>("res://Shaders/Trees/Canopy.gdshader");
             foliage = new ShaderMaterial { Shader = _canopy, ResourceName = key };
             foliage.SetShaderParameter("pixel_map", b.AlbedoTexture);
-            foliage.SetShaderParameter("tint", b.AlbedoColor);
+            foliage.SetShaderParameter("draw_range", drawRange);
+            foliage.SetShaderParameter("tint", Lumen(b) ? b.AlbedoColor * new Color(FoliageTint, FoliageTint, FoliageTint) : b.AlbedoColor);
+            if (b.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor) foliage.SetShaderParameter("alpha_cut", b.AlphaScissorThreshold);
             _foliage[key] = foliage;
         }
         return foliage;

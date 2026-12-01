@@ -271,6 +271,9 @@ public sealed class MapTile
     public byte[] Land;
     /// <summary>Natural ground (water beds carved in), metres, (HRes+1)^2 corners row by row (Z), north-west first.</summary>
     public float[] Ground;
+    /// <summary>The highest natural ground in the tile (m; trees above the tree line, D136).</summary>
+    public float MaxGround => _maxGround ??= Ground.Length == 0 ? 0f : Ground.Max();
+    private float? _maxGround;
     /// <summary>Water surface at each corner (NaN where dry), or null when the tile has no water at all.</summary>
     public float[]? Water;
     private readonly List<int>?[] _roadCells = new List<int>?[Cells * Cells];

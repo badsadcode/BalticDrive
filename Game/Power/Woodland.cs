@@ -38,6 +38,7 @@ public static class Woodland
         TreePlacement.Tree? best = null; double bd = reach + 0.3;   // + the trunk's own radius
         foreach (var t in TreePlacement.In(world, x0, z0, 12, ctx))
         {
+            if (!TreeSpecies.Defs[t.Species].Wood) continue;   // not reeds, heather or bilberry (D136)
             double d = Math.Sqrt((t.X - x) * (t.X - x) + (t.Z - z) * (t.Z - z));
             if (d < bd) { bd = d; best = t; }
         }

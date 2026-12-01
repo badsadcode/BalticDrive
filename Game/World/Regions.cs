@@ -51,23 +51,13 @@ public static class Regions
         }
     }
 
-    private static (int, int) Species(string name) => name switch
-    {
-        "pine" => (TreeSpecies.PineA, 3),
-        "spruce" => (TreeSpecies.SpruceA, 2),
-        "oak" => (TreeSpecies.OakA, 3),
-        "birch" => (TreeSpecies.BirchA, 3),
-        "birch_autumn" => (TreeSpecies.BirchAutumnA, 2),
-        "maple" => (TreeSpecies.MapleAutumn, 1),
-        "poplar" => (TreeSpecies.Poplar, 1),
-        "willow" => (TreeSpecies.Willow, 1),
-        "sparse" => (TreeSpecies.Sparse, 1),
-        _ => throw new FormatException($"unknown tree '{name}'"),
-    };
+    /// <summary>A tree group's specimens (TreeSpecies, D136: Lumen's Polish plants; the pre-D136 names still work).</summary>
+    private static (int, int) Species(string name) => TreeSpecies.Group(name);
 
     private static byte LandOf(string name) => name switch
     {
         "forest" => MapLand.Forest, "wetland" => MapLand.Wetland, "scrub" => MapLand.Scrub, "park" => MapLand.Park,
+        "orchard" => MapLand.Orchard, "sand" => MapLand.Sand, "cemetery" => MapLand.Cemetery,
         _ => throw new FormatException($"unknown land '{name}'"),
     };
 

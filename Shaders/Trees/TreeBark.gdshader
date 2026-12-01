@@ -3,15 +3,18 @@
 // (TreeFade.gdshaderinc). The valley game keeps the imported material.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_disabled;
-uniform sampler2D albedo_tex : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // smooth bark (D136)
 uniform vec4 tint : source_color = vec4(1.0);
 uniform bool has_texture = true;
+uniform float draw_range = 0.0;   // > 0: drawn only this near (shrubs; D136)
 #include "res://Shaders/Trees/TreeFade.gdshaderinc"
 varying vec3 world_position;
 // Rain (D212, Wet look by material): bark soaks dark and stays so a while.
 global uniform vec2 rain_wetness;
 global uniform vec4 rain_now;
 void vertex() {
+	// shrubs and ground plants only near the player (D136): past draw_range the whole plant collapses to a point
+    if (draw_range > 0.0 && distance(CAMERA_POSITION_WORLD, MODEL_MATRIX[3].xyz) > draw_range) { VERTEX = vec3(0.0); }
 	tree_lod_role = INSTANCE_CUSTOM.x; // detailed ↔ lighter model role (TreeFade.gdshaderinc)
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

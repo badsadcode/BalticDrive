@@ -2138,3 +2138,35 @@ it), unpacked into `data/source/water_polygons/` (git-ignored; `--sea` points el
   unchanged keeps its heights. D134's folder is carried over once, keyed with the land it was made from.
 Checked on a test map round Hel (`--tiles=-42,179,-36,186`): water on both sides of the spit, the beach between,
 the town unchanged.
+
+## D136 — Lumen's Polish trees replace the woodland pack (Tom: "Yes, replace them", 1 Dec)
+Lumen (the studio's Codex teammate) made a Polish landscape vegetation pack for Tom: 41 plants (Scots pine to
+rokitnik, horse chestnut to bilberry), two specimens each, two levels of detail, a catalog of where each grows. All
+164 GLBs are in `Assets/Trees/Polish` (58 MB, README with the credit); the Thornwake woodland pack in
+`Assets/Vegetation` is no longer used (kept for now).
+* **Species** (`TreeSpecies.Defs`, TreeCatalog.cs): a group name per plant (pine, spruce, birch, oak, beech, fir,
+  alder, lime, chestnut, apple, reed...), both specimens picked between; larch B (autumn gold) and willow B (pollard)
+  are groups of their own. 56 trees ("far": impostors, far cells, firewood) come first; 26 shrubs and ground plants
+  are drawn only within 70 m, cast no shadow and have no trunk to hit. The impostor atlas went from 32 to 64 species.
+* **Where** (TreePlacement.cs): D22's tree grids, salts and keep rates unchanged, so every tree stands where it did
+  (D111's chopped trees still match); only the species changes. Forests by height: lowland (pine 56 %, birch, oaks,
+  spruce, hornbeam, alder, aspen...), uplands from 300 m (beech, fir, oaks), the beech-fir belt from 650 m, spruce
+  from 1,150 m, mountain pine above 1,450 m and dwarf willow above 1,800. Parks and streets (lime, maple, chestnut,
+  oak...), cemeteries (lime, spruce, birch), scrub, wetlands (alder, birch, willows). New layers: orchards in rows
+  (apple, plum, pear, sour cherry), pines on dunes; near the player only: the forest floor (bilberry, heather, hazel,
+  juniper...), scrub shrubs (blackthorn, hawthorn, hazel, elder), reeds and sedge in wetlands and on lake and river
+  shores (also in shallow water), marram grass and rokitnik on sand, mountain pine carpets above the tree line.
+  Regions (regions.json, D94): Podlasie's forests get real hornbeam, lime, alder and aspen instead of stand-ins; old
+  names still read.
+* **Looks** (Tom: "way too bright... they stand out", "very grainy... it flickers"): Lumen's textures are painted
+  about twice as bright as the old ones (leaf green ~0.51 vs 0.26): tinted down (foliage 0.70, wood 0.74), and the
+  crowns' vertex colours (inner shade) are used. Textures were sampled nearest-neighbour without mipmaps (right for
+  the old 64 px pixel-art leaves, grainy and flickering for 512 px ones): now linear, mipmapped, anisotropic; alpha
+  is boosted with the mip level so far crowns stay full; the material's own alpha cutoff (0.39) is used. Alpha to
+  coverage was tried and costs nothing measurable but isn't on (`tree_a2c` global; `--off=treea2c` exists for tests).
+* **Speed**: near trees use LOD1 (~2,000 triangles; LOD0 near the player halved the frame rate), the bake LOD0;
+  impostors take over at 350 m instead of 700; only trees within 90 m cast shadows (`ShadowRange`; all trees to
+  200 m took Białowieża from 27 to 17 fps). Białowieża's forest floor at the trunk (37,000 trees around): 22 fps,
+  where the old pack gave 10; Kampinos from the road 60, 57 from 40 m up; Łazienki from 25 m 53.
+Checked: Kampinos, Białowieża, Łazienki, Grójec's orchards, Zakopane and the Tatras, Morskie Oko, Hel, Walne;
+`--autotest=heat --place=Białowieża` still finds, chops and burns a tree.

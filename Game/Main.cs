@@ -1503,6 +1503,8 @@ public partial class Main : Node3D
 					case "decal": foreach (var ch in _atmosphere.GetChildren()) if (ch is Decal dd) dd.Visible = false; break;
 					case "farroads": _farRoads.Visible = false; break;
 					case "trees": _trees.Visible = false; break;
+					case "treea2c": RenderingServer.GlobalShaderParameterSet("tree_a2c", 0f); break;
+					case "treeshadows": Trees.TreeField.Shadows = false; break;
 					case "content": _content.Visible = false; break;
 					case "water": if (GD.Load<Material>("res://Shaders/water.tres") is ShaderMaterial wm) wm.SetShaderParameter("ssr_steps", 0); break;
 				}
