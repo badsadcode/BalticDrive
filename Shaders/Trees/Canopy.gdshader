@@ -17,6 +17,7 @@ global uniform vec3 sun_dir_world;
 global uniform vec4 wind;
 #include "res://Shaders/Trees/WindSway.gdshaderinc"
 #include "res://Shaders/Trees/TreeFade.gdshaderinc"
+#include "res://Shaders/Trees/TreeSway.gdshaderinc"
 varying vec3 world_position;
 void vertex() {
     // shrubs and ground plants only near the player (D136): past draw_range the whole plant collapses to a point
@@ -24,25 +25,9 @@ void vertex() {
     tree_lod_role = INSTANCE_CUSTOM.x; // detailed ↔ lighter model role (TreeFade.gdshaderinc)
     vec3 base = MODEL_MATRIX[3].xyz;
     vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    if (wind.y > 0.0 && wind_sim()) {
-        // Round 27: the crown leans with the shared gusts (WindSway) and swings slowly as a whole (~0.25 Hz),
-        // much more in a storm; leaves rustle on top.
-        float h = clamp((wp.y - base.y) / 14.0, 0.0, 1.0);
-        float phase = base.x * 0.13 + base.z * 0.17;
-        vec3 b = wind_bend(base.xz, phase, 1.0, 0.2 + 0.08 * fract(phase));
-        vec3 offset = vec3(b.x, 0.0, b.z) * h * h * 2.6;
-        offset += vec3(sin(TIME * 4.3 + phase + wp.y * 0.7), 0.0, cos(TIME * 3.7 + phase + wp.x * 0.5)) * 0.025 * h * wind_field.y;
-        VERTEX += (inverse(mat3(MODEL_MATRIX)) * offset);
-        wp += offset;
-    } else if (wind.y > 0.0) {
-        float h = clamp((wp.y - base.y) / 14.0, 0.0, 1.0);
-        float phase = base.x * 0.13 + base.z * 0.17;
-        float sway = h * h * (0.08 + 0.22 * wind.y) * (0.7 + 0.3 * wind.w);
-        vec3 offset = vec3(wind.x, 0.0, wind.z) * sway * (0.65 + 0.35 * sin(TIME * (0.9 + 0.3 * wind.y) + phase));
-        offset += vec3(sin(TIME * 2.1 + phase + wp.y), 0.0, cos(TIME * 1.7 + phase)) * 0.03 * h * (0.3 + wind.y);
-        VERTEX += (inverse(mat3(MODEL_MATRIX)) * offset);
-        wp += offset;
-    }
+    vec3 offset = tree_sway(base, wp, true);   // the whole tree, branches with it (TreeSway, D136)
+    VERTEX += inverse(mat3(MODEL_MATRIX)) * offset;
+    wp += offset;
     world_position = wp;
 }
 void fragment() {

@@ -36,7 +36,7 @@ public static class TreePlacement
     private static readonly Scatter[] Scatters =
     {
         // the trees (D22's grids, unchanged)
-        new(MapLand.Forest, 6.5f, 0.92f, 0.8f, 1.3f, 11),
+        new(MapLand.Forest, 6.5f, 0.78f, 0.8f, 1.3f, 11),   // 0.92 until D136: 15 % fewer, for deep forests' frame rate
         new(MapLand.Park, 15f, 0.5f, 0.85f, 1.25f, 12),
         new(MapLand.Cemetery, 11f, 0.55f, 0.8f, 1.2f, 13),
         new(MapLand.Scrub, 9f, 0.35f, 0.45f, 0.8f, 14),

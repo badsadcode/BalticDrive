@@ -2170,3 +2170,9 @@ rokitnik, horse chestnut to bilberry), two specimens each, two levels of detail,
   where the old pack gave 10; Kampinos from the road 60, 57 from 40 m up; Łazienki from 25 m 53.
 Checked: Kampinos, Białowieża, Łazienki, Grójec's orchards, Zakopane and the Tatras, Morskie Oko, Hel, Walne;
 `--autotest=heat --place=Białowieża` still finds, chops and burns a tree.
+
+Same evening (Tom: "deep in the thick forest the frames drop a lot... can we remove 15 % of trees in dense forests?",
+"maybe they're missing sway on the wind"): forest keep 0.92 → 0.78 (15 % fewer; the others keep their places);
+the whole tree bends in the wind (Shaders/Trees/TreeSway.gdshaderinc, used by leaves and bark alike: Lumen's
+branches are in the wood surface, so a crown that swayed alone slid off its branches), a little stronger than before.
+Frame rates for this step still to measure: the PC was locked (Windows throttles drawing; 10 fps even with no trees).
