@@ -2202,3 +2202,6 @@ shrubs); the light LOD0 goes back to Lumen (docs/LUMEN_LIGHT_TREES.md, follow-up
 under the Trasa W-Z bridge with its crown through the deck: no tree grows within 5 m of a bridge deck less than 30 m
 above it (`MapContext.UnderBridge`; near cells; far cells may still show one as an impostor). Białowieża at a trunk
 34 fps, Łomianki road 59, Tom's three Warsaw spots 60.
+Later on 3 Dec: Lumen fixed the light LOD0s (all 82 now map whole leaf pictures; checked by UV span). Near trees use
+them again (`Light/…_LOD0`); `Full/` keeps only the first pack's LOD0, for the impostor bake (fuller pictures).
+Same spots: Białowieża 33 fps, Łomianki road 54, Tom's three Warsaw spots 60.

@@ -126,15 +126,14 @@ public sealed class TreeCatalog
         if (_parts.TryGetValue((species, lod), out var parts)) return parts;
         parts = new List<(Mesh, Transform3D)>();
         // lod 0: the impostor bake; 1: near the player; 2: the middle distance; 3: the near trees' shadows (D136).
-        // Near trees and the bake use Lumen's first, full pack (Full/: LOD1 ~2,000 triangles, LOD0 ~5,000): the light
-        // pack's LOD0 shows each leaf picture cut in half (Tom: "a clean edge where the plane ends and the leaves are cut
-        // off"); the middle distance and the shadows use the light pack (Light/: LOD1 562, LOD2 224); shrubs, near only,
-        // its LOD1 (282)
+        // Lumen's light pack (Light/, fixed 3 Dec: whole leaf pictures on every card): LOD0 near (1,712 triangles a
+        // tree, 768 a shrub), LOD1 in the middle distance (562), LOD2 for the shadows (224). The impostors are baked from
+        // the first, full pack's LOD0 (Full/, ~5,000), which makes fuller pictures
         var def = TreeSpecies.Defs[species];
         string name = lod switch
         {
             0 => "Full/" + TreeSpecies.Names[species] + "_LOD0",
-            1 when def.Far => "Full/" + TreeSpecies.Names[species] + "_LOD1",
+            1 => "Light/" + TreeSpecies.Names[species] + "_LOD0",
             3 => "Light/" + TreeSpecies.Names[species] + "_LOD2",
             _ => "Light/" + TreeSpecies.Names[species] + "_LOD1",
         };
