@@ -24,7 +24,7 @@ public sealed partial class TreeField : Node3D
     private const float Fade = 40, LodBand = 20;
     private const int Stride = 16;   // floats per 3D instance: transform 12 + custom 4 (x = hand-over role)
 
-    public float NearRange = 200, DetailRange = 230, ImpostorRange = 3000;   // D136: impostors from 230 m (350 still gave 26 fps in thick forest, 24,500 3D trees; Lumen's pack has no light third model; 700 m was ~30,000 trees of 2,000 triangles)
+    public float NearRange = 90, DetailRange = 350, ImpostorRange = 3000;   // D136, Lumen's light trees: detailed to 90 m (with shadows), 562-triangle ones to 350 m, impostors beyond
     public int Pending => _jobs.Count;
     public int Missing { get; private set; }
     public long Instances3D { get; private set; }
@@ -74,7 +74,7 @@ public sealed partial class TreeField : Node3D
         _world = world;
         if (_parts.Count == 0)
             for (int s = 0; s < TreeSpecies.Names.Length; s++)
-                foreach (int lod in new[] { 1, 2 })
+                foreach (int lod in new[] { 1, 2, 3 })
                     _parts[(s, lod)] = _catalog.PartsOf(s, lod).ToArray();
         _impostors.Bake(this, _catalog);
         RenderingServer.GlobalShaderParameterSet("tree_ranges", new Vector4(DetailRange, ImpostorRange, Fade, 1));
@@ -112,7 +112,10 @@ public sealed partial class TreeField : Node3D
             if (cast == cell.Casting) continue;
             cell.Casting = cast;
             foreach (var m in cell.Casters)
-                m.CastShadow = cast ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
+            {
+                m.CastShadow = cast ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : GeometryInstance3D.ShadowCastingSetting.Off;
+                m.Visible = cast;   // a shadow-only copy: hidden when it casts nothing
+            }
         }
     }
 
@@ -277,8 +280,20 @@ public sealed partial class TreeField : Node3D
                 mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;   // under the canopy anyway; thousands of them (D136)
             else if (lod == 1)
             {
-                mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;   // switched on near the player (UpdateShadows)
-                casters.Add(mmi);
+                // the visible tree casts no shadow; its light LOD2 (224 triangles) does, switched on near the player
+                // (UpdateShadows): the detailed crowns in the four shadow cascades took Białowieża from 60 to 27 fps
+                mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+                var proxies = _parts[(species, 3)];
+                if (part < proxies.Length)
+                {
+                    var shadow = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = proxies[part].Mesh };
+                    shadow.InstanceCount = count;
+                    shadow.Buffer = buffer;
+                    var caster = new MultiMeshInstance3D { Multimesh = shadow, Layers = TreeLayers.TreesNear, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                        VisibilityRangeEnd = NearRange + LodBand + lodPad };
+                    node.AddChild(caster);
+                    casters.Add(caster);
+                }
                 mmi.VisibilityRangeEnd = NearRange + LodBand + lodPad;
             }
             else

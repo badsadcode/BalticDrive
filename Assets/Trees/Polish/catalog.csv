@@ -1,165 +1,247 @@
 file,biome,common_name,scientific_name,variant,lod,height_m,triangles,polish_name,placement,form
-Conifer_forests/scots_pine_A_LOD0.glb,Conifer forests,Scots pine,Pinus sylvestris,A,0,13.935,4848,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
-Conifer_forests/scots_pine_A_LOD1.glb,Conifer forests,Scots pine,Pinus sylvestris,A,1,13.935,1776,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
-Conifer_forests/scots_pine_B_LOD0.glb,Conifer forests,Scots pine,Pinus sylvestris,B,0,15.844,4848,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
-Conifer_forests/scots_pine_B_LOD1.glb,Conifer forests,Scots pine,Pinus sylvestris,B,1,15.844,1776,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
-Conifer_forests/norway_spruce_A_LOD0.glb,Conifer forests,Norway spruce,Picea abies,A,0,24.057,6454,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
-Conifer_forests/norway_spruce_A_LOD1.glb,Conifer forests,Norway spruce,Picea abies,A,1,24.057,2320,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
-Conifer_forests/norway_spruce_B_LOD0.glb,Conifer forests,Norway spruce,Picea abies,B,0,26.053,6454,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
-Conifer_forests/norway_spruce_B_LOD1.glb,Conifer forests,Norway spruce,Picea abies,B,1,26.053,2320,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
-Regrowth_and_edges/silver_birch_A_LOD0.glb,Regrowth and edges,Silver birch,Betula pendula,A,0,13.68,7570,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
-Regrowth_and_edges/silver_birch_A_LOD1.glb,Regrowth and edges,Silver birch,Betula pendula,A,1,13.679,2148,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
-Regrowth_and_edges/silver_birch_B_LOD0.glb,Regrowth and edges,Silver birch,Betula pendula,B,0,14.561,7570,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
-Regrowth_and_edges/silver_birch_B_LOD1.glb,Regrowth and edges,Silver birch,Betula pendula,B,1,14.562,2148,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
-Lowland_broadleaf/english_oak_A_LOD0.glb,Lowland broadleaf,English oak,Quercus robur,A,0,16.479,7570,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
-Lowland_broadleaf/english_oak_A_LOD1.glb,Lowland broadleaf,English oak,Quercus robur,A,1,16.475,2148,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
-Lowland_broadleaf/english_oak_B_LOD0.glb,Lowland broadleaf,English oak,Quercus robur,B,0,15.816,7570,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
-Lowland_broadleaf/english_oak_B_LOD1.glb,Lowland broadleaf,English oak,Quercus robur,B,1,15.816,2148,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
-Lowland_broadleaf/sessile_oak_A_LOD0.glb,Lowland broadleaf,Sessile oak,Quercus petraea,A,0,22.92,5336,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
-Lowland_broadleaf/sessile_oak_A_LOD1.glb,Lowland broadleaf,Sessile oak,Quercus petraea,A,1,22.92,2026,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
-Lowland_broadleaf/sessile_oak_B_LOD0.glb,Lowland broadleaf,Sessile oak,Quercus petraea,B,0,22.643,5336,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
-Lowland_broadleaf/sessile_oak_B_LOD1.glb,Lowland broadleaf,Sessile oak,Quercus petraea,B,1,22.643,2026,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
-Upland_forests/european_beech_A_LOD0.glb,Upland forests,European beech,Fagus sylvatica,A,0,20.522,5336,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
-Upland_forests/european_beech_A_LOD1.glb,Upland forests,European beech,Fagus sylvatica,A,1,20.522,2026,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
-Upland_forests/european_beech_B_LOD0.glb,Upland forests,European beech,Fagus sylvatica,B,0,22.638,5336,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
-Upland_forests/european_beech_B_LOD1.glb,Upland forests,European beech,Fagus sylvatica,B,1,22.635,2026,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
-Lowland_broadleaf/european_hornbeam_A_LOD0.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,A,0,15.198,5336,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
-Lowland_broadleaf/european_hornbeam_A_LOD1.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,A,1,15.198,2026,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
-Lowland_broadleaf/european_hornbeam_B_LOD0.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,B,0,15.972,5336,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
-Lowland_broadleaf/european_hornbeam_B_LOD1.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,B,1,15.972,2026,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
-Upland_forests/european_silver_fir_A_LOD0.glb,Upland forests,European silver fir,Abies alba,A,0,30.0,6454,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
-Upland_forests/european_silver_fir_A_LOD1.glb,Upland forests,European silver fir,Abies alba,A,1,29.999,2320,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
-Upland_forests/european_silver_fir_B_LOD0.glb,Upland forests,European silver fir,Abies alba,B,0,29.76,6454,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
-Upland_forests/european_silver_fir_B_LOD1.glb,Upland forests,European silver fir,Abies alba,B,1,29.76,2320,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
-Upland_forests/european_larch_A_LOD0.glb,Upland forests,European larch,Larix decidua,A,0,24.605,6454,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Typical form
-Upland_forests/european_larch_A_LOD1.glb,Upland forests,European larch,Larix decidua,A,1,24.605,2320,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Typical form
-Upland_forests/european_larch_B_LOD0.glb,Upland forests,European larch,Larix decidua,B,0,24.109,6454,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Golden autumn needles
-Upland_forests/european_larch_B_LOD1.glb,Upland forests,European larch,Larix decidua,B,1,24.109,2320,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Golden autumn needles
-Floodplains/black_alder_A_LOD0.glb,Floodplains,Black alder,Alnus glutinosa,A,0,16.75,5336,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
-Floodplains/black_alder_A_LOD1.glb,Floodplains,Black alder,Alnus glutinosa,A,1,16.75,2026,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
-Floodplains/black_alder_B_LOD0.glb,Floodplains,Black alder,Alnus glutinosa,B,0,16.038,5336,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
-Floodplains/black_alder_B_LOD1.glb,Floodplains,Black alder,Alnus glutinosa,B,1,16.037,2026,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
-Floodplains/white_willow_A_LOD0.glb,Floodplains,White willow,Salix alba,A,0,18.006,5336,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Typical form
-Floodplains/white_willow_A_LOD1.glb,Floodplains,White willow,Salix alba,A,1,18.006,2938,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Typical form
-Floodplains/white_willow_B_LOD0.glb,Floodplains,White willow,Salix alba,B,0,7.502,5084,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Pollarded
-Floodplains/white_willow_B_LOD1.glb,Floodplains,White willow,Salix alba,B,1,7.501,2780,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Pollarded
-Floodplains/european_ash_A_LOD0.glb,Floodplains,European ash,Fraxinus excelsior,A,0,25.114,5336,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
-Floodplains/european_ash_A_LOD1.glb,Floodplains,European ash,Fraxinus excelsior,A,1,25.114,2026,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
-Floodplains/european_ash_B_LOD0.glb,Floodplains,European ash,Fraxinus excelsior,B,0,24.839,5336,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
-Floodplains/european_ash_B_LOD1.glb,Floodplains,European ash,Fraxinus excelsior,B,1,24.839,2026,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
-Regrowth_and_edges/eurasian_aspen_A_LOD0.glb,Regrowth and edges,Eurasian aspen,Populus tremula,A,0,19.474,5336,osika,"Forest edges, clearings and young regrowth.",Typical form
-Regrowth_and_edges/eurasian_aspen_A_LOD1.glb,Regrowth and edges,Eurasian aspen,Populus tremula,A,1,19.474,2026,osika,"Forest edges, clearings and young regrowth.",Typical form
-Regrowth_and_edges/eurasian_aspen_B_LOD0.glb,Regrowth and edges,Eurasian aspen,Populus tremula,B,0,20.052,5336,osika,"Forest edges, clearings and young regrowth.",Typical form
-Regrowth_and_edges/eurasian_aspen_B_LOD1.glb,Regrowth and edges,Eurasian aspen,Populus tremula,B,1,20.052,2026,osika,"Forest edges, clearings and young regrowth.",Typical form
-Regrowth_and_edges/european_rowan_A_LOD0.glb,Regrowth and edges,European rowan,Sorbus aucuparia,A,0,9.149,5336,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
-Regrowth_and_edges/european_rowan_A_LOD1.glb,Regrowth and edges,European rowan,Sorbus aucuparia,A,1,9.149,2026,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
-Regrowth_and_edges/european_rowan_B_LOD0.glb,Regrowth and edges,European rowan,Sorbus aucuparia,B,0,9.283,5336,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
-Regrowth_and_edges/european_rowan_B_LOD1.glb,Regrowth and edges,European rowan,Sorbus aucuparia,B,1,9.283,2026,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
-Regrowth_and_edges/wild_cherry_A_LOD0.glb,Regrowth and edges,Wild cherry,Prunus avium,A,0,15.636,5336,czereśnia,"Forest edges, roadsides and villages.",Typical form
-Regrowth_and_edges/wild_cherry_A_LOD1.glb,Regrowth and edges,Wild cherry,Prunus avium,A,1,15.636,2026,czereśnia,"Forest edges, roadsides and villages.",Typical form
-Regrowth_and_edges/wild_cherry_B_LOD0.glb,Regrowth and edges,Wild cherry,Prunus avium,B,0,15.641,5336,czereśnia,"Forest edges, roadsides and villages.",Typical form
-Regrowth_and_edges/wild_cherry_B_LOD1.glb,Regrowth and edges,Wild cherry,Prunus avium,B,1,15.641,2026,czereśnia,"Forest edges, roadsides and villages.",Typical form
-Parks_and_avenues/small-leaved_lime_A_LOD0.glb,Parks and avenues,Small-leaved lime,Tilia cordata,A,0,17.648,5336,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
-Parks_and_avenues/small-leaved_lime_A_LOD1.glb,Parks and avenues,Small-leaved lime,Tilia cordata,A,1,17.648,2026,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
-Parks_and_avenues/small-leaved_lime_B_LOD0.glb,Parks and avenues,Small-leaved lime,Tilia cordata,B,0,20.241,5336,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
-Parks_and_avenues/small-leaved_lime_B_LOD1.glb,Parks and avenues,Small-leaved lime,Tilia cordata,B,1,20.241,2026,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
-Parks_and_avenues/norway_maple_A_LOD0.glb,Parks and avenues,Norway maple,Acer platanoides,A,0,18.088,5336,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
-Parks_and_avenues/norway_maple_A_LOD1.glb,Parks and avenues,Norway maple,Acer platanoides,A,1,18.088,2026,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
-Parks_and_avenues/norway_maple_B_LOD0.glb,Parks and avenues,Norway maple,Acer platanoides,B,0,17.215,5336,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
-Parks_and_avenues/norway_maple_B_LOD1.glb,Parks and avenues,Norway maple,Acer platanoides,B,1,17.215,2026,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
-Floodplains/european_white_elm_A_LOD0.glb,Floodplains,European white elm,Ulmus laevis,A,0,24.172,5336,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
-Floodplains/european_white_elm_A_LOD1.glb,Floodplains,European white elm,Ulmus laevis,A,1,24.172,2026,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
-Floodplains/european_white_elm_B_LOD0.glb,Floodplains,European white elm,Ulmus laevis,B,0,22.973,5336,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
-Floodplains/european_white_elm_B_LOD1.glb,Floodplains,European white elm,Ulmus laevis,B,1,22.973,2026,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
-Village_hedges/common_hazel_A_LOD0.glb,Village hedges,Common hazel,Corylus avellana,A,0,3.975,10720,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
-Village_hedges/common_hazel_A_LOD1.glb,Village hedges,Common hazel,Corylus avellana,A,1,3.975,3240,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
-Village_hedges/common_hazel_B_LOD0.glb,Village hedges,Common hazel,Corylus avellana,B,0,4.221,10720,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
-Village_hedges/common_hazel_B_LOD1.glb,Village hedges,Common hazel,Corylus avellana,B,1,4.221,3208,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
-Forest_floor_and_heath/bilberry_A_LOD0.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,A,0,0.45,1320,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
-Forest_floor_and_heath/bilberry_A_LOD1.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,A,1,0.45,720,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
-Forest_floor_and_heath/bilberry_B_LOD0.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,B,0,0.549,1320,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
-Forest_floor_and_heath/bilberry_B_LOD1.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,B,1,0.549,720,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
-Alpine/mountain_pine_A_LOD0.glb,Alpine,Mountain pine,Pinus mugo,A,0,2.42,10720,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
-Alpine/mountain_pine_A_LOD1.glb,Alpine,Mountain pine,Pinus mugo,A,1,2.42,3400,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
-Alpine/mountain_pine_B_LOD0.glb,Alpine,Mountain pine,Pinus mugo,B,0,2.473,10720,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
-Alpine/mountain_pine_B_LOD1.glb,Alpine,Mountain pine,Pinus mugo,B,1,2.473,3400,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
-Alpine/dwarf_willow_A_LOD0.glb,Alpine,Dwarf willow,Salix herbacea,A,0,0.211,10720,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
-Alpine/dwarf_willow_A_LOD1.glb,Alpine,Dwarf willow,Salix herbacea,A,1,0.211,3400,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
-Alpine/dwarf_willow_B_LOD0.glb,Alpine,Dwarf willow,Salix herbacea,B,0,0.198,10720,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
-Alpine/dwarf_willow_B_LOD1.glb,Alpine,Dwarf willow,Salix herbacea,B,1,0.198,3400,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
-Parks_and_avenues/horse_chestnut_A_LOD0.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,A,0,17.239,5336,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
-Parks_and_avenues/horse_chestnut_A_LOD1.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,A,1,17.239,2026,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
-Parks_and_avenues/horse_chestnut_B_LOD0.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,B,0,16.133,5336,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
-Parks_and_avenues/horse_chestnut_B_LOD1.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,B,1,16.133,2026,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
-Floodplains/black_poplar_A_LOD0.glb,Floodplains,Black poplar,Populus nigra,A,0,23.891,5336,topola czarna,River valleys and floodplains.,Typical form
-Floodplains/black_poplar_A_LOD1.glb,Floodplains,Black poplar,Populus nigra,A,1,23.891,2026,topola czarna,River valleys and floodplains.,Typical form
-Floodplains/black_poplar_B_LOD0.glb,Floodplains,Black poplar,Populus nigra,B,0,21.743,5336,topola czarna,River valleys and floodplains.,Typical form
-Floodplains/black_poplar_B_LOD1.glb,Floodplains,Black poplar,Populus nigra,B,1,21.743,2026,topola czarna,River valleys and floodplains.,Typical form
-Parks_and_avenues/lombardy_poplar_A_LOD0.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',A,0,22.666,5336,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
-Parks_and_avenues/lombardy_poplar_A_LOD1.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',A,1,22.666,2026,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
-Parks_and_avenues/lombardy_poplar_B_LOD0.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',B,0,22.934,5336,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
-Parks_and_avenues/lombardy_poplar_B_LOD1.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',B,1,22.934,2026,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
-Regrowth_and_edges/black_locust_A_LOD0.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,A,0,15.74,5336,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
-Regrowth_and_edges/black_locust_A_LOD1.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,A,1,15.74,2026,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
-Regrowth_and_edges/black_locust_B_LOD0.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,B,0,15.409,5336,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
-Regrowth_and_edges/black_locust_B_LOD1.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,B,1,15.409,2026,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
-Forest_floor_and_heath/common_juniper_A_LOD0.glb,Forest floor and heath,Common juniper,Juniperus communis,A,0,3.482,6454,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
-Forest_floor_and_heath/common_juniper_A_LOD1.glb,Forest floor and heath,Common juniper,Juniperus communis,A,1,3.482,2320,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
-Forest_floor_and_heath/common_juniper_B_LOD0.glb,Forest floor and heath,Common juniper,Juniperus communis,B,0,3.244,6454,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
-Forest_floor_and_heath/common_juniper_B_LOD1.glb,Forest floor and heath,Common juniper,Juniperus communis,B,1,3.244,2320,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
-Upland_forests/sycamore_maple_A_LOD0.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,A,0,19.191,5336,klon jawor,Uplands and parks.,Typical form
-Upland_forests/sycamore_maple_A_LOD1.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,A,1,19.191,2026,klon jawor,Uplands and parks.,Typical form
-Upland_forests/sycamore_maple_B_LOD0.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,B,0,21.011,5336,klon jawor,Uplands and parks.,Typical form
-Upland_forests/sycamore_maple_B_LOD1.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,B,1,21.011,2026,klon jawor,Uplands and parks.,Typical form
-Orchards/domestic_apple_A_LOD0.glb,Orchards,Domestic apple,Malus domestica,A,0,4.37,2428,jabłoń domowa,Orchard rows and village gardens.,Typical form
-Orchards/domestic_apple_A_LOD1.glb,Orchards,Domestic apple,Malus domestica,A,1,4.37,1340,jabłoń domowa,Orchard rows and village gardens.,Typical form
-Orchards/domestic_apple_B_LOD0.glb,Orchards,Domestic apple,Malus domestica,B,0,4.887,2428,jabłoń domowa,Orchard rows and village gardens.,Typical form
-Orchards/domestic_apple_B_LOD1.glb,Orchards,Domestic apple,Malus domestica,B,1,4.886,1340,jabłoń domowa,Orchard rows and village gardens.,Typical form
-Orchards/common_pear_A_LOD0.glb,Orchards,Common pear,Pyrus communis,A,0,5.804,2428,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
-Orchards/common_pear_A_LOD1.glb,Orchards,Common pear,Pyrus communis,A,1,5.804,1340,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
-Orchards/common_pear_B_LOD0.glb,Orchards,Common pear,Pyrus communis,B,0,5.378,2428,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
-Orchards/common_pear_B_LOD1.glb,Orchards,Common pear,Pyrus communis,B,1,5.378,1340,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
-Orchards/european_plum_A_LOD0.glb,Orchards,European plum,Prunus domestica,A,0,4.523,2428,śliwa domowa,Village gardens and orchard rows.,Typical form
-Orchards/european_plum_A_LOD1.glb,Orchards,European plum,Prunus domestica,A,1,4.513,1340,śliwa domowa,Village gardens and orchard rows.,Typical form
-Orchards/european_plum_B_LOD0.glb,Orchards,European plum,Prunus domestica,B,0,4.683,2428,śliwa domowa,Village gardens and orchard rows.,Typical form
-Orchards/european_plum_B_LOD1.glb,Orchards,European plum,Prunus domestica,B,1,4.684,1340,śliwa domowa,Village gardens and orchard rows.,Typical form
-Orchards/sour_cherry_A_LOD0.glb,Orchards,Sour cherry,Prunus cerasus,A,0,3.871,2428,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
-Orchards/sour_cherry_A_LOD1.glb,Orchards,Sour cherry,Prunus cerasus,A,1,3.87,1340,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
-Orchards/sour_cherry_B_LOD0.glb,Orchards,Sour cherry,Prunus cerasus,B,0,3.798,2428,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
-Orchards/sour_cherry_B_LOD1.glb,Orchards,Sour cherry,Prunus cerasus,B,1,3.798,1340,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
-Village_hedges/black_elder_A_LOD0.glb,Village hedges,Black elder,Sambucus nigra,A,0,4.264,10720,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
-Village_hedges/black_elder_A_LOD1.glb,Village hedges,Black elder,Sambucus nigra,A,1,4.261,3128,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
-Village_hedges/black_elder_B_LOD0.glb,Village hedges,Black elder,Sambucus nigra,B,0,4.803,10720,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
-Village_hedges/black_elder_B_LOD1.glb,Village hedges,Black elder,Sambucus nigra,B,1,4.803,3024,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
-Village_hedges/common_hawthorn_A_LOD0.glb,Village hedges,Common hawthorn,Crataegus monogyna,A,0,4.309,10720,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
-Village_hedges/common_hawthorn_A_LOD1.glb,Village hedges,Common hawthorn,Crataegus monogyna,A,1,4.309,3184,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
-Village_hedges/common_hawthorn_B_LOD0.glb,Village hedges,Common hawthorn,Crataegus monogyna,B,0,4.708,10720,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
-Village_hedges/common_hawthorn_B_LOD1.glb,Village hedges,Common hawthorn,Crataegus monogyna,B,1,4.707,3232,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
-Village_hedges/blackthorn_A_LOD0.glb,Village hedges,Blackthorn,Prunus spinosa,A,0,2.889,10720,tarnina,Dense thorny hedges and sunny field margins.,Typical form
-Village_hedges/blackthorn_A_LOD1.glb,Village hedges,Blackthorn,Prunus spinosa,A,1,2.889,3304,tarnina,Dense thorny hedges and sunny field margins.,Typical form
-Village_hedges/blackthorn_B_LOD0.glb,Village hedges,Blackthorn,Prunus spinosa,B,0,2.547,10720,tarnina,Dense thorny hedges and sunny field margins.,Typical form
-Village_hedges/blackthorn_B_LOD1.glb,Village hedges,Blackthorn,Prunus spinosa,B,1,2.547,3312,tarnina,Dense thorny hedges and sunny field margins.,Typical form
-Village_hedges/common_lilac_A_LOD0.glb,Village hedges,Common lilac,Syringa vulgaris,A,0,3.669,10720,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
-Village_hedges/common_lilac_A_LOD1.glb,Village hedges,Common lilac,Syringa vulgaris,A,1,3.669,3120,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
-Village_hedges/common_lilac_B_LOD0.glb,Village hedges,Common lilac,Syringa vulgaris,B,0,3.8,10720,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
-Village_hedges/common_lilac_B_LOD1.glb,Village hedges,Common lilac,Syringa vulgaris,B,1,3.801,3088,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
-Baltic_dunes/sea_buckthorn_A_LOD0.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,A,0,2.791,10720,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
-Baltic_dunes/sea_buckthorn_A_LOD1.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,A,1,2.789,3256,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
-Baltic_dunes/sea_buckthorn_B_LOD0.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,B,0,3.257,10720,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
-Baltic_dunes/sea_buckthorn_B_LOD1.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,B,1,3.257,3320,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
-Baltic_dunes/marram_grass_A_LOD0.glb,Baltic dunes,Marram grass,Ammophila arenaria,A,0,0.916,846,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
-Baltic_dunes/marram_grass_A_LOD1.glb,Baltic dunes,Marram grass,Ammophila arenaria,A,1,0.916,564,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
-Baltic_dunes/marram_grass_B_LOD0.glb,Baltic dunes,Marram grass,Ammophila arenaria,B,0,0.94,846,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
-Baltic_dunes/marram_grass_B_LOD1.glb,Baltic dunes,Marram grass,Ammophila arenaria,B,1,0.94,564,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
-Reedbeds_and_sedges/common_reed_A_LOD0.glb,Reedbeds and sedges,Common reed,Phragmites australis,A,0,2.336,1496,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
-Reedbeds_and_sedges/common_reed_A_LOD1.glb,Reedbeds and sedges,Common reed,Phragmites australis,A,1,2.336,792,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
-Reedbeds_and_sedges/common_reed_B_LOD0.glb,Reedbeds and sedges,Common reed,Phragmites australis,B,0,2.462,1496,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
-Reedbeds_and_sedges/common_reed_B_LOD1.glb,Reedbeds and sedges,Common reed,Phragmites australis,B,1,2.462,792,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
-Reedbeds_and_sedges/greater_tussock-sedge_A_LOD0.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,A,0,1.056,846,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
-Reedbeds_and_sedges/greater_tussock-sedge_A_LOD1.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,A,1,1.056,564,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
-Reedbeds_and_sedges/greater_tussock-sedge_B_LOD0.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,B,0,0.895,846,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
-Reedbeds_and_sedges/greater_tussock-sedge_B_LOD1.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,B,1,0.895,564,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
-Forest_floor_and_heath/common_heather_A_LOD0.glb,Forest floor and heath,Common heather,Calluna vulgaris,A,0,0.487,1320,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
-Forest_floor_and_heath/common_heather_A_LOD1.glb,Forest floor and heath,Common heather,Calluna vulgaris,A,1,0.487,720,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
-Forest_floor_and_heath/common_heather_B_LOD0.glb,Forest floor and heath,Common heather,Calluna vulgaris,B,0,0.418,1320,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
-Forest_floor_and_heath/common_heather_B_LOD1.glb,Forest floor and heath,Common heather,Calluna vulgaris,B,1,0.418,720,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
+Conifer_forests/scots_pine_A_LOD0.glb,Conifer forests,Scots pine,Pinus sylvestris,A,0,13.935,1712,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
+Conifer_forests/scots_pine_A_LOD1.glb,Conifer forests,Scots pine,Pinus sylvestris,A,1,13.935,562,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
+Conifer_forests/scots_pine_A_LOD2.glb,Conifer forests,Scots pine,Pinus sylvestris,A,2,13.935,224,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
+Conifer_forests/scots_pine_B_LOD0.glb,Conifer forests,Scots pine,Pinus sylvestris,B,0,15.844,1712,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
+Conifer_forests/scots_pine_B_LOD1.glb,Conifer forests,Scots pine,Pinus sylvestris,B,1,15.844,562,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
+Conifer_forests/scots_pine_B_LOD2.glb,Conifer forests,Scots pine,Pinus sylvestris,B,2,15.844,224,sosna zwyczajna,"Widespread dominant forest tree, especially in the north and east, on sandy soils and Baltic dunes.",Typical form
+Conifer_forests/norway_spruce_A_LOD0.glb,Conifer forests,Norway spruce,Picea abies,A,0,24.057,1712,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
+Conifer_forests/norway_spruce_A_LOD1.glb,Conifer forests,Norway spruce,Picea abies,A,1,24.057,562,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
+Conifer_forests/norway_spruce_A_LOD2.glb,Conifer forests,Norway spruce,Picea abies,A,2,24.057,224,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
+Conifer_forests/norway_spruce_B_LOD0.glb,Conifer forests,Norway spruce,Picea abies,B,0,26.053,1712,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
+Conifer_forests/norway_spruce_B_LOD1.glb,Conifer forests,Norway spruce,Picea abies,B,1,26.053,562,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
+Conifer_forests/norway_spruce_B_LOD2.glb,Conifer forests,Norway spruce,Picea abies,B,2,26.053,224,świerk pospolity,"Tatras, Sudetes, Beskids and north-eastern forests around Augustów and Białowieża. Mix with Scots pine.",Typical form
+Regrowth_and_edges/silver_birch_A_LOD0.glb,Regrowth and edges,Silver birch,Betula pendula,A,0,13.68,1712,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
+Regrowth_and_edges/silver_birch_A_LOD1.glb,Regrowth and edges,Silver birch,Betula pendula,A,1,13.679,562,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
+Regrowth_and_edges/silver_birch_A_LOD2.glb,Regrowth and edges,Silver birch,Betula pendula,A,2,13.68,224,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
+Regrowth_and_edges/silver_birch_B_LOD0.glb,Regrowth and edges,Silver birch,Betula pendula,B,0,14.561,1712,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
+Regrowth_and_edges/silver_birch_B_LOD1.glb,Regrowth and edges,Silver birch,Betula pendula,B,1,14.562,562,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
+Regrowth_and_edges/silver_birch_B_LOD2.glb,Regrowth and edges,Silver birch,Betula pendula,B,2,14.561,224,brzoza brodawkowata,"Young woods, abandoned land, field margins and villages.",Typical form
+Lowland_broadleaf/english_oak_A_LOD0.glb,Lowland broadleaf,English oak,Quercus robur,A,0,16.479,1712,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
+Lowland_broadleaf/english_oak_A_LOD1.glb,Lowland broadleaf,English oak,Quercus robur,A,1,16.475,562,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
+Lowland_broadleaf/english_oak_A_LOD2.glb,Lowland broadleaf,English oak,Quercus robur,A,2,16.479,224,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
+Lowland_broadleaf/english_oak_B_LOD0.glb,Lowland broadleaf,English oak,Quercus robur,B,0,15.816,1710,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
+Lowland_broadleaf/english_oak_B_LOD1.glb,Lowland broadleaf,English oak,Quercus robur,B,1,15.816,562,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
+Lowland_broadleaf/english_oak_B_LOD2.glb,Lowland broadleaf,English oak,Quercus robur,B,2,15.816,224,dąb szypułkowy,"Lowland mixed woods, parks, avenues and solitary field trees.",Typical form
+Lowland_broadleaf/sessile_oak_A_LOD0.glb,Lowland broadleaf,Sessile oak,Quercus petraea,A,0,22.92,1710,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
+Lowland_broadleaf/sessile_oak_A_LOD1.glb,Lowland broadleaf,Sessile oak,Quercus petraea,A,1,22.92,562,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
+Lowland_broadleaf/sessile_oak_A_LOD2.glb,Lowland broadleaf,Sessile oak,Quercus petraea,A,2,22.92,224,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
+Lowland_broadleaf/sessile_oak_B_LOD0.glb,Lowland broadleaf,Sessile oak,Quercus petraea,B,0,22.643,1710,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
+Lowland_broadleaf/sessile_oak_B_LOD1.glb,Lowland broadleaf,Sessile oak,Quercus petraea,B,1,22.643,562,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
+Lowland_broadleaf/sessile_oak_B_LOD2.glb,Lowland broadleaf,Sessile oak,Quercus petraea,B,2,22.643,224,dąb bezszypułkowy,Drier hills and uplands with Scots pine and hornbeam.,Typical form
+Upland_forests/european_beech_A_LOD0.glb,Upland forests,European beech,Fagus sylvatica,A,0,20.522,1710,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
+Upland_forests/european_beech_A_LOD1.glb,Upland forests,European beech,Fagus sylvatica,A,1,20.522,562,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
+Upland_forests/european_beech_A_LOD2.glb,Upland forests,European beech,Fagus sylvatica,A,2,20.522,224,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
+Upland_forests/european_beech_B_LOD0.glb,Upland forests,European beech,Fagus sylvatica,B,0,22.638,1710,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
+Upland_forests/european_beech_B_LOD1.glb,Upland forests,European beech,Fagus sylvatica,B,1,22.635,562,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
+Upland_forests/european_beech_B_LOD2.glb,Upland forests,European beech,Fagus sylvatica,B,2,22.638,224,buk zwyczajny,"Uplands, mountains and Pomeranian beech woods in Kashubia and Wolin.",Typical form
+Lowland_broadleaf/european_hornbeam_A_LOD0.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,A,0,15.198,1710,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
+Lowland_broadleaf/european_hornbeam_A_LOD1.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,A,1,15.198,562,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
+Lowland_broadleaf/european_hornbeam_A_LOD2.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,A,2,15.198,224,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
+Lowland_broadleaf/european_hornbeam_B_LOD0.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,B,0,15.972,1710,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
+Lowland_broadleaf/european_hornbeam_B_LOD1.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,B,1,15.972,562,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
+Lowland_broadleaf/european_hornbeam_B_LOD2.glb,Lowland broadleaf,European hornbeam,Carpinus betulus,B,2,15.972,224,grab pospolity,"Lowland oak-hornbeam woods, including Białowieża.",Typical form
+Upland_forests/european_silver_fir_A_LOD0.glb,Upland forests,European silver fir,Abies alba,A,0,30.0,1712,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
+Upland_forests/european_silver_fir_A_LOD1.glb,Upland forests,European silver fir,Abies alba,A,1,29.999,562,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
+Upland_forests/european_silver_fir_A_LOD2.glb,Upland forests,European silver fir,Abies alba,A,2,30.0,224,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
+Upland_forests/european_silver_fir_B_LOD0.glb,Upland forests,European silver fir,Abies alba,B,0,29.76,1712,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
+Upland_forests/european_silver_fir_B_LOD1.glb,Upland forests,European silver fir,Abies alba,B,1,29.76,562,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
+Upland_forests/european_silver_fir_B_LOD2.glb,Upland forests,European silver fir,Abies alba,B,2,29.76,224,jodła pospolita,Carpathian and Świętokrzyskie forests with beech and spruce.,Typical form
+Upland_forests/european_larch_A_LOD0.glb,Upland forests,European larch,Larix decidua,A,0,24.605,1712,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Typical form
+Upland_forests/european_larch_A_LOD1.glb,Upland forests,European larch,Larix decidua,A,1,24.605,562,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Typical form
+Upland_forests/european_larch_A_LOD2.glb,Upland forests,European larch,Larix decidua,A,2,24.605,224,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Typical form
+Upland_forests/european_larch_B_LOD0.glb,Upland forests,European larch,Larix decidua,B,0,24.109,1712,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Golden autumn needles
+Upland_forests/european_larch_B_LOD1.glb,Upland forests,European larch,Larix decidua,B,1,24.109,562,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Golden autumn needles
+Upland_forests/european_larch_B_LOD2.glb,Upland forests,European larch,Larix decidua,B,2,24.109,224,modrzew europejski,"Mixed plantings, uplands and the Sudetes. Use the golden B specimen for autumn.",Golden autumn needles
+Floodplains/black_alder_A_LOD0.glb,Floodplains,Black alder,Alnus glutinosa,A,0,16.75,1710,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
+Floodplains/black_alder_A_LOD1.glb,Floodplains,Black alder,Alnus glutinosa,A,1,16.75,562,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
+Floodplains/black_alder_A_LOD2.glb,Floodplains,Black alder,Alnus glutinosa,A,2,16.75,224,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
+Floodplains/black_alder_B_LOD0.glb,Floodplains,Black alder,Alnus glutinosa,B,0,16.038,1710,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
+Floodplains/black_alder_B_LOD1.glb,Floodplains,Black alder,Alnus glutinosa,B,1,16.037,562,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
+Floodplains/black_alder_B_LOD2.glb,Floodplains,Black alder,Alnus glutinosa,B,2,16.038,224,olsza czarna,"Riverbanks, lakeshores and wet alder carr, including Podlasie and Biebrza.",Typical form
+Floodplains/white_willow_A_LOD0.glb,Floodplains,White willow,Salix alba,A,0,18.006,1710,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Typical form
+Floodplains/white_willow_A_LOD1.glb,Floodplains,White willow,Salix alba,A,1,18.006,562,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Typical form
+Floodplains/white_willow_A_LOD2.glb,Floodplains,White willow,Salix alba,A,2,18.006,224,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Typical form
+Floodplains/white_willow_B_LOD0.glb,Floodplains,White willow,Salix alba,B,0,7.502,1710,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Pollarded
+Floodplains/white_willow_B_LOD1.glb,Floodplains,White willow,Salix alba,B,1,7.501,562,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Pollarded
+Floodplains/white_willow_B_LOD2.glb,Floodplains,White willow,Salix alba,B,2,7.502,224,wierzba biała,"Riverbanks, ditches and village ponds. Use the pollarded B specimen for roadside rows.",Pollarded
+Floodplains/european_ash_A_LOD0.glb,Floodplains,European ash,Fraxinus excelsior,A,0,25.114,1710,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
+Floodplains/european_ash_A_LOD1.glb,Floodplains,European ash,Fraxinus excelsior,A,1,25.114,562,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
+Floodplains/european_ash_A_LOD2.glb,Floodplains,European ash,Fraxinus excelsior,A,2,25.114,224,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
+Floodplains/european_ash_B_LOD0.glb,Floodplains,European ash,Fraxinus excelsior,B,0,24.839,1710,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
+Floodplains/european_ash_B_LOD1.glb,Floodplains,European ash,Fraxinus excelsior,B,1,24.839,562,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
+Floodplains/european_ash_B_LOD2.glb,Floodplains,European ash,Fraxinus excelsior,B,2,24.839,224,jesion wyniosły,Floodplain forests with alder and elm in river valleys.,Typical form
+Regrowth_and_edges/eurasian_aspen_A_LOD0.glb,Regrowth and edges,Eurasian aspen,Populus tremula,A,0,19.474,1710,osika,"Forest edges, clearings and young regrowth.",Typical form
+Regrowth_and_edges/eurasian_aspen_A_LOD1.glb,Regrowth and edges,Eurasian aspen,Populus tremula,A,1,19.474,562,osika,"Forest edges, clearings and young regrowth.",Typical form
+Regrowth_and_edges/eurasian_aspen_A_LOD2.glb,Regrowth and edges,Eurasian aspen,Populus tremula,A,2,19.474,224,osika,"Forest edges, clearings and young regrowth.",Typical form
+Regrowth_and_edges/eurasian_aspen_B_LOD0.glb,Regrowth and edges,Eurasian aspen,Populus tremula,B,0,20.052,1710,osika,"Forest edges, clearings and young regrowth.",Typical form
+Regrowth_and_edges/eurasian_aspen_B_LOD1.glb,Regrowth and edges,Eurasian aspen,Populus tremula,B,1,20.052,562,osika,"Forest edges, clearings and young regrowth.",Typical form
+Regrowth_and_edges/eurasian_aspen_B_LOD2.glb,Regrowth and edges,Eurasian aspen,Populus tremula,B,2,20.052,224,osika,"Forest edges, clearings and young regrowth.",Typical form
+Regrowth_and_edges/european_rowan_A_LOD0.glb,Regrowth and edges,European rowan,Sorbus aucuparia,A,0,9.149,1710,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
+Regrowth_and_edges/european_rowan_A_LOD1.glb,Regrowth and edges,European rowan,Sorbus aucuparia,A,1,9.149,562,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
+Regrowth_and_edges/european_rowan_A_LOD2.glb,Regrowth and edges,European rowan,Sorbus aucuparia,A,2,9.149,224,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
+Regrowth_and_edges/european_rowan_B_LOD0.glb,Regrowth and edges,European rowan,Sorbus aucuparia,B,0,9.283,1710,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
+Regrowth_and_edges/european_rowan_B_LOD1.glb,Regrowth and edges,European rowan,Sorbus aucuparia,B,1,9.283,562,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
+Regrowth_and_edges/european_rowan_B_LOD2.glb,Regrowth and edges,European rowan,Sorbus aucuparia,B,2,9.283,224,jarząb pospolity,"Woodland margins, mountain slopes and town greens.",Typical form
+Regrowth_and_edges/wild_cherry_A_LOD0.glb,Regrowth and edges,Wild cherry,Prunus avium,A,0,15.636,1710,czereśnia,"Forest edges, roadsides and villages.",Typical form
+Regrowth_and_edges/wild_cherry_A_LOD1.glb,Regrowth and edges,Wild cherry,Prunus avium,A,1,15.636,562,czereśnia,"Forest edges, roadsides and villages.",Typical form
+Regrowth_and_edges/wild_cherry_A_LOD2.glb,Regrowth and edges,Wild cherry,Prunus avium,A,2,15.636,224,czereśnia,"Forest edges, roadsides and villages.",Typical form
+Regrowth_and_edges/wild_cherry_B_LOD0.glb,Regrowth and edges,Wild cherry,Prunus avium,B,0,15.641,1710,czereśnia,"Forest edges, roadsides and villages.",Typical form
+Regrowth_and_edges/wild_cherry_B_LOD1.glb,Regrowth and edges,Wild cherry,Prunus avium,B,1,15.641,562,czereśnia,"Forest edges, roadsides and villages.",Typical form
+Regrowth_and_edges/wild_cherry_B_LOD2.glb,Regrowth and edges,Wild cherry,Prunus avium,B,2,15.641,224,czereśnia,"Forest edges, roadsides and villages.",Typical form
+Parks_and_avenues/small-leaved_lime_A_LOD0.glb,Parks and avenues,Small-leaved lime,Tilia cordata,A,0,17.648,1710,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
+Parks_and_avenues/small-leaved_lime_A_LOD1.glb,Parks and avenues,Small-leaved lime,Tilia cordata,A,1,17.648,562,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
+Parks_and_avenues/small-leaved_lime_A_LOD2.glb,Parks and avenues,Small-leaved lime,Tilia cordata,A,2,17.648,224,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
+Parks_and_avenues/small-leaved_lime_B_LOD0.glb,Parks and avenues,Small-leaved lime,Tilia cordata,B,0,20.241,1710,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
+Parks_and_avenues/small-leaved_lime_B_LOD1.glb,Parks and avenues,Small-leaved lime,Tilia cordata,B,1,20.241,562,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
+Parks_and_avenues/small-leaved_lime_B_LOD2.glb,Parks and avenues,Small-leaved lime,Tilia cordata,B,2,20.241,224,lipa drobnolistna,"Town streets, parks, churchyards and oak-lime-hornbeam woods.",Typical form
+Parks_and_avenues/norway_maple_A_LOD0.glb,Parks and avenues,Norway maple,Acer platanoides,A,0,18.088,1710,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
+Parks_and_avenues/norway_maple_A_LOD1.glb,Parks and avenues,Norway maple,Acer platanoides,A,1,18.088,562,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
+Parks_and_avenues/norway_maple_A_LOD2.glb,Parks and avenues,Norway maple,Acer platanoides,A,2,18.088,224,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
+Parks_and_avenues/norway_maple_B_LOD0.glb,Parks and avenues,Norway maple,Acer platanoides,B,0,17.215,1710,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
+Parks_and_avenues/norway_maple_B_LOD1.glb,Parks and avenues,Norway maple,Acer platanoides,B,1,17.215,562,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
+Parks_and_avenues/norway_maple_B_LOD2.glb,Parks and avenues,Norway maple,Acer platanoides,B,2,17.215,224,klon zwyczajny,"Town streets, parks and mixed woodland.",Typical form
+Floodplains/european_white_elm_A_LOD0.glb,Floodplains,European white elm,Ulmus laevis,A,0,24.172,1710,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
+Floodplains/european_white_elm_A_LOD1.glb,Floodplains,European white elm,Ulmus laevis,A,1,24.172,562,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
+Floodplains/european_white_elm_A_LOD2.glb,Floodplains,European white elm,Ulmus laevis,A,2,24.172,224,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
+Floodplains/european_white_elm_B_LOD0.glb,Floodplains,European white elm,Ulmus laevis,B,0,22.973,1710,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
+Floodplains/european_white_elm_B_LOD1.glb,Floodplains,European white elm,Ulmus laevis,B,1,22.973,562,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
+Floodplains/european_white_elm_B_LOD2.glb,Floodplains,European white elm,Ulmus laevis,B,2,22.973,224,wiąz szypułkowy,Floodplain woods and the valleys of the Vistula and Bug.,Typical form
+Village_hedges/common_hazel_A_LOD0.glb,Village hedges,Common hazel,Corylus avellana,A,0,3.975,768,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
+Village_hedges/common_hazel_A_LOD1.glb,Village hedges,Common hazel,Corylus avellana,A,1,3.975,282,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
+Village_hedges/common_hazel_A_LOD2.glb,Village hedges,Common hazel,Corylus avellana,A,2,3.975,108,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
+Village_hedges/common_hazel_B_LOD0.glb,Village hedges,Common hazel,Corylus avellana,B,0,4.221,768,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
+Village_hedges/common_hazel_B_LOD1.glb,Village hedges,Common hazel,Corylus avellana,B,1,4.221,282,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
+Village_hedges/common_hazel_B_LOD2.glb,Village hedges,Common hazel,Corylus avellana,B,2,4.221,108,leszczyna,"Broadleaf undergrowth, hedges and woodland edges.",Typical form
+Forest_floor_and_heath/bilberry_A_LOD0.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,A,0,0.45,768,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
+Forest_floor_and_heath/bilberry_A_LOD1.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,A,1,0.45,282,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
+Forest_floor_and_heath/bilberry_A_LOD2.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,A,2,0.45,108,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
+Forest_floor_and_heath/bilberry_B_LOD0.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,B,0,0.549,768,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
+Forest_floor_and_heath/bilberry_B_LOD1.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,B,1,0.549,282,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
+Forest_floor_and_heath/bilberry_B_LOD2.glb,Forest floor and heath,Bilberry,Vaccinium myrtillus,B,2,0.549,108,borówka czarna,Pine and spruce forest floors. Scatter in patches.,Typical form
+Alpine/mountain_pine_A_LOD0.glb,Alpine,Mountain pine,Pinus mugo,A,0,2.42,768,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
+Alpine/mountain_pine_A_LOD1.glb,Alpine,Mountain pine,Pinus mugo,A,1,2.42,282,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
+Alpine/mountain_pine_A_LOD2.glb,Alpine,Mountain pine,Pinus mugo,A,2,2.42,108,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
+Alpine/mountain_pine_B_LOD0.glb,Alpine,Mountain pine,Pinus mugo,B,0,2.473,768,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
+Alpine/mountain_pine_B_LOD1.glb,Alpine,Mountain pine,Pinus mugo,B,1,2.473,282,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
+Alpine/mountain_pine_B_LOD2.glb,Alpine,Mountain pine,Pinus mugo,B,2,2.473,108,kosodrzewina,Above the tree line in the Tatras and Karkonosze.,Typical form
+Alpine/dwarf_willow_A_LOD0.glb,Alpine,Dwarf willow,Salix herbacea,A,0,0.211,768,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
+Alpine/dwarf_willow_A_LOD1.glb,Alpine,Dwarf willow,Salix herbacea,A,1,0.211,282,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
+Alpine/dwarf_willow_A_LOD2.glb,Alpine,Dwarf willow,Salix herbacea,A,2,0.211,108,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
+Alpine/dwarf_willow_B_LOD0.glb,Alpine,Dwarf willow,Salix herbacea,B,0,0.198,768,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
+Alpine/dwarf_willow_B_LOD1.glb,Alpine,Dwarf willow,Salix herbacea,B,1,0.198,282,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
+Alpine/dwarf_willow_B_LOD2.glb,Alpine,Dwarf willow,Salix herbacea,B,2,0.198,108,wierzba zielna,Tiny ground cover on the highest Tatra slopes.,Typical form
+Parks_and_avenues/horse_chestnut_A_LOD0.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,A,0,17.239,1710,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
+Parks_and_avenues/horse_chestnut_A_LOD1.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,A,1,17.239,562,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
+Parks_and_avenues/horse_chestnut_A_LOD2.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,A,2,17.239,224,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
+Parks_and_avenues/horse_chestnut_B_LOD0.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,B,0,16.133,1710,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
+Parks_and_avenues/horse_chestnut_B_LOD1.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,B,1,16.133,562,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
+Parks_and_avenues/horse_chestnut_B_LOD2.glb,Parks and avenues,Horse chestnut,Aesculus hippocastanum,B,2,16.133,224,kasztanowiec zwyczajny,"Town squares, schoolyards and old avenues.",Typical form
+Floodplains/black_poplar_A_LOD0.glb,Floodplains,Black poplar,Populus nigra,A,0,23.891,1710,topola czarna,River valleys and floodplains.,Typical form
+Floodplains/black_poplar_A_LOD1.glb,Floodplains,Black poplar,Populus nigra,A,1,23.891,562,topola czarna,River valleys and floodplains.,Typical form
+Floodplains/black_poplar_A_LOD2.glb,Floodplains,Black poplar,Populus nigra,A,2,23.891,224,topola czarna,River valleys and floodplains.,Typical form
+Floodplains/black_poplar_B_LOD0.glb,Floodplains,Black poplar,Populus nigra,B,0,21.743,1710,topola czarna,River valleys and floodplains.,Typical form
+Floodplains/black_poplar_B_LOD1.glb,Floodplains,Black poplar,Populus nigra,B,1,21.743,562,topola czarna,River valleys and floodplains.,Typical form
+Floodplains/black_poplar_B_LOD2.glb,Floodplains,Black poplar,Populus nigra,B,2,21.743,224,topola czarna,River valleys and floodplains.,Typical form
+Parks_and_avenues/lombardy_poplar_A_LOD0.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',A,0,22.666,1712,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
+Parks_and_avenues/lombardy_poplar_A_LOD1.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',A,1,22.666,562,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
+Parks_and_avenues/lombardy_poplar_A_LOD2.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',A,2,22.666,224,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
+Parks_and_avenues/lombardy_poplar_B_LOD0.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',B,0,22.934,1710,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
+Parks_and_avenues/lombardy_poplar_B_LOD1.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',B,1,22.934,562,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
+Parks_and_avenues/lombardy_poplar_B_LOD2.glb,Parks and avenues,Lombardy poplar,Populus nigra 'Italica',B,2,22.934,224,topola włoska,Rows along country roads and old farm windbreaks.,Typical form
+Regrowth_and_edges/black_locust_A_LOD0.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,A,0,15.74,1710,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
+Regrowth_and_edges/black_locust_A_LOD1.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,A,1,15.74,562,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
+Regrowth_and_edges/black_locust_A_LOD2.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,A,2,15.74,224,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
+Regrowth_and_edges/black_locust_B_LOD0.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,B,0,15.409,1710,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
+Regrowth_and_edges/black_locust_B_LOD1.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,B,1,15.409,562,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
+Regrowth_and_edges/black_locust_B_LOD2.glb,Regrowth and edges,Black locust,Robinia pseudoacacia,B,2,15.409,224,robinia akacjowa (grochodrzew),"Railway embankments, disturbed ground and wasteland.",Typical form
+Forest_floor_and_heath/common_juniper_A_LOD0.glb,Forest floor and heath,Common juniper,Juniperus communis,A,0,3.482,768,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
+Forest_floor_and_heath/common_juniper_A_LOD1.glb,Forest floor and heath,Common juniper,Juniperus communis,A,1,3.482,282,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
+Forest_floor_and_heath/common_juniper_A_LOD2.glb,Forest floor and heath,Common juniper,Juniperus communis,A,2,3.482,108,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
+Forest_floor_and_heath/common_juniper_B_LOD0.glb,Forest floor and heath,Common juniper,Juniperus communis,B,0,3.244,768,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
+Forest_floor_and_heath/common_juniper_B_LOD1.glb,Forest floor and heath,Common juniper,Juniperus communis,B,1,3.244,282,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
+Forest_floor_and_heath/common_juniper_B_LOD2.glb,Forest floor and heath,Common juniper,Juniperus communis,B,2,3.244,108,jałowiec pospolity,Sandy pine woods and open heaths.,Typical form
+Upland_forests/sycamore_maple_A_LOD0.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,A,0,19.191,1710,klon jawor,Uplands and parks.,Typical form
+Upland_forests/sycamore_maple_A_LOD1.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,A,1,19.191,562,klon jawor,Uplands and parks.,Typical form
+Upland_forests/sycamore_maple_A_LOD2.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,A,2,19.191,224,klon jawor,Uplands and parks.,Typical form
+Upland_forests/sycamore_maple_B_LOD0.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,B,0,21.011,1710,klon jawor,Uplands and parks.,Typical form
+Upland_forests/sycamore_maple_B_LOD1.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,B,1,21.011,562,klon jawor,Uplands and parks.,Typical form
+Upland_forests/sycamore_maple_B_LOD2.glb,Upland forests,Sycamore maple,Acer pseudoplatanus,B,2,21.011,224,klon jawor,Uplands and parks.,Typical form
+Orchards/domestic_apple_A_LOD0.glb,Orchards,Domestic apple,Malus domestica,A,0,4.37,1712,jabłoń domowa,Orchard rows and village gardens.,Typical form
+Orchards/domestic_apple_A_LOD1.glb,Orchards,Domestic apple,Malus domestica,A,1,4.37,562,jabłoń domowa,Orchard rows and village gardens.,Typical form
+Orchards/domestic_apple_A_LOD2.glb,Orchards,Domestic apple,Malus domestica,A,2,4.37,224,jabłoń domowa,Orchard rows and village gardens.,Typical form
+Orchards/domestic_apple_B_LOD0.glb,Orchards,Domestic apple,Malus domestica,B,0,4.887,1712,jabłoń domowa,Orchard rows and village gardens.,Typical form
+Orchards/domestic_apple_B_LOD1.glb,Orchards,Domestic apple,Malus domestica,B,1,4.886,562,jabłoń domowa,Orchard rows and village gardens.,Typical form
+Orchards/domestic_apple_B_LOD2.glb,Orchards,Domestic apple,Malus domestica,B,2,4.887,224,jabłoń domowa,Orchard rows and village gardens.,Typical form
+Orchards/common_pear_A_LOD0.glb,Orchards,Common pear,Pyrus communis,A,0,5.804,1712,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
+Orchards/common_pear_A_LOD1.glb,Orchards,Common pear,Pyrus communis,A,1,5.804,562,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
+Orchards/common_pear_A_LOD2.glb,Orchards,Common pear,Pyrus communis,A,2,5.804,224,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
+Orchards/common_pear_B_LOD0.glb,Orchards,Common pear,Pyrus communis,B,0,5.378,1712,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
+Orchards/common_pear_B_LOD1.glb,Orchards,Common pear,Pyrus communis,B,1,5.378,562,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
+Orchards/common_pear_B_LOD2.glb,Orchards,Common pear,Pyrus communis,B,2,5.378,224,grusza pospolita,"Orchards, village gardens and solitary field margins.",Typical form
+Orchards/european_plum_A_LOD0.glb,Orchards,European plum,Prunus domestica,A,0,4.523,1712,śliwa domowa,Village gardens and orchard rows.,Typical form
+Orchards/european_plum_A_LOD1.glb,Orchards,European plum,Prunus domestica,A,1,4.513,562,śliwa domowa,Village gardens and orchard rows.,Typical form
+Orchards/european_plum_A_LOD2.glb,Orchards,European plum,Prunus domestica,A,2,4.523,224,śliwa domowa,Village gardens and orchard rows.,Typical form
+Orchards/european_plum_B_LOD0.glb,Orchards,European plum,Prunus domestica,B,0,4.683,1712,śliwa domowa,Village gardens and orchard rows.,Typical form
+Orchards/european_plum_B_LOD1.glb,Orchards,European plum,Prunus domestica,B,1,4.684,562,śliwa domowa,Village gardens and orchard rows.,Typical form
+Orchards/european_plum_B_LOD2.glb,Orchards,European plum,Prunus domestica,B,2,4.683,224,śliwa domowa,Village gardens and orchard rows.,Typical form
+Orchards/sour_cherry_A_LOD0.glb,Orchards,Sour cherry,Prunus cerasus,A,0,3.871,1712,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
+Orchards/sour_cherry_A_LOD1.glb,Orchards,Sour cherry,Prunus cerasus,A,1,3.87,562,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
+Orchards/sour_cherry_A_LOD2.glb,Orchards,Sour cherry,Prunus cerasus,A,2,3.871,224,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
+Orchards/sour_cherry_B_LOD0.glb,Orchards,Sour cherry,Prunus cerasus,B,0,3.798,1712,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
+Orchards/sour_cherry_B_LOD1.glb,Orchards,Sour cherry,Prunus cerasus,B,1,3.798,562,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
+Orchards/sour_cherry_B_LOD2.glb,Orchards,Sour cherry,Prunus cerasus,B,2,3.798,224,wiśnia pospolita,Orchard rows and gardens near houses.,Typical form
+Village_hedges/black_elder_A_LOD0.glb,Village hedges,Black elder,Sambucus nigra,A,0,4.264,768,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
+Village_hedges/black_elder_A_LOD1.glb,Village hedges,Black elder,Sambucus nigra,A,1,4.261,282,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
+Village_hedges/black_elder_A_LOD2.glb,Village hedges,Black elder,Sambucus nigra,A,2,4.264,108,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
+Village_hedges/black_elder_B_LOD0.glb,Village hedges,Black elder,Sambucus nigra,B,0,4.803,768,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
+Village_hedges/black_elder_B_LOD1.glb,Village hedges,Black elder,Sambucus nigra,B,1,4.803,282,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
+Village_hedges/black_elder_B_LOD2.glb,Village hedges,Black elder,Sambucus nigra,B,2,4.803,108,bez czarny,"Hedgerows, village edges and disturbed ground.",Typical form
+Village_hedges/common_hawthorn_A_LOD0.glb,Village hedges,Common hawthorn,Crataegus monogyna,A,0,4.309,768,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
+Village_hedges/common_hawthorn_A_LOD1.glb,Village hedges,Common hawthorn,Crataegus monogyna,A,1,4.309,282,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
+Village_hedges/common_hawthorn_A_LOD2.glb,Village hedges,Common hawthorn,Crataegus monogyna,A,2,4.309,108,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
+Village_hedges/common_hawthorn_B_LOD0.glb,Village hedges,Common hawthorn,Crataegus monogyna,B,0,4.708,768,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
+Village_hedges/common_hawthorn_B_LOD1.glb,Village hedges,Common hawthorn,Crataegus monogyna,B,1,4.707,282,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
+Village_hedges/common_hawthorn_B_LOD2.glb,Village hedges,Common hawthorn,Crataegus monogyna,B,2,4.708,108,głóg jednoszyjkowy,"Hedges, pasture boundaries and woodland edges.",Typical form
+Village_hedges/blackthorn_A_LOD0.glb,Village hedges,Blackthorn,Prunus spinosa,A,0,2.889,768,tarnina,Dense thorny hedges and sunny field margins.,Typical form
+Village_hedges/blackthorn_A_LOD1.glb,Village hedges,Blackthorn,Prunus spinosa,A,1,2.889,282,tarnina,Dense thorny hedges and sunny field margins.,Typical form
+Village_hedges/blackthorn_A_LOD2.glb,Village hedges,Blackthorn,Prunus spinosa,A,2,2.889,108,tarnina,Dense thorny hedges and sunny field margins.,Typical form
+Village_hedges/blackthorn_B_LOD0.glb,Village hedges,Blackthorn,Prunus spinosa,B,0,2.547,768,tarnina,Dense thorny hedges and sunny field margins.,Typical form
+Village_hedges/blackthorn_B_LOD1.glb,Village hedges,Blackthorn,Prunus spinosa,B,1,2.547,282,tarnina,Dense thorny hedges and sunny field margins.,Typical form
+Village_hedges/blackthorn_B_LOD2.glb,Village hedges,Blackthorn,Prunus spinosa,B,2,2.547,108,tarnina,Dense thorny hedges and sunny field margins.,Typical form
+Village_hedges/common_lilac_A_LOD0.glb,Village hedges,Common lilac,Syringa vulgaris,A,0,3.669,768,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
+Village_hedges/common_lilac_A_LOD1.glb,Village hedges,Common lilac,Syringa vulgaris,A,1,3.669,282,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
+Village_hedges/common_lilac_A_LOD2.glb,Village hedges,Common lilac,Syringa vulgaris,A,2,3.669,108,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
+Village_hedges/common_lilac_B_LOD0.glb,Village hedges,Common lilac,Syringa vulgaris,B,0,3.8,768,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
+Village_hedges/common_lilac_B_LOD1.glb,Village hedges,Common lilac,Syringa vulgaris,B,1,3.801,282,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
+Village_hedges/common_lilac_B_LOD2.glb,Village hedges,Common lilac,Syringa vulgaris,B,2,3.8,108,bez lilak,"Village gardens, hedges and abandoned homesteads.",Typical form
+Baltic_dunes/sea_buckthorn_A_LOD0.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,A,0,2.791,768,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
+Baltic_dunes/sea_buckthorn_A_LOD1.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,A,1,2.789,282,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
+Baltic_dunes/sea_buckthorn_A_LOD2.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,A,2,2.791,108,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
+Baltic_dunes/sea_buckthorn_B_LOD0.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,B,0,3.257,768,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
+Baltic_dunes/sea_buckthorn_B_LOD1.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,B,1,3.257,282,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
+Baltic_dunes/sea_buckthorn_B_LOD2.glb,Baltic dunes,Sea buckthorn,Hippophae rhamnoides,B,2,3.257,108,rokitnik zwyczajny,Baltic coastal sand and dune scrub.,Typical form
+Baltic_dunes/marram_grass_A_LOD0.glb,Baltic dunes,Marram grass,Ammophila arenaria,A,0,0.916,716,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
+Baltic_dunes/marram_grass_A_LOD1.glb,Baltic dunes,Marram grass,Ammophila arenaria,A,1,0.916,282,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
+Baltic_dunes/marram_grass_A_LOD2.glb,Baltic dunes,Marram grass,Ammophila arenaria,A,2,0.916,108,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
+Baltic_dunes/marram_grass_B_LOD0.glb,Baltic dunes,Marram grass,Ammophila arenaria,B,0,0.94,712,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
+Baltic_dunes/marram_grass_B_LOD1.glb,Baltic dunes,Marram grass,Ammophila arenaria,B,1,0.94,282,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
+Baltic_dunes/marram_grass_B_LOD2.glb,Baltic dunes,Marram grass,Ammophila arenaria,B,2,0.94,108,piaskownica zwyczajna,Exposed Baltic foredunes and sandy ridges.,Typical form
+Reedbeds_and_sedges/common_reed_A_LOD0.glb,Reedbeds and sedges,Common reed,Phragmites australis,A,0,2.336,748,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
+Reedbeds_and_sedges/common_reed_A_LOD1.glb,Reedbeds and sedges,Common reed,Phragmites australis,A,1,2.336,264,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
+Reedbeds_and_sedges/common_reed_A_LOD2.glb,Reedbeds and sedges,Common reed,Phragmites australis,A,2,2.336,108,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
+Reedbeds_and_sedges/common_reed_B_LOD0.glb,Reedbeds and sedges,Common reed,Phragmites australis,B,0,2.462,748,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
+Reedbeds_and_sedges/common_reed_B_LOD1.glb,Reedbeds and sedges,Common reed,Phragmites australis,B,1,2.462,264,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
+Reedbeds_and_sedges/common_reed_B_LOD2.glb,Reedbeds and sedges,Common reed,Phragmites australis,B,2,2.462,108,trzcina pospolita,"Lake margins, riverbanks, shallow water and ditches.",Typical form
+Reedbeds_and_sedges/greater_tussock-sedge_A_LOD0.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,A,0,1.056,710,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
+Reedbeds_and_sedges/greater_tussock-sedge_A_LOD1.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,A,1,1.056,282,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
+Reedbeds_and_sedges/greater_tussock-sedge_A_LOD2.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,A,2,1.056,108,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
+Reedbeds_and_sedges/greater_tussock-sedge_B_LOD0.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,B,0,0.895,718,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
+Reedbeds_and_sedges/greater_tussock-sedge_B_LOD1.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,B,1,0.895,282,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
+Reedbeds_and_sedges/greater_tussock-sedge_B_LOD2.glb,Reedbeds and sedges,Greater tussock-sedge,Carex paniculata,B,2,0.895,108,turzyca prosowa,"Wet shores, marsh margins and tussock stands.",Typical form
+Forest_floor_and_heath/common_heather_A_LOD0.glb,Forest floor and heath,Common heather,Calluna vulgaris,A,0,0.487,768,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
+Forest_floor_and_heath/common_heather_A_LOD1.glb,Forest floor and heath,Common heather,Calluna vulgaris,A,1,0.487,282,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
+Forest_floor_and_heath/common_heather_A_LOD2.glb,Forest floor and heath,Common heather,Calluna vulgaris,A,2,0.487,108,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
+Forest_floor_and_heath/common_heather_B_LOD0.glb,Forest floor and heath,Common heather,Calluna vulgaris,B,0,0.418,768,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
+Forest_floor_and_heath/common_heather_B_LOD1.glb,Forest floor and heath,Common heather,Calluna vulgaris,B,1,0.418,282,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form
+Forest_floor_and_heath/common_heather_B_LOD2.glb,Forest floor and heath,Common heather,Calluna vulgaris,B,2,0.418,108,wrzos zwyczajny,Open acidic heaths and sandy pine forest clearings.,Typical form

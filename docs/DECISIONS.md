@@ -2184,3 +2184,11 @@ from Lumen's big leaf cards each lit as a flat sheet, and every tree of a specie
 measures each foliage surface's centre and radius), so a crown is lit like a soft ball; leaves deep in the crown are
 darker and get less sky light (AO), and let more light through at the thin edge; each tree gets ±9 % brightness and a
 warm/cool shift from its position, the same on its impostor.
+2 Dec (Tom: "we still need a bit more frames in dense forests"): Lumen remade every plant of all six packs light
+(1,146 GLBs; brief in docs/LUMEN_LIGHT_TREES.md). The Polish pack's light versions replace the first ones in
+`Assets/Trees/Polish` (246 GLBs): trees 1,710 / 562 / 224 triangles (LOD0 / LOD1 / LOD2), shrubs 768 / 282 / 108.
+LOD0 within 90 m, LOD1 to 350 m, impostors beyond. The rest went to shadows: with tree shadows off Białowieża ran at
+60 fps, with them 27 (the four shadow cascades draw every alpha-cut crown again), so the visible trees cast none and a
+shadow-only copy of their LOD2 does, within 90 m. Same spots as Tom's dumps: Białowieża at a trunk 37 fps (the
+first Lumen trees 22, the old woodland pack 10), his forest road by Łomianki 48 (26), Kampinos 60, the Praga bear
+enclosure 60 (49).

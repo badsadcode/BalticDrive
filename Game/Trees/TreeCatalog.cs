@@ -125,11 +125,11 @@ public sealed class TreeCatalog
     {
         if (_parts.TryGetValue((species, lod), out var parts)) return parts;
         parts = new List<(Mesh, Transform3D)>();
-        // lod 0: the impostor bake; 1: near the player; 2: the middle distance. Lumen's pack has two levels: trees
-        // near the player use the detailed one (LOD0, ~5,000 triangles), everything else and every shrub the light one
-        // (LOD1, ~2,000; a shrub's LOD0 is ~10,700) (D136)
+        // lod 0: the impostor bake; 1: near the player; 2: the middle distance; 3: the near trees' shadows (D136).
+        // Lumen's light pack (2 Dec): LOD0 (1,710 triangles a tree, 768 a shrub) near and for the bake, LOD1 (562) in the
+        // middle distance, LOD2 (224) for shadows
         var def = TreeSpecies.Defs[species];
-        int file = lod == 0 ? 0 : 1;   // near trees too use LOD1: LOD0 near the player halved the frame rate (D136)
+        int file = lod switch { 2 => 1, 3 => 2, _ => 0 };
         string name = TreeSpecies.Names[species] + "_LOD" + file;
         var scene = GD.Load<PackedScene>("res://Assets/Trees/Polish/" + name + ".glb")
             ?? throw new InvalidOperationException("Missing tree model: " + name);
