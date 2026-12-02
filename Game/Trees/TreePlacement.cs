@@ -252,6 +252,7 @@ public static class TreePlacement
             if (ctx.Junctions.Count > 0 && ctx.NearestGroundJunction(lx, lz, out _) < (strict ? 2.5f : 0.6f)) return;
             if (ctx.InBuilding(lx, lz, strict ? 1.5f : 0.3f)) return;
             y = ctx.Height(lx, lz, 0f, out _);
+            if (ctx.UnderBridge(lx, lz, y, 5f, 30f)) return;
         }
         else y = tile.GroundAt(tlx, tlz);
         trees.Add(new Tree(wx, y - 0.15f, wz, species, scale, R(h, 8) * Mathf.Tau));

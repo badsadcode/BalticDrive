@@ -2192,3 +2192,13 @@ LOD0 within 90 m, LOD1 to 350 m, impostors beyond. The rest went to shadows: wit
 shadow-only copy of their LOD2 does, within 90 m. Same spots as Tom's dumps: Białowieża at a trunk 37 fps (the
 first Lumen trees 22, the old woodland pack 10), his forest road by Łomianki 48 (26), Kampinos 60, the Praga bear
 enclosure 60 (49).
+3 Dec (Tom's three dumps: "a tree in the middle of the road", "it works better but looks horrible... the leaves are
+so clumped... a clean edge where the plane ends and the leaves are cut off", "something wrong with shading"): the
+light LOD0's foliage cards each map half a branch picture (v 0–0.48 or 0.48–1) on separate pieces, so leaves stop
+in straight lines. Now both packs are kept: `Assets/Trees/Polish/Full` (the first pack: LOD1 near the player, LOD0
+for the impostor bake) and `Assets/Trees/Polish/Light` (LOD1 in the middle distance, LOD2 for the shadows, LOD1 for
+shrubs); the light LOD0 goes back to Lumen (docs/LUMEN_LIGHT_TREES.md, follow-up). The round-crown normals bend 55 %
+(was 80 %, flat-looking big cards) and the crown's inner shade is milder. The tree in the road stood on the ground
+under the Trasa W-Z bridge with its crown through the deck: no tree grows within 5 m of a bridge deck less than 30 m
+above it (`MapContext.UnderBridge`; near cells; far cells may still show one as an impostor). Białowieża at a trunk
+34 fps, Łomianki road 59, Tom's three Warsaw spots 60.

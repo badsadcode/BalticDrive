@@ -38,7 +38,7 @@ void vertex() {
         // ball (sunny side bright, far side shaded) instead of every card alike; inner leaves are deeper in shade
         vec3 out_dir = VERTEX - crown_centre;
         float r = length(out_dir);
-        NORMAL = normalize(mix(NORMAL, out_dir / max(r, 0.001), 0.8));
+        NORMAL = normalize(mix(NORMAL, out_dir / max(r, 0.001), 0.55));   // 0.8 flattened big cards (Tom: "something wrong with shading")
         crown_depth = smoothstep(0.15, 0.95, r / crown_radius);
     }
     vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -52,8 +52,8 @@ void fragment() {
     if (tree_lod_out(world_position, FRAGCOORD.xy)) discard; // rewrite: detailed ↔ lighter model
     vec4 pixel = texture(pixel_map, UV) * tint;
     pixel.rgb *= COLOR.rgb * COLOR.rgb;   // Lumen's crowns carry their inner shade in the vertex colours (white elsewhere, D136)
-    pixel.rgb *= crown_tint * mix(0.62, 1.0, crown_depth);
-    AO = mix(0.45, 1.0, crown_depth);   // the sky's light doesn't reach the middle of a crown
+    pixel.rgb *= crown_tint * mix(0.8, 1.0, crown_depth);
+    AO = mix(0.7, 1.0, crown_depth);   // the sky's light doesn't reach the middle of a crown
     AO_LIGHT_AFFECT = 0.25;
     ALBEDO = pixel.rgb;
     ROUGHNESS = 0.93;

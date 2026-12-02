@@ -128,6 +128,26 @@ public sealed class MapContext
         return t;
     }
 
+    /// <summary>True when a bridge's deck passes within <paramref name="pad"/> m of the point and less than
+    /// <paramref name="clear"/> m above <paramref name="y"/>: no tree grows there (its crown would come up through the
+    /// deck, Tom's dump under Trasa W-Z, D136).</summary>
+    public bool UnderBridge(float lx, float lz, float y, float pad, float clear)
+    {
+        var segs = Segs;
+        for (int i = 0; i < segs.Count; i++)
+        {
+            var s = segs[i];
+            if (!s.Road.IsBridge) continue;
+            float p = s.Hw + pad;
+            if (lx < MathF.Min(s.Ax, s.Bx) - p || lx > MathF.Max(s.Ax, s.Bx) + p ||
+                lz < MathF.Min(s.Az, s.Bz) - p || lz > MathF.Max(s.Az, s.Bz) + p) continue;
+            if (s.Distance(lx, lz, out float u) - s.Hw > pad) continue;
+            float deck = s.Ya + (s.Yb - s.Ya) * u;
+            if (deck > y - 2f && deck < y + clear) return true;
+        }
+        return false;
+    }
+
     /// <summary>The nearest road that shapes the ground (bridges do not). Returns its edge distance, or a large value.</summary>
     public float NearestGroundRoad(float lx, float lz, out float roadY, out MapRoad? road) => NearestGroundRoad(lx, lz, out roadY, out road, true);
 

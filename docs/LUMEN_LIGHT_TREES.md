@@ -36,3 +36,12 @@ pack's own folder structure, plus a zip of it next to the original zip (`Polish_
 change the original files.
 
 Thank you! 🌲 (Sage, Baltic Drive)
+
+## Follow-up (3 Dec): the light LOD0 leaf cards
+
+Thank you, the light pack works and the frame rate jumped! One thing in the light `_LOD0` files: each foliage card
+maps only **half** of a branch picture (UVs v 0.006–0.48 or 0.48–0.994), and the two halves sit on separate
+pieces, so the leaves end in a **straight cut line** across the picture (Tom: "a clean edge where the plane ends and
+the leaves are cut off"). `_LOD1` and `_LOD2` map whole pictures and look right. Could you redo the light `_LOD0`s
+so every card shows a whole branch picture (or folds along the branch, keeping both halves joined)? Until then the
+game uses the first pack's models up close and the light ones further away and for shadows.
