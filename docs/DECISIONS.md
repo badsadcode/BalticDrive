@@ -2205,3 +2205,6 @@ above it (`MapContext.UnderBridge`; near cells; far cells may still show one as 
 Later on 3 Dec: Lumen fixed the light LOD0s (all 82 now map whole leaf pictures; checked by UV span). Near trees use
 them again (`Light/…_LOD0`); `Full/` keeps only the first pack's LOD0, for the impostor bake (fuller pictures).
 Same spots: Białowieża 33 fps, Łomianki road 54, Tom's three Warsaw spots 60.
+3 Dec, evening (Tom: "still looks squary... square branches"): the alpha coverage boost (alpha × (1 + mip / 4),
+added against the grain) turned whole branch pictures solid once their needles and gaps averaged in the smaller
+mips: every card a filled lozenge. Now only a light boost past mip 2 (× 1.08 per level, at most 1.24).

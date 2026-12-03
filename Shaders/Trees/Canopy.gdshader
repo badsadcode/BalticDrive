@@ -61,7 +61,9 @@ void fragment() {
     // texels share a pixel (Ben Golus' alpha-test trick), so far crowns stay full instead of see-through (D136)
     vec2 texels = UV * vec2(textureSize(pixel_map, 0));
     float mip = max(0.0, 0.5 * log2(max(dot(dFdx(texels), dFdx(texels)), dot(dFdy(texels), dFdy(texels)))));
-    ALPHA = pixel.a * (1.0 + mip * 0.25);
+    // only a light boost, and only far off: at full strength the needles and the gaps between them averaged into
+    // solid lozenges, every branch card a filled shape (Tom: "squary... square branches", D136)
+    ALPHA = pixel.a * (1.0 + clamp(mip - 2.0, 0.0, 3.0) * 0.08);
     ALPHA_SCISSOR_THRESHOLD = alpha_cut;
     // leaf edges antialiased by the 4x MSAA samples (alpha to coverage) instead of cut hard: less grain and shimmer
     if (tree_a2c > 0.5) {
