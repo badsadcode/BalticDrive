@@ -13,3 +13,7 @@ assets.
 Since 2 December 2026 these are Lumen's **light** versions (`Polish_Landscapes_Light.zip`): trees 1,710 / 562 / 224
 triangles (LOD0 / LOD1 / LOD2), shrubs and ground plants 768 / 282 / 108 (the first versions: 4,800–7,600 and
 10,700 for LOD0). Same names, materials and sizes.
+
+Since 3 December: `Varied/` holds Lumen's varied versions (`Polish_Landscapes_Varied.zip`: eight irregular branch
+pictures per species in a 1024 × 1024 atlas instead of two; same triangle counts), LOD0 and LOD1 (164 GLBs);
+`Light/` keeps the light pack's LOD2 (224 triangles a tree, 82 GLBs), which casts the near trees' shadows.

@@ -2208,3 +2208,8 @@ Same spots: Białowieża 33 fps, Łomianki road 54, Tom's three Warsaw spots 60.
 3 Dec, evening (Tom: "still looks squary... square branches"): the alpha coverage boost (alpha × (1 + mip / 4),
 added against the grain) turned whole branch pictures solid once their needles and gaps averaged in the smaller
 mips: every card a filled lozenge. Now only a light boost past mip 2 (× 1.08 per level, at most 1.24).
+3 Dec, night: Lumen's varied pack (brief 3: eight irregular branch pictures per species in a 1024² atlas, cards at
+more varied angles, same budget). `Assets/Trees/Polish/Varied` (LOD0 near and for the impostor bake, LOD1 in the
+middle distance, 197 MB) and `Light` (only LOD2, the shadow casters, 27 MB); the first pack's `Full` folder is gone
+from Assets (still in data/trees). At Tom's spots: the canopy from above reads as leaves instead of tiled cards;
+Białowieża 35 fps, his Cisowe forest 41 at eye level, Warsaw spots 73–76 and Kampinos 84 (that run wasn't vsynced).

@@ -126,16 +126,15 @@ public sealed class TreeCatalog
         if (_parts.TryGetValue((species, lod), out var parts)) return parts;
         parts = new List<(Mesh, Transform3D)>();
         // lod 0: the impostor bake; 1: near the player; 2: the middle distance; 3: the near trees' shadows (D136).
-        // Lumen's light pack (Light/, fixed 3 Dec: whole leaf pictures on every card): LOD0 near (1,712 triangles a
-        // tree, 768 a shrub), LOD1 in the middle distance (562), LOD2 for the shadows (224). The impostors are baked from
-        // the first, full pack's LOD0 (Full/, ~5,000), which makes fuller pictures
+        // Lumen's varied pack (Varied/, 3 Dec: eight irregular branch pictures per species instead of two): LOD0 near and
+        // for the bake (1,712 triangles a tree, 768 a shrub), LOD1 in the middle distance (562); the light pack's LOD2
+        // (Light/, 224) casts the shadows, where leaf pictures don't show
         var def = TreeSpecies.Defs[species];
         string name = lod switch
         {
-            0 => "Full/" + TreeSpecies.Names[species] + "_LOD0",
-            1 => "Light/" + TreeSpecies.Names[species] + "_LOD0",
+            0 or 1 => "Varied/" + TreeSpecies.Names[species] + "_LOD0",
             3 => "Light/" + TreeSpecies.Names[species] + "_LOD2",
-            _ => "Light/" + TreeSpecies.Names[species] + "_LOD1",
+            _ => "Varied/" + TreeSpecies.Names[species] + "_LOD1",
         };
         var scene = GD.Load<PackedScene>("res://Assets/Trees/Polish/" + name + ".glb")
             ?? throw new InvalidOperationException("Missing tree model: " + name);
