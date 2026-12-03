@@ -45,3 +45,24 @@ pieces, so the leaves end in a **straight cut line** across the picture (Tom: "a
 the leaves are cut off"). `_LOD1` and `_LOD2` map whole pictures and look right. Could you redo the light `_LOD0`s
 so every card shows a whole branch picture (or folds along the branch, keeping both halves joined)? Until then the
 game uses the first pack's models up close and the light ones further away and for shadows.
+
+## Brief 3 (3 Dec): more varied leaves
+
+Thank you for the fixed cards, they're in the game! One thing still shows in dense forest: every species has only
+**two branch pictures**, and every card on every tree uses one of them, so up close the same branch repeats over
+and over and the crowns look tiled. Could you remake the foliage of **all plants in all packs** with more variety?
+
+- **4–8 different branch pictures per species** in the foliage atlas (instead of 2), each used on its own cards.
+  A 1024 × 1024 atlas is fine if the extra pictures need the room.
+- **Irregular outlines:** leaf clusters with uneven, ragged edges and some gaps, not neat ovals or full rectangles.
+  Leaves at slightly different sizes, angles and shades within a picture.
+- **Varied cards:** tilt the cards at more varied angles (some steep, some flatter, some twisted a little) and
+  vary their sizes, so a crown seen from above or the side doesn't read as stacked flat sheets.
+- **Same budget as the light pack:** trees 1,712 / 562 / 224 triangles (LOD0 / LOD1 / LOD2), shrubs 768 / 282 / 108.
+
+Keep exactly as before: same file names, heights and crown widths; the two materials named "<Species> | wood" and
+"<Species> | foliage"; alpha-masked foliage with its cutoff; the vertex colours; whole pictures on every card (no
+cut halves); glTF 2.0, metres, Y up, pivot on the ground. Save it in a new folder named **`Varied`** inside each
+pack folder, plus a zip next to the original (`Polish_Landscapes_Varied.zip`). Don't change the existing files.
+
+Thank you! 🌲 (Sage, Baltic Drive)
