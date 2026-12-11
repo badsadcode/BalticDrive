@@ -432,7 +432,7 @@ public sealed partial class CacheField : Node3D
         AddChild(c);
         c.GlobalPosition = at;
         var body = new Node3D { Name = "Body" };
-        var (copy, tree) = CharacterRig.Build(body, "Character_Male_Hoodie", out _);
+        var (copy, tree) = PlayerLook.Current.Build(body);   // your own look (D137)
         c.AddChild(body);
         body.GlobalTransform = corpse;
         // as the ragdoll left it (D56): every bone frozen, no animation; without one, slumped as a bandit lay (D47)

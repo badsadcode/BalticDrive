@@ -1,0 +1,130 @@
+{
+ "bodies": [
+  "man",
+  "woman"
+ ],
+ "faces": 8,
+ "slots": {
+  "hair": [
+   "short",
+   "messy",
+   "long",
+   "bun",
+   "ponytail",
+   "mohawk"
+  ],
+  "beard": [
+   "stubble",
+   "full",
+   "goatee",
+   "mustache"
+  ],
+  "head": [
+   "beanie",
+   "cap",
+   "headband",
+   "bandana",
+   "hardhat",
+   "ushanka",
+   "hood",
+   "flatcap",
+   "boonie",
+   "modern"
+  ],
+  "mask": [
+   "gasmask",
+   "respirator",
+   "goggles",
+   "shemagh",
+   "bandanamask",
+   "glasses",
+   "sunglasses"
+  ],
+  "top": [
+   "tee",
+   "longsleeve",
+   "tank",
+   "hoodie",
+   "jacket",
+   "fieldjacket",
+   "coat",
+   "trench",
+   "sweater",
+   "shirt",
+   "polo"
+  ],
+  "bottom": [
+   "pants",
+   "jeans",
+   "cargo",
+   "shorts",
+   "skirt"
+  ],
+  "legs": [
+   "kneepads",
+   "gaiters"
+  ],
+  "feet": [
+   "boots",
+   "sneakers",
+   "hikers",
+   "tallboots"
+  ],
+  "hands": [
+   "gloves"
+  ],
+  "armor": [
+   "vest",
+   "hivis",
+   "chestrig",
+   "platecarrier",
+   "poncho"
+  ],
+  "belt": [
+   "belt",
+   "utility"
+  ],
+  "gear": [
+   "pouches",
+   "holster"
+  ],
+  "back": [
+   "backpack",
+   "rucksack",
+   "satchel",
+   "bedroll",
+   "alice"
+  ],
+  "neck": [
+   "scarf",
+   "dogtags"
+  ]
+ },
+ "defaults": {
+  "hair": [
+   "short",
+   "#3a2a1c",
+   "#3a2a1c"
+  ],
+  "top": [
+   "hoodie",
+   "#7a2a24",
+   "#3a3a3a"
+  ],
+  "bottom": [
+   "jeans",
+   "#3a4a66",
+   "#2a2a2a"
+  ],
+  "feet": [
+   "boots",
+   "#4a3a2a",
+   "#2a2a22"
+  ],
+  "head": [
+   "beanie",
+   "#3a4a3a",
+   "#2a2a22"
+  ]
+ }
+}

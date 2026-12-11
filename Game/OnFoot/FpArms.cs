@@ -17,8 +17,11 @@ public sealed partial class FpArms : Node3D
 
     public bool Ready => _s != null && _right!.Ok && _left!.Ok;
 
-    /// <summary>Synty's hands are chunky; seen this close they fill the view.</summary>
-    public const float HandScale = 0.85f;
+    /// <summary>Hand size seen this close (D137: BadCharacters' mitten hands are small already).</summary>
+    public const float HandScale = 1f;
+    private static Shader? _fpShader;
+    /// <summary>Forearm thickness in first person (D137).</summary>
+    public const float ArmThickness = 0.5f;
     /// <summary>Self-tests: the right arm's shoulder, elbow and wrist in the eye's frame, written while <see cref="DebugOn"/>.</summary>
     public string DebugRight = "";
     public bool DebugOn;
@@ -27,26 +30,47 @@ public sealed partial class FpArms : Node3D
     {
         Name = "FpArms";
         Visible = false;   // shown only while a gun is out (Weapons.PoseArms)
-        if (!ResourceLoader.Exists(Walker.CharacterScene) || ResourceLoader.Load<PackedScene>(Walker.CharacterScene) is not { } scene) return;
-        var prefab = scene.Instantiate<Node3D>();
-        var skel = prefab.GetNodeOrNull<Skeleton3D>("GeneralSkeleton");
-        if (skel == null) { prefab.QueueFree(); return; }
-        prefab.RemoveChild(skel);
-        prefab.QueueFree();
-        foreach (var mi in skel.GetChildren().OfType<MeshInstance3D>())
-        {
-            mi.Visible = mi.Name == "Character_Male_Hoodie";
-            mi.Skeleton = new NodePath("..");
-            mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-            if (!mi.Visible) mi.QueueFree();
-        }
-        // the character faces +Z, the camera looks down -Z
-        var holder = new Node3D { Name = "Body", RotationDegrees = new Vector3(0, 180, 0) };
+        // the player's own body and sleeves (D137): the same look as in third person
+        var holder = new Node3D { Name = "Body" };
         AddChild(holder);
-        holder.AddChild(skel);
+        var (skel, tree) = PlayerLook.Current.Build(holder);
+        if (skel == null) return;
+        if (tree != null) tree.Active = false;   // posed by the arm IK alone
+        foreach (var mi in skel.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+        {
+            mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            // only the forearms and hands (Shaders/FpArms.gdshader): the brick body's shoulders and hood rose in front of
+            // the eye when aiming
+            var keep = new int[] { -1, -1, -1, -1 };
+            int k = 0;
+            if (mi.Skin is { } skin)
+                for (int bind = 0; bind < skin.GetBindCount() && k < 4; bind++)
+                {
+                    string bone = skin.GetBindName(bind);
+                    if (string.IsNullOrEmpty(bone) && skin.GetBindBone(bind) >= 0) bone = skel.GetBoneName(skin.GetBindBone(bind));
+                    if (bone is "LeftLowerArm" or "RightLowerArm" or "LeftHand" or "RightHand") keep[k++] = bind;
+                }
+            for (int sf = 0; sf < mi.GetSurfaceOverrideMaterialCount(); sf++)
+            {
+                var arm = new ShaderMaterial { Shader = _fpShader ??= GD.Load<Shader>("res://Shaders/FpArms.gdshader") };
+                arm.SetShaderParameter("keep_binds", new Vector4I(keep[0], keep[1], keep[2], keep[3]));
+                if (mi.GetActiveMaterial(sf) is BaseMaterial3D m)
+                {
+                    arm.SetShaderParameter("albedo", m.AlbedoColor);
+                    arm.SetShaderParameter("has_texture", m.AlbedoTexture != null);
+                    if (m.AlbedoTexture != null) arm.SetShaderParameter("albedo_tex", m.AlbedoTexture);
+                }
+                mi.SetSurfaceOverrideMaterial(sf, arm);
+            }
+        }
+        holder.RotationDegrees = new Vector3(0, 180, 0);   // the character faces +Z, the camera looks down -Z
         _s = skel;
         _right = new ArmIk(skel, "Right") { HandScale = HandScale };
         _left = new ArmIk(skel, "Left") { HandScale = HandScale };
+        // the brick body's forearms (and hoodie sleeves) are thick boxes; this close to the eye they filled the view:
+        // slimmer in first person only (with identity rests the arm runs along x, so y and z are its thickness)
+        foreach (var b in new[] { "LeftLowerArm", "RightLowerArm" })
+            if (skel.FindBone(b) is var i and >= 0) skel.SetBonePoseScale(i, new Vector3(1f, ArmThickness, ArmThickness));
         // seen from inside the head: no head, no legs
         foreach (var b in new[] { "Head", "LeftUpperLeg", "RightUpperLeg" })
             if (skel.FindBone(b) is var i and >= 0) skel.SetBonePoseScale(i, Vector3.One * 0.001f);

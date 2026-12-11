@@ -251,8 +251,8 @@ public partial class Walker : CharacterBody3D, IHittable
 
     private void BuildModel()
     {
-        // the shared rig (D47): the hoodie guy with the locomotion clips, or a procedural walk without them
-        var (skel, tree) = CharacterRig.Build(_model, "Character_Male_Hoodie", out _cycle);
+        // the player's own BadCharacters body and clothes (D137, the survivor screen), with its own clips
+        var (skel, tree) = PlayerLook.Current.Build(_model);
         _tree = tree;
         _skel = skel;
         if (skel != null)
