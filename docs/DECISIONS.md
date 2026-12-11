@@ -2213,3 +2213,29 @@ more varied angles, same budget). `Assets/Trees/Polish/Varied` (LOD0 near and fo
 middle distance, 197 MB) and `Light` (only LOD2, the shadow casters, 27 MB); the first pack's `Full` folder is gone
 from Assets (still in data/trees). At Tom's spots: the canopy from above reads as leaves instead of tiled cards;
 Białowieża 35 fps, his Cisowe forest 41 at eye level, Warsaw spots 73–76 and Kampinos 84 (that run wasn't vsynced).
+
+## D137 — The player is a brick survivor you dress yourself (Tom: "BadCharacters for characters, including player... customization so players can choose their look", 11 Dec)
+The player was the last Synty character (Character_Male_Hoodie). Now it's a BadCharacters brick body from **BadCharacters
+Studio** (F:/Sage/BadCharacterStudio, Tom's workstation with its own copy of the generator, newer than the
+BadCharacters clone; used read-only), the bandits' style. Tom didn't pick from the options offered, so the recommended
+ones: mix and match, Brick, a new game plus a wardrobe at the safehouse, clothes kept as separate pieces (so they can
+become items with the inventory work).
+* **Export** (`tools/people/export_player.ts`, run with the Studio's tsx): two bodies (man, woman) with 203 of the 269
+  clips (moving, hits and get-ups, survival, carrying, driving, tools, everyday, water, climbing, moods), seven more
+  faces per body, and 66 garments in 14 slots chosen for post-apocalyptic Poland (beanie, ushanka, hard hat, hood;
+  hoodie, field jacket, sweater, coat; jeans, cargo trousers; gas mask, respirator; hi-vis, chest rig, plate carrier;
+  rucksack, ALICE pack...), each exported once per body ("Swappable clothes": its own skinned mesh on the shared
+  skeleton). All white: the game tints by material name (Skin/Face → skin tone, Hair/Beard → hair colour,
+  Slot_id → the garment's colour, Slot_id_accent → its trim). `Assets/People/Player`, 32 MB, `wardrobe.json`.
+* **PlayerLook** (Game/OnFoot): body, face, skin, hair colour, a garment per slot with two colours; builds the body
+  (CharacterRig.BuildPerson), swaps the head for the face, puts each garment's mesh on the body's skeleton, tints.
+  Saved in `user://player_look.json`. Used by the walker, the first-person arms and the body left where you die.
+* **First person**: the brick hoodie's shoulders and sleeves filled the view when aiming. Only the forearms and hands
+  are drawn (Shaders/FpArms.gdshader keeps vertices weighted to those bones), and the forearms are half as thick.
+  A distance fade was tried first: it dissolved the hands on the pistol too.
+* **The survivor screen** (UI/SurvivorScreen): a turning preview (drag to turn), body, face, skin and hair colour,
+  then each slot with ◀ ▶ and colour and trim swatches (16 worn colours); Random, Start again, Done. Opens at a new
+  game (no look saved yet) and with O within 25 m of your safehouse ("At your safehouse · O: wardrobe"); Done saves
+  and dresses the player again (Walker.Redress, new first-person arms). English and Polish.
+Checked: `--autotest=looks` (the screen, three random survivors, the dressed player), `tpgun` (three guns standing,
+walking, sprinting, firing), `shoot` (first-person arms on each gun).

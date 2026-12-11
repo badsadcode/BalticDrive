@@ -168,6 +168,16 @@ public partial class Weapons : Node3D
 
     public Weapons(Walker w) { _w = w; }
 
+    /// <summary>New first-person arms in the player's new clothes (D137).</summary>
+    public void RebuildArms()
+    {
+        bool shown = _arms.Visible;
+        _arms.QueueFree();
+        _arms = new FpArms();
+        _eye.AddChild(_arms);
+        _arms.Visible = shown && _arms.Ready;
+    }
+
     public override void _Ready()
     {
         _eye = _w.FirstPersonCamera;

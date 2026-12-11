@@ -309,6 +309,31 @@ public partial class Main : Node3D
 		_ui.AddChild(_inventory);
 		_sandboxMenu = new UI.SandboxMenu();
 		_ui.AddChild(_sandboxMenu);
+		_survivor = new UI.SurvivorScreen();
+		_ui.AddChild(_survivor);
+	}
+
+	private UI.SurvivorScreen? _survivor;
+	private bool _lookAsked, _wardrobeNoted;
+	public UI.SurvivorScreen? SurvivorWindow => _survivor;
+
+	/// <summary>The survivor screen (D137): at a new game and from your safehouse's wardrobe (O). The walker stands still
+	/// meanwhile and is dressed again after.</summary>
+	public void OpenSurvivorScreen()
+	{
+		if (_survivor == null || _survivor.IsOpen) return;
+		var w = _walker;
+		var parked = w?.Autopilot;
+		if (w != null && OnFoot) w.Autopilot = _ => (Vector2.Zero, false);
+		_survivor.Open(() => { if (w != null) { if (OnFoot) w.Autopilot = parked; w.Redress(); } });
+	}
+
+	/// <summary>On foot within 25 m of your safehouse: its wardrobe is at hand (D137).</summary>
+	private bool AtWardrobe()
+	{
+		if (_walker == null || !OnFoot || _safehouse is not { } sh) return false;
+		var (x, _, z) = WorldOrigin.ToWorld(_walker.GlobalPosition);
+		return (x - sh.X) * (x - sh.X) + (z - sh.Z) * (z - sh.Z) < 25.0 * 25.0;
 	}
 
 	private UI.InventoryScreen? _inventory;
@@ -582,6 +607,15 @@ public partial class Main : Node3D
 
 	private void UpdateSurvival(double now)
 	{
+		// a new game (no look chosen yet): the survivor screen first (D137)
+		if (!_lookAsked && _walker != null && _world != null && !Args.ContainsKey("autotest") && !BalticDrive.OnFoot.PlayerLook.Saved)
+		{
+			_lookAsked = true;
+			OpenSurvivorScreen();
+		}
+		bool atWardrobe = AtWardrobe();
+		if (atWardrobe && !_wardrobeNoted) ShowNote(Core.Lang.T("p.wardrobe"));
+		_wardrobeNoted = atWardrobe;
 		if (_world == null) return;
 		if (_caches == null)
 		{
@@ -949,6 +983,12 @@ public partial class Main : Node3D
 				Core.Log.Info("Dump", path);
 			}
 			catch (Exception ex) { ShowNote(Core.Lang.T("n.dump_failed", ex.Message)); }
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.O } && AtWardrobe())
+		{
+			OpenSurvivorScreen();
 			GetViewport().SetInputAsHandled();
 			return;
 		}

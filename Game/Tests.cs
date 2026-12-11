@@ -412,6 +412,59 @@ public sealed class Tests
         return false;
     }
 
+    private double _looksT = -1;
+    private bool _looks;
+    private int _looksStep;
+    private string? _lookBackup;
+
+    /// <summary>--autotest=looks (D137): the survivor screen opened, the default look and three random survivors
+    /// photographed, Done pressed, the dressed player photographed from the front in third person. The player's own
+    /// user://player_look.json is put back afterwards.</summary>
+    private bool LooksTest(double delta)
+    {
+        if (_looksT < 0)
+        {
+            if (_settledFor < 2.0 || _main.Car == null) return true;
+            _looksT = 0;
+            string f = ProjectSettings.GlobalizePath(OnFoot.PlayerLook.FilePath);
+            _lookBackup = System.IO.File.Exists(f) ? System.IO.File.ReadAllText(f) : null;
+            _main.ToggleOnFoot();
+            return true;
+        }
+        _looksT += delta;
+        var scr = _main.SurvivorWindow!;
+        switch (_looksStep)
+        {
+            case 0: if (_looksT < 1) return true; _main.OpenSurvivorScreen(); _looksStep = 1; _looksT = 0; return true;
+            case 1: case 2: case 3: case 4:
+                if (_looksT < 1.2) return true;
+                Shot($"looks_{_looksStep}");
+                if (_looksStep < 4) scr.TestRandom(17 + _looksStep * 31);
+                _looksStep++; _looksT = 0; return true;
+            case 5: scr.TestDone(); _looksStep = 6; _looksT = 0; return true;
+            case 6:
+            {
+                if (_looksT < 1.5) return true;
+                var w = _main.Walker!;
+                var cam = new Camera3D { Fov = 40 };
+                _main.AddChild(cam);
+                var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw));
+                cam.GlobalPosition = w.GlobalPosition + fwd * 3.2f + Vector3.Up * 1.3f;
+                cam.LookAt(w.GlobalPosition + Vector3.Up * 0.95f, Vector3.Up);
+                cam.MakeCurrent();
+                _looksStep = 7; _looksT = 0; return true;
+            }
+            case 7:
+                if (_looksT < 1) return true;
+                Shot("looks_player");
+                string f = ProjectSettings.GlobalizePath(OnFoot.PlayerLook.FilePath);
+                if (_lookBackup != null) System.IO.File.WriteAllText(f, _lookBackup); else if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
+                Log.Info("Test", "looks: done (look file put back)");
+                return false;
+        }
+        return true;
+    }
+
     private double _peopleT = -1;
     private bool _people;
     private int _peopleStep;
@@ -1607,6 +1660,7 @@ public sealed class Tests
         _people = Main.Args.GetValueOrDefault("autotest", "") == "people";
         _gunsLook = Main.Args.GetValueOrDefault("autotest", "") == "gunlineup";
         _treesLook = Main.Args.GetValueOrDefault("autotest", "") == "treelineup";
+        _looks = Main.Args.GetValueOrDefault("autotest", "") == "looks";
         _respawn = Main.Args.GetValueOrDefault("autotest", "").Contains("respawn");
         _walk = Main.Args.GetValueOrDefault("autotest", "").Contains("walk");
         _shoot = Main.Args.GetValueOrDefault("autotest", "").Contains("shoot");
@@ -3242,6 +3296,12 @@ public sealed class Tests
         {
             if (WellsTest(delta)) return;
             _wells = false;
+        }
+        if (_looks)
+        {
+            if (LooksTest(delta)) return;
+            _looks = false;
+            Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
         }
         if (_treesLook)
         {

@@ -249,6 +249,15 @@ public partial class Walker : CharacterBody3D, IHittable
         _ragdoll?.Shift(new Vector3((float)dx, 0, (float)dz));
     }
 
+    /// <summary>Dressed again after the survivor screen (D137): the body, its gun hold, lean and ragdoll built anew.</summary>
+    public void Redress()
+    {
+        foreach (var c in _model.GetChildren()) { _model.RemoveChild(c); c.QueueFree(); }
+        _tpGun?.QueueFree(); _tpGun = null; _tpHold = null; _tpDef = null; _bend = null; _ragdoll = null; _skel = null; _tree = null;
+        BuildModel();
+        Guns.RebuildArms();
+    }
+
     private void BuildModel()
     {
         // the player's own BadCharacters body and clothes (D137, the survivor screen), with its own clips
