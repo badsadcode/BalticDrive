@@ -2239,3 +2239,10 @@ become items with the inventory work).
   and dresses the player again (Walker.Redress, new first-person arms). English and Polish.
 Checked: `--autotest=looks` (the screen, three random survivors, the dressed player), `tpgun` (three guns standing,
 walking, sprinting, firing), `shoot` (first-person arms on each gun).
+Same day (Tom, with his Studio settings: "Default settings for the characters have this flaw for most of the models...
+I find these to be somewhat good settings. Would be awesome if players could decide about that"): the wardrobe is
+exported with his Arms attach +1.00 and Legs attach +0.78 (body.shape shoulderJoints / hipJoints), and the survivor
+screen has both as sliders (−1 … +1 around those, PlayerLook.ArmsAttach / LegsAttach): the game moves the upper arms'
+and upper legs' rest positions sideways by the Studio's amounts (5 and 4.5 cm a step, scaled with the body), which
+holds through every clip (they only move the hips' position) and carries the skinned sleeves and trousers.
+Checked: at −1 / −1 the left shoulder joint went from 0.200 to 0.154 m, the hip from 0.109 to 0.067 m.

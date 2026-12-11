@@ -31,6 +31,7 @@ public partial class SurvivorScreen : Control
     private readonly SubViewport _view;
     private readonly Node3D _turntable;
     private Node3D? _model;
+    private Skeleton3D? _skel;
     private AnimationTree? _tree;
     private float _yaw = 0.4f;
     private bool _dragging;
@@ -120,6 +121,14 @@ public partial class SurvivorScreen : Control
     /// <summary>Self-tests: a random survivor, as the button does; and Done.</summary>
     public void TestRandom(int seed) { _look = Random(seed); Refresh(); }
     public void TestDone() => Done();
+    public void TestAttach(float arms, float legs)
+    {
+        if (_skel == null) return;
+        float X(string bone) => _skel.GetBoneGlobalRest(_skel.FindBone(bone)).Origin.X;
+        string before = $"arm {X("LeftUpperArm"):0.000} leg {X("LeftUpperLeg"):0.000}";
+        _look.ArmsAttach = arms; _look.LegsAttach = legs; _look.Attach(_skel);
+        Core.Log.Info("Test", $"looks: attach {arms:+0.0;-0.0} / {legs:+0.0;-0.0}: {before} → arm {X("LeftUpperArm"):0.000} leg {X("LeftUpperLeg"):0.000}");
+    }
 
     private void Done()
     {
@@ -163,7 +172,8 @@ public partial class SurvivorScreen : Control
         _model?.QueueFree();
         _model = new Node3D();
         _turntable.AddChild(_model);
-        var (_, tree) = _look.Build(_model);
+        var (skel, tree) = _look.Build(_model);
+        _skel = skel;
         _tree = tree;
         if (tree != null) CharacterRig.Animate(tree, Vector2.Zero, 0f, 0f);   // standing, idle
         Rows();
@@ -182,6 +192,8 @@ public partial class SurvivorScreen : Control
         _rows.AddChild(Choice(L.T("look.face"), $"{_look.Face + 1} / {w.Faces}", d => _look.Face = (_look.Face + d + w.Faces) % w.Faces));
         _rows.AddChild(Swatches(L.T("look.skin"), Skins, _look.Skin, c => _look.Skin = c));
         _rows.AddChild(Swatches(L.T("look.hair_colour"), Hairs, _look.Hair, c => _look.Hair = c));
+        _rows.AddChild(Slider(L.T("look.arms_attach"), _look.ArmsAttach, v => _look.ArmsAttach = v));
+        _rows.AddChild(Slider(L.T("look.legs_attach"), _look.LegsAttach, v => _look.LegsAttach = v));
         _rows.AddChild(new HSeparator());
         foreach (var slot in Order)
         {
@@ -214,6 +226,25 @@ public partial class SurvivorScreen : Control
         r.AddChild(MakeButton("◀", () => { step(-1); Refresh(); }, "button_small"));
         r.AddChild(Text(value, 17, Skin.Accent, 230));
         r.AddChild(MakeButton("▶", () => { step(1); Refresh(); }, "button_small"));
+        return r;
+    }
+
+    /// <summary>A slider row (−1 … +1, 0 in the middle): moves the preview's joints at once, without building it again.</summary>
+    private Control Slider(string label, float value, Action<float> set)
+    {
+        var r = new HBoxContainer();
+        r.AddThemeConstantOverride("separation", 8);
+        r.AddChild(Text(label, 15, new Color(Skin.Text, 0.85f), 190));
+        var s = new HSlider { MinValue = -1, MaxValue = 1, Step = 0.05, Value = value, CustomMinimumSize = new Vector2(300, 24), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var shown = Text(value.ToString("+0.00;-0.00;0.00"), 15, Skin.Accent, 60);
+        s.ValueChanged += v =>
+        {
+            set((float)v);
+            shown.Text = v.ToString("+0.00;-0.00;0.00");
+            if (_skel != null) _look.Attach(_skel);
+        };
+        r.AddChild(s);
+        r.AddChild(shown);
         return r;
     }
 

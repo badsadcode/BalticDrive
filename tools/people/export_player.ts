@@ -57,7 +57,9 @@ const WHITE = '#ffffff';
   function base(body: string, face = 0) {
     const rc = randomRecipe(4242, 'brick', 'survivor');
     rc.name = body;
-    Object.assign(rc.body, BODIES[body], { skin: WHITE, shape: {}, headScale: 1, roundness: 0, legLength: 0 });
+    // Tom's fix for the default build (11 Dec): arms attached further out, legs further apart; the game fine-tunes
+    // around these (PlayerLook.ArmsAttach / LegsAttach)
+    Object.assign(rc.body, BODIES[body], { skin: WHITE, shape: { shoulderJoints: 1.0, hipJoints: 0.78 }, headScale: 1, roundness: 0, legLength: 0 });
     const [eyes, mouth, brows] = FACES[face];
     Object.assign(rc.face, { eyes, mouth, brows, blush: false, nose: true, browColor: '#2a1d14', iris: '#3a3a3a' });
     for (const slot of SLOTS) rc.outfit[slot] = { id: 'none', color: WHITE, color2: WHITE };

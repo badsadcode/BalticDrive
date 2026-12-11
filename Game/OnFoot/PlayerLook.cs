@@ -21,6 +21,10 @@ public sealed class PlayerLook
     public int Face { get; set; }
     public string Skin { get; set; } = "#e8b896";
     public string Hair { get; set; } = "#3a2a1c";
+    /// <summary>Where the arms and legs attach, around Tom's defaults baked into the export (arms +1.00, legs +0.78 on
+    /// the Studio's sliders): −1 … +1 more, as in the Studio (5 cm a step for the shoulders, 4.5 cm for the hips).</summary>
+    public float ArmsAttach { get; set; }
+    public float LegsAttach { get; set; }
     /// <summary>slot → garment id, main colour, accent colour. A slot that isn't here is bare.</summary>
     public Dictionary<string, Garment> Wear { get; set; } = new();
 
@@ -121,6 +125,27 @@ public sealed class PlayerLook
             mi.Skeleton = mi.GetPathTo(skel);
         }
         Tint(skel);
+        Attach(skel);
+    }
+
+    /// <summary>Moves the shoulder and hip joints out or in (ArmsAttach, LegsAttach). The clips move only the hips'
+    /// position, so the offsets hold through every animation; the sleeves and trousers are skinned to the same bones.</summary>
+    public void Attach(Skeleton3D skel)
+    {
+        void Shift(string bone, float metres)
+        {
+            int i = skel.FindBone(bone);
+            if (i < 0) return;
+            if (!skel.HasMeta("rest_" + bone)) skel.SetMeta("rest_" + bone, skel.GetBoneRest(i));
+            var rest = skel.GetMeta("rest_" + bone).AsTransform3D();
+            float side = MathF.Sign(rest.Origin.X);
+            rest.Origin += new Vector3(side * metres, 0, 0);
+            skel.SetBoneRest(i, rest);
+            skel.ResetBonePose(i);
+        }
+        float u = skel.GetBoneGlobalRest(skel.FindBone("Head")).Origin.Y / 1.6f;   // the Studio's sizes scale with the body
+        Shift("LeftUpperArm", 0.05f * u * ArmsAttach); Shift("RightUpperArm", 0.05f * u * ArmsAttach);
+        Shift("LeftUpperLeg", 0.045f * u * LegsAttach); Shift("RightUpperLeg", 0.045f * u * LegsAttach);
     }
 
     private static string Capital(string s) => char.ToUpperInvariant(s[0]) + s[1..];

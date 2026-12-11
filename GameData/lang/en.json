@@ -463,5 +463,7 @@
  "wear.back.bedroll": "Bedroll",
  "wear.back.alice": "Army pack",
  "wear.neck.scarf": "Scarf",
- "wear.neck.dogtags": "Dog tags"
+ "wear.neck.dogtags": "Dog tags",
+ "look.arms_attach": "Arms attach (in ↔ out)",
+ "look.legs_attach": "Legs attach (together ↔ apart)"
 }

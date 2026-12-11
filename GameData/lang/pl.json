@@ -463,5 +463,7 @@
  "wear.back.bedroll": "Karimata",
  "wear.back.alice": "Plecak wojskowy",
  "wear.neck.scarf": "Szalik",
- "wear.neck.dogtags": "Nieśmiertelniki"
+ "wear.neck.dogtags": "Nieśmiertelniki",
+ "look.arms_attach": "Ramiona (bliżej ↔ dalej)",
+ "look.legs_attach": "Nogi (razem ↔ szerzej)"
 }

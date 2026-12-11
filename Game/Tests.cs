@@ -439,7 +439,8 @@ public sealed class Tests
             case 1: case 2: case 3: case 4:
                 if (_looksT < 1.2) return true;
                 Shot($"looks_{_looksStep}");
-                if (_looksStep < 4) scr.TestRandom(17 + _looksStep * 31);
+                if (_looksStep < 3) scr.TestRandom(17 + _looksStep * 31);
+                else if (_looksStep == 3) scr.TestAttach(-1f, -1f);   // the joints at the other end: arms in, legs together
                 _looksStep++; _looksT = 0; return true;
             case 5: scr.TestDone(); _looksStep = 6; _looksT = 0; return true;
             case 6:
