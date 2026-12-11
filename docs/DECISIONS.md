@@ -2246,3 +2246,6 @@ screen has both as sliders (−1 … +1 around those, PlayerLook.ArmsAttach / Le
 and upper legs' rest positions sideways by the Studio's amounts (5 and 4.5 cm a step, scaled with the body), which
 holds through every clip (they only move the hips' position) and carries the skinned sleeves and trousers.
 Checked: at −1 / −1 the left shoulder joint went from 0.200 to 0.154 m, the hip from 0.109 to 0.067 m.
+Bandits too (Tom: "Yes, bandits too"): the eight re-exported from the Studio with the same seeds and his arms +1.00 /
+legs +0.78, 203 clips each (was 136; the player's set); looks re-rolled by the Studio. `people` and `banditlook`
+pass (flinch on a hit, gone a second later).
