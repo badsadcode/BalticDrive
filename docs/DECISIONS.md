@@ -2249,3 +2249,9 @@ Checked: at −1 / −1 the left shoulder joint went from 0.200 to 0.154 m, the 
 Bandits too (Tom: "Yes, bandits too"): the eight re-exported from the Studio with the same seeds and his arms +1.00 /
 legs +0.78, 203 clips each (was 136; the player's set); looks re-rolled by the Studio. `people` and `banditlook`
 pass (flinch on a hit, gone a second later).
+
+## D138 — Gun clips play once (Tom: "after the shot, the reloading animation keeps playing... until I reload", 14 Dec)
+The rifle's bolt clip, BadGun's "Cycle", came in from the import looping: Godot's scene importer makes any animation
+whose name ends in "cycle" or "loop" loop. So after every shot the bolt kept being worked until a reload replaced the
+clip. Weapons now sets every clip of a BadGun gun to play once when the gun is taken out. The shoot test logs the gun's
+clip state after the shot: Cycle ends at 0.67 s, Fire at 0.32 s, all three guns reload.

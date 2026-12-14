@@ -1734,6 +1734,7 @@ public sealed class Tests
         if (id == "mosin" && (Now(2.55) || Now(2.75) || Now(2.95))) { Shot($"shoot_mosin_bolt_{(Now(2.55) ? 1 : Now(2.75) ? 2 : 3)}"); Log.Info("Test", "arm bolt " + g.Arms.DebugRight); }   // the bolt cycle, three moments
         if (Now(1.8)) Log.Info("Test", $"arm {id} aim " + g.Arms.DebugRight);
         if (Now(3.2)) { Log.Info("Test", $"shoot: {id}: {g.Status}; fired {g.Fired}, hits {g.Hits}, last: {g.LastHit}"); g.TestAim = false; }
+        if (Now(2.6) || Now(3.0) || Now(3.4)) Log.Info("Test", $"shoot: {id} gun clips after the shot: {g.ClipState}");
         if (Now(3.6)) g.StartReload();
         if (Now(3.6 + (g.Current?.ReloadTime ?? 2) * 0.5)) Shot($"shoot_{id}_reload");
         if (Now(7.6)) Log.Info("Test", $"shoot: {id} after reload: {g.Status}");

@@ -276,6 +276,11 @@ public partial class Weapons : Node3D
             if (_bolt != null) { _boltRest = _bolt.Position; _boltRot = _bolt.Quaternion; }
             if (_flash != null) _flash.Visible = false;
             if (_def.Clips) _anim = inst.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().FirstOrDefault();
+            // every gun clip plays once: Godot's importer loops any clip whose name ends in "cycle" or "loop", so BadGun's
+            // "Cycle" (work the bolt) kept working the bolt after every shot until a reload (Tom, 14 Dec)
+            if (_anim != null)
+                foreach (var clip in _anim.GetAnimationList())
+                    _anim.GetAnimation(clip).LoopMode = Animation.LoopModeEnum.None;
         }
         else model.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.05f, 0.08f, 0.5f) }, Position = new Vector3(0, 0, 0.25f) });
         // the barrel along the eye's -Z: turn the model round, scale it to metres
@@ -349,6 +354,9 @@ public partial class Weapons : Node3D
     }
 
     /// <summary>One of the gun's own clips (D130), stretched to last <paramref name="seconds"/> (0: as made).</summary>
+    /// <summary>Self-tests: what the gun's own animation player is doing.</summary>
+    public string ClipState => _anim == null ? "-" : $"{_anim.CurrentAnimation} playing {_anim.IsPlaying()} loop {(_anim.CurrentAnimation != "" ? _anim.GetAnimation(_anim.CurrentAnimation).LoopMode.ToString() : "")} pos {_anim.CurrentAnimationPosition:0.00} autoplay '{_anim.Autoplay}'";
+
     private void Clip(string name, float seconds = 0)
     {
         if (_anim == null || !_anim.HasAnimation(name)) return;
