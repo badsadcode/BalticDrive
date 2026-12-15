@@ -98,6 +98,12 @@ public sealed class Waters
         return 0;
     }
 
+    /// <summary>Forgets tiles far from the focus (D145).</summary>
+    public void Trim(int tx, int tz, int keep)
+    {
+        foreach (var k in _tiles.Keys) if (Math.Abs(k.Item1 - tx) > keep || Math.Abs(k.Item2 - tz) > keep) _tiles.TryRemove(k, out _);
+    }
+
     /// <summary>Any sea stored in this map tile.</summary>
     public bool HasSea(int tx, int tz)
     {

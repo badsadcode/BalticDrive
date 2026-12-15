@@ -181,12 +181,12 @@ public partial class Interiors : Node
         while (_uploads.Count > 0 && sw.Elapsed.TotalMilliseconds < 4.0)
         {
             var (mesh, m, (role, v, n, uv)) = _uploads.Dequeue();
-            var arrays = new Godot.Collections.Array();
+            using var arrays = new Godot.Collections.Array();      // (D145)
             arrays.Resize((int)Mesh.ArrayType.Max);
             arrays[(int)Mesh.ArrayType.Vertex] = v;
             arrays[(int)Mesh.ArrayType.Normal] = n;
             arrays[(int)Mesh.ArrayType.TexUV] = uv;
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            MeshArrays.Add(mesh, arrays);
             mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, Material(m, role));
         }
     }

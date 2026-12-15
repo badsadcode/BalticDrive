@@ -185,6 +185,30 @@ public partial class Main : Node3D
 		Flying = Args.ContainsKey("fly") || Args.ContainsKey("views") || Args.GetValueOrDefault("autotest", "").Contains("fly");
 		if (!Flying) SpawnCar(sx, sz);
 		if (Args.ContainsKey("views") || Args.ContainsKey("autotest")) _tests = new Tests(this);
+		StressArgs();
+	}
+
+	private (int, int) _trimmedAt = (int.MinValue, 0);   // the map tile we were on when far tiles were last dropped (D145)
+
+	/// <summary>--quitafter=S: close after S seconds. --hop=S (D145): jump to the next city every S seconds, so everything
+	/// streamed is built and thrown away without pause: finds crashes that take hours of play otherwise.</summary>
+	private void StressArgs()
+	{
+		if (Args.TryGetValue("quitafter", out var qa))
+			GetTree().CreateTimer(double.Parse(qa, CultureInfo.InvariantCulture)).Timeout += () => { Log.Info("Test", "quitting as asked"); Log.Info("Test", "done"); GetTree().Quit(); };
+		if (!Args.TryGetValue("hop", out var hop)) return;
+		var towns = _world!.Data.Places.Where(p => p.Rank == 0).Select(p => (p.X, p.Z)).ToList();
+		int at = 0;
+		var timer = new Godot.Timer { WaitTime = double.Parse(hop, CultureInfo.InvariantCulture), Autostart = true };
+		timer.Timeout += () =>
+		{
+			var (x, z) = towns[at++ % towns.Count];
+			Teleport(x, z, 40f, 0, -12f);
+			long all = System.Environment.WorkingSet >> 20;
+			if (at % 25 == 0) Log.Info("Test", $"hop {at}: {GC.GetTotalMemory(false) >> 20} MB managed, {all} MB in all");
+			if (all > 12000) { Log.Error("Test", $"hop {at}: {all} MB: stopping before the PC runs out"); GetTree().Quit(2); }   // it took all of Tom's 32 GB but 1.5
+		};
+		AddChild(timer);
 	}
 
 	/// <summary>Where map packs live: <c>map/</c> in the project while developing, or beside the executable.</summary>
@@ -1455,6 +1479,8 @@ public partial class Main : Node3D
 		_terrain.Update(fx, fz);
 		_content.Update(fx, fz);
 		_farRoads.Update(fx, fz);
+		var here = ((int)Math.Floor(fx / MapTile.Size), (int)Math.Floor(fz / MapTile.Size));
+		if (here != _trimmedAt) { _trimmedAt = here; _world.Trim(fx, fz, (int)Math.Ceiling(_terrain.Reach / MapTile.Size) + 2); }
 		_trees.Update(fx, fz, GetViewport().GetCamera3D()?.GlobalPosition ?? _camera.GlobalPosition);
 		{
 			var cam = GetViewport().GetCamera3D()?.GlobalPosition ?? _camera.GlobalPosition;

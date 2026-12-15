@@ -152,8 +152,9 @@ public sealed class PlayerLook
 
     private static readonly Dictionary<string, PackedScene?> Scenes = new();
 
-    /// <summary>The mesh of one part ("Head", "Top"...) in a wardrobe file.</summary>
-    private static MeshInstance3D? Part(string file, string part)
+    /// <summary>The mesh of one part ("Head", "Top"...) in a wardrobe file. (It used to come in a node of its own that
+    /// nobody freed: a dozen an outfit, still holding meshes when the engine shut down, which then crashed, D145.)</summary>
+    private static (Mesh Mesh, Skin? Skin)? Part(string file, string part)
     {
         string path = Folder + file + ".glb";
         if (!Scenes.TryGetValue(path, out var scene))
@@ -161,9 +162,9 @@ public sealed class PlayerLook
         if (scene == null) { Core.Log.Warn("PlayerLook", $"missing {path}"); return null; }
         var root = scene.Instantiate<Node3D>();
         var mi = root.FindChildren("*_" + part, "MeshInstance3D", true, false).OfType<MeshInstance3D>().FirstOrDefault();
-        var copy = mi == null ? null : new MeshInstance3D { Mesh = mi.Mesh, Skin = mi.Skin };
+        (Mesh, Skin?)? found = mi == null ? null : (mi.Mesh, mi.Skin);
         root.Free();
-        return copy;
+        return found;
     }
 
     /// <summary>Colours (everything was exported white): Skin and Face take the skin tone, Hair_* and Beard_* the hair
@@ -186,6 +187,7 @@ public sealed class PlayerLook
                 }
                 if (c is not { } col) continue;
                 var tinted = (BaseMaterial3D)m.Duplicate();
+                GC.KeepAlive(m);
                 tinted.AlbedoColor = col;
                 mi.SetSurfaceOverrideMaterial(s, tinted);
             }

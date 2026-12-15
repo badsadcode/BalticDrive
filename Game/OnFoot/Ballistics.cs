@@ -70,7 +70,7 @@ public sealed partial class Ballistics : Node
             v *= 1f - 0.0006f * v.Length() * dt;               // a touch of drag
             var next = b.P + v * dt;
             _q.From = b.P; _q.To = next;
-            _q.Exclude = new Godot.Collections.Array<Rid> { b.Shooter };
+            World.Bodies.LeaveOut(_q, b.Shooter);
             var hit = space.IntersectRay(_q);
             b.Life -= dt;
             if (hit.Count > 0)

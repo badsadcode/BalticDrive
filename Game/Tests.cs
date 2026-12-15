@@ -2462,7 +2462,7 @@ public sealed class Tests
                         {
                             var q = PhysicsRayQueryParameters3D.Create(car.GlobalPosition + Vector3.Up * 0.6f + right * s, to + Vector3.Up * 0.6f + right * s,
                                 Bodies.Vehicles | Bodies.Props | Bodies.Buildings);
-                            q.Exclude = new Godot.Collections.Array<Rid> { car.GetRid() };
+                            World.Bodies.LeaveOut(q, car.GetRid());
                             if (space.IntersectRay(q).Count > 0) return false;
                         }
                         return true;

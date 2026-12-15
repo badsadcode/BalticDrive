@@ -2366,3 +2366,26 @@ near ones 0.33; trees and sky with about a fifth of full colour.
 from the start (`--buildings=classic` or F7 for the plain ones). Low flight over Warsaw at 30 m/s with them: median and p99
 16.7 ms, 8 of 11,973 frames over 33 ms. Sunset, storm, morning and night looked at too. The sun no longer glints on water
 once it is down: its light keeps a faint orange rest at night (SunEnergyCurve), and the water's own light() showed it.
+
+## D145 — Two crashes, found and fixed (15–16 Dec; Tom: "Yes, fix the crash")
+Windows had logged the exported game dying since 3 December. Two causes, neither ever seen in the editor:
+* **On closing, every time once you had a body** (0xC0000374, 0xC0000005 in the engine): `PlayerLook.Part` put each
+  garment's mesh in a node nobody freed, a dozen an outfit; they still held meshes when the engine shut down. It now
+  returns the mesh and skin themselves. Found by switching parts of the game off in the exported build until it
+  closed cleanly.
+* **Now and then while playing** (AccessViolation in AddSurfaceFromArrays; Tom's at 23:11, two on 3 December): in optimised C#
+  a Godot array is garbage the moment the engine call starts, and the collector could free it while the engine was still
+  reading. Proven with a loop of big meshes and a collector that never rests: without a guard it crashed at once with Tom's
+  exact stack, with one it ran on.
+  **Rule: any Godot.Collections.Array handed to the engine is `using var`; a typed one (Array<T>, not disposable) gets
+  GC.KeepAlive after the call; for ray queries use `Bodies.LeaveOut`.**
+* The same gap hid inside Godot's own C#: the arguments left out of AddSurfaceFromArrays are filled with throwaway empty
+  lists. So meshes go through **`World.MeshArrays.Add`** only, which passes lists that live for ever.
+* **Memory that only grew,** found by the stress test (14.9 GB after 25 cities, 1.5 of Tom's 32 GB left): map tiles were
+  never dropped; `MapData.Trim` existed, uncalled. Now tiles beyond the farthest ground drawn, and two more, go whenever
+  the focus enters a new tile (`MapWorld.Trim`; shores and waters too): 3 to 5 GB, level, over 600 cities in 20 minutes without a crash.
+* "Handle is not initialized", now and then in the log: Godot tells a C# object that its native side is gone when the
+  C# side went first. No game code in its stack and nothing follows from it, as far as seen.
+* Left as they are: query objects and the like passed as arguments have the same gap in theory, for a far shorter moment.
+* `--hop=2 --quitafter=1200`: jumps from city to city every two seconds. Finds in minutes what takes hours of play. Exit
+  codes tell the truth only from PowerShell (`Start-Process -PassThru`, `.ExitCode`); Git Bash shows 127.

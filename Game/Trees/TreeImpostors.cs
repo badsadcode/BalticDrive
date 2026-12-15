@@ -33,7 +33,7 @@ public sealed class TreeImpostors
         arrays[(int)Mesh.ArrayType.TexUV] = new[] { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) };
         arrays[(int)Mesh.ArrayType.Normal] = new[] { Vector3.Back, Vector3.Back, Vector3.Back, Vector3.Back };
         arrays[(int)Mesh.ArrayType.Index] = new[] { 0, 2, 1, 0, 3, 2 };
-        Quad.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        World.MeshArrays.Add(Quad, arrays);
         // Moved in the vertex shader: a box generous enough for any tree, so culling never drops one too early.
         Quad.CustomAabb = new Aabb(new Vector3(-30, -5, -30), new Vector3(60, 70, 60));
     }
@@ -128,9 +128,13 @@ public sealed class TreeImpostors
         foreach (var image in normals) Dilate(image);
         foreach (var image in albedo.Concat(normals)) image.GenerateMipmaps();
         var albedoArray = new Texture2DArray();
-        albedoArray.CreateFromImages(new Godot.Collections.Array<Image>(albedo));
+        var albedoList = new Godot.Collections.Array<Image>(albedo);      // (D145)
+        albedoArray.CreateFromImages(albedoList);
+        GC.KeepAlive(albedoList);
         var normalArray = new Texture2DArray();
-        normalArray.CreateFromImages(new Godot.Collections.Array<Image>(normals));
+        var normalList = new Godot.Collections.Array<Image>(normals);
+        normalArray.CreateFromImages(normalList);
+        GC.KeepAlive(normalList);
         Material.SetShaderParameter("albedo_frames", albedoArray);
         Material.SetShaderParameter("normal_frames", normalArray);
         Material.SetShaderParameter("species_size", _sizes);

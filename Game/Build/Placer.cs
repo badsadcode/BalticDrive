@@ -63,7 +63,7 @@ public sealed partial class Placer : Node3D
         var dir = -cam.GlobalBasis.Z;
         _ray ??= new PhysicsRayQueryParameters3D { CollisionMask = Bodies.Ground | Bodies.Roads | Bodies.Buildings | Bodies.Interior };
         _ray.From = from; _ray.To = from + dir * 12f;
-        _ray.Exclude = new Godot.Collections.Array<Rid> { w.GetRid() };
+        World.Bodies.LeaveOut(_ray, w.GetRid());
         var hit = space.IntersectRay(_ray);
         var feet = w.GlobalPosition;
         Vector3 spot; Vector3 normal = Vector3.Up;
@@ -103,7 +103,7 @@ public sealed partial class Placer : Node3D
             _query.Shape = new BoxShape3D { Size = new Vector3(MathF.Max(0.1f, size.X - 0.1f), MathF.Max(0.1f, size.Y - 0.15f), MathF.Max(0.05f, size.Z - 0.04f)) };
             _query.Transform = new Transform3D(at.Basis, at.Origin + Vector3.Up * (size.Y / 2 + 0.06f));
             _query.CollisionMask = mask;
-            _query.Exclude = new Godot.Collections.Array<Rid> { w.GetRid() };
+            World.Bodies.LeaveOut(_query, w.GetRid());
             if (space.IntersectShape(_query, 1).Count > 0) Why = Lang.T("build.in_the_way");
         }
         Fits = Why.Length == 0;

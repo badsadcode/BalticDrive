@@ -40,6 +40,12 @@ public sealed class Shores
         return new Point(Sample(f.Off, fx, fz), Sample(f.Open, fx, fz), Sample(f.Level, fx, fz));
     }
 
+    /// <summary>Forgets shores far from the focus (D145).</summary>
+    public void Trim(int tx, int tz, int keep)
+    {
+        foreach (var k in _fields.Keys) if (Math.Abs(k.Item1 - tx) > keep || Math.Abs(k.Item2 - tz) > keep) _fields.TryRemove(k, out _);
+    }
+
     private static float Sample(float[] a, float fx, float fz)
     {
         // a smooth curve through the grid (quadratic B-spline): straight pieces gave the waterline corners. Each field

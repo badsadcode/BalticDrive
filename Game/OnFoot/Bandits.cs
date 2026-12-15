@@ -348,7 +348,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     private bool Clear(Vector3 a, Vector3 b, Rid ignore = default)
     {
         var q = PhysicsRayQueryParameters3D.Create(a, b, Bodies.Ground | Bodies.Roads | Bodies.Buildings | Bodies.Vehicles | Bodies.Props | Bodies.Interior);
-        q.Exclude = ignore.IsValid ? new Godot.Collections.Array<Rid> { GetRid(), ignore } : new Godot.Collections.Array<Rid> { GetRid() };
+        World.Bodies.LeaveOut(q, ignore.IsValid ? new[] { GetRid(), ignore } : new[] { GetRid() });
         return GetWorld3D().DirectSpaceState.IntersectRay(q).Count == 0;
     }
 
@@ -527,7 +527,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     {
         var a = GlobalPosition + Vector3.Up * 0.6f;
         var q = PhysicsRayQueryParameters3D.Create(a, new Vector3(to.X, a.Y + (to.Y - GlobalPosition.Y), to.Z), Bodies.Buildings | Bodies.Props | Bodies.Vehicles);
-        q.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
+        World.Bodies.LeaveOut(q, GetRid());
         return GetWorld3D().DirectSpaceState.IntersectRay(q).Count == 0;
     }
 

@@ -65,7 +65,10 @@ public sealed class MeshData
 
     public ArrayMesh ToMesh(Material material)
     {
-        var arrays = new Godot.Collections.Array();
+        // "using", here and wherever a Godot array is handed to the engine (D145): C# is done with it once the call starts, and
+        // the collector could free it while the engine was still reading (a crash now and then, in exported
+        // builds). Typed lists (Array<T>) can't be "using": those get GC.KeepAlive after the call.
+        using var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = V.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = N.ToArray();
@@ -74,7 +77,7 @@ public sealed class MeshData
         arrays[(int)Mesh.ArrayType.Color] = C.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = I.ToArray();
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        World.MeshArrays.Add(mesh, arrays);
         mesh.SurfaceSetMaterial(0, material);
         return mesh;
     }

@@ -37,7 +37,7 @@ public partial class CloudNoise3D : RefCounted
                     data[i] = (byte)(pw * 255); data[i + 1] = (byte)(w4 * 255); data[i + 2] = (byte)(w8 * 255); data[i + 3] = (byte)(w16 * 255);
                 }
         });
-        var slices = new Godot.Collections.Array<Image>();
+        var slices = new Godot.Collections.Array<Image>();      // (D145)
         int slice = size * size * 4;
         for (int z = 0; z < size; z++)
         {
@@ -47,6 +47,7 @@ public partial class CloudNoise3D : RefCounted
         }
         var tex = new ImageTexture3D();
         tex.Create(Image.Format.Rgba8, size, size, size, false, slices);
+        GC.KeepAlive(slices);
         return tex;
     }
 
@@ -71,7 +72,7 @@ public partial class CloudNoise3D : RefCounted
                     data[i + 3] = (byte)(ValueFbm(u, v, w, 8, 4, seed + 31) * 255);
                 }
         });
-        var slices = new Godot.Collections.Array<Image>();
+        var slices = new Godot.Collections.Array<Image>();      // (D145)
         int slice = size * size * 4;
         for (int z = 0; z < size; z++)
         {
@@ -81,6 +82,7 @@ public partial class CloudNoise3D : RefCounted
         }
         var tex = new ImageTexture3D();
         tex.Create(Image.Format.Rgba8, size, size, size, false, slices);
+        GC.KeepAlive(slices);
         return tex;
     }
 

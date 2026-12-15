@@ -393,6 +393,15 @@ public sealed class MapWorld
         return c;
     }
 
+    /// <summary>Forgets map tiles more than <paramref name="keep"/> tiles from a point (D145: nothing ever did, so a long
+    /// drive filled the memory with all the country it had passed).</summary>
+    public void Trim(double x, double z, int keep)
+    {
+        Data.Trim(x, z, keep);
+        int tx = (int)Math.Floor(x / MapTile.Size), tz = (int)Math.Floor(z / MapTile.Size);
+        Shores.Trim(tx, tz, keep); Waters?.Trim(tx, tz, keep);
+    }
+
     /// <summary>What one stands on at a point: the ground, or a pier's deck over the water.</summary>
     public float Height(double x, double z)
     {

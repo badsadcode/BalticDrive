@@ -11,6 +11,21 @@ public static class Bodies
     /// is switched off for whoever is inside.</summary>
     public const uint Interior = 128;
 
+    /// <summary>The bodies a ray passes through (D145: the list lives until the engine has read it).</summary>
+    public static void LeaveOut(PhysicsRayQueryParameters3D q, params Rid[] bodies)
+    {
+        var list = new Godot.Collections.Array<Rid>(bodies);
+        q.Exclude = list;
+        System.GC.KeepAlive(list);
+    }
+
+    public static void LeaveOut(PhysicsShapeQueryParameters3D q, params Rid[] bodies)
+    {
+        var list = new Godot.Collections.Array<Rid>(bodies);
+        q.Exclude = list;
+        System.GC.KeepAlive(list);
+    }
+
     /// <summary>Adds a static body with one concave shape from <paramref name="faces"/> (3 vertices per triangle).</summary>
     public static StaticBody3D? AddFaces(Node3D node, List<Vector3>? faces, string surface, bool bothSides, uint layer)
     {

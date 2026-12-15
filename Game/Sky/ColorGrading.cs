@@ -71,7 +71,7 @@ public static class ColorGrading
         var grades = new List<(Grade G, float W)>();
         foreach (var (p, w) in parts)
             if (w > 0 && total > 0) grades.Add((For(p), w / total));
-        var slices = new Godot.Collections.Array<Image>();
+        var slices = new Godot.Collections.Array<Image>();      // (D145)
         for (int b = 0; b < N; b++)
         {
             var bytes = new byte[N * N * 3];
@@ -92,12 +92,13 @@ public static class ColorGrading
         }
         var tex = new ImageTexture3D();
         tex.Create(Image.Format.Rgb8, N, N, N, false, slices);
+        GC.KeepAlive(slices);
         return tex;
     }
 
     private static ImageTexture3D Build(Grade g, float k)
     {
-        var slices = new Godot.Collections.Array<Image>();
+        var slices = new Godot.Collections.Array<Image>();      // (D145)
         for (int b = 0; b < N; b++)
         {
             var bytes = new byte[N * N * 3];
@@ -115,6 +116,7 @@ public static class ColorGrading
         }
         var tex = new ImageTexture3D();
         tex.Create(Image.Format.Rgb8, N, N, N, false, slices);
+        GC.KeepAlive(slices);
         return tex;
     }
 

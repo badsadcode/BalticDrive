@@ -99,10 +99,11 @@ public sealed class WaveField
         };
         int bytes = 0;
         for (int m = 0; m < mips; m++) bytes += (N >> m) * (N >> m) * texel;
-        var data = new Godot.Collections.Array<byte[]>();
+        var data = new Godot.Collections.Array<byte[]>();      // (D145)
         for (int i = 0; i < layers; i++)
             data.Add(content == null ? new byte[bytes] : MemoryMarshal.AsBytes(content.AsSpan()).Slice(i * bytes, bytes).ToArray());
         var rid = _rd.TextureCreate(fmt, new RDTextureView(), data);
+        GC.KeepAlive(data);
         return rid.IsValid ? rid : throw new InvalidOperationException($"texture {format} not created");
     }
 
@@ -115,7 +116,9 @@ public sealed class WaveField
             u.AddId(images[i]);
             uniforms.Add(u);
         }
-        return _rd.UniformSetCreate(uniforms, shader, 0);
+        var set = _rd.UniformSetCreate(uniforms, shader, 0);
+        GC.KeepAlive(uniforms);
+        return set;
     }
 
     /// <summary>Per frame: the waves move on, and the material learns where the moving origin lies in each tile (worked

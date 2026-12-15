@@ -691,7 +691,11 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
             if (!w.IsInContact()) continue;
             contacts++;
             var from = w.GlobalPosition;
-            _wheelRay ??= new PhysicsRayQueryParameters3D { CollisionMask = World.Bodies.Ground | World.Bodies.Roads | World.Bodies.Buildings, Exclude = new Godot.Collections.Array<Rid> { GetRid() } };
+            if (_wheelRay == null)
+            {
+                _wheelRay = new PhysicsRayQueryParameters3D { CollisionMask = World.Bodies.Ground | World.Bodies.Roads | World.Bodies.Buildings };
+                World.Bodies.LeaveOut(_wheelRay, GetRid());
+            }
             _wheelRay.From = from;
             _wheelRay.To = from - GlobalTransform.Basis.Y * (w.WheelRadius + w.WheelRestLength + 0.4f);
             var hit = space.IntersectRay(_wheelRay);

@@ -141,7 +141,9 @@ public sealed class TreeCatalog
         var root = scene.Instantiate<Node3D>();
         foreach (var source in Meshes(root))
         {
-            var mesh = (Mesh)source.Mesh.Duplicate();
+            var original = source.Mesh;
+            var mesh = (Mesh)original.Duplicate();
+            GC.KeepAlive(original);      // (D145)
             for (int s = 0; s < mesh.GetSurfaceCount(); s++)
                 mesh.SurfaceSetMaterial(s, Material(source.GetActiveMaterial(s), def.Far || lod == 0 ? 0f : NearOnlyRange, Crown(mesh, s)));
             Transform3D transform = source.Transform;

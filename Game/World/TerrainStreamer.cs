@@ -190,6 +190,9 @@ public partial class TerrainStreamer : Node3D
         }
     }
 
+    /// <summary>How far (m) from the focus any ground is drawn.</summary>
+    public double Reach => (TopRadius + 1) * TerrainBuilder.BaseTile * (1L << (Levels - 1));
+
     /// <summary>How far (m) from the focus the road-shaped ground reaches in every direction, at least.</summary>
     public double RoadGroundReach => Math.Clamp(Detail, 1, 4) * TerrainBuilder.BaseTile * (1 << (TerrainBuilder.RoadLevels + 1));
 
@@ -236,7 +239,7 @@ public partial class TerrainStreamer : Node3D
         Array.Fill(up, Vector3.Up);
         var mesh2 = new Vector2[v.Length];
         Array.Fill(mesh2, new Vector2(spacing, border));
-        var w = new Godot.Collections.Array();
+        using var w = new Godot.Collections.Array();           // (D145)
         w.Resize((int)Mesh.ArrayType.Max);
         w[(int)Mesh.ArrayType.Vertex] = v;
         w[(int)Mesh.ArrayType.Normal] = up;
@@ -246,7 +249,7 @@ public partial class TerrainStreamer : Node3D
         w[(int)Mesh.ArrayType.Custom0] = shore;
         w[(int)Mesh.ArrayType.Index] = idx;
         var m = new ArrayMesh();
-        m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, w, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
+        MeshArrays.Add(m, w, (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
         // (the waves lift the flat sheet out of its own bounds)
         return new MeshInstance3D { Name = name, Mesh = m, MaterialOverride = _water, ExtraCullMargin = 8, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
@@ -256,7 +259,7 @@ public partial class TerrainStreamer : Node3D
         var key = data.Key;
         var root = new Node3D { Name = $"T{key.Level}_{key.X}_{key.Z}" };
         WorldOrigin.Anchor(root, key.MinX, key.MinZ);
-        var arrays = new Godot.Collections.Array();
+        using var arrays = new Godot.Collections.Array();      // (D145)
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = data.Vertices;
         arrays[(int)Mesh.ArrayType.Normal] = data.Normals;
@@ -265,7 +268,7 @@ public partial class TerrainStreamer : Node3D
         arrays[(int)Mesh.ArrayType.TexUV2] = data.Uv2;
         arrays[(int)Mesh.ArrayType.Index] = data.Indices;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        MeshArrays.Add(mesh, arrays);
         root.AddChild(new MeshInstance3D
         {
             Mesh = mesh, MaterialOverride = _terrain,

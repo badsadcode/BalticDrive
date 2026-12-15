@@ -197,7 +197,7 @@ public partial class Walker : CharacterBody3D, IHittable
         if (MathF.Abs(Lean) > 0.01f)
         {
             var q = PhysicsRayQueryParameters3D.Create(from, from + right * MathF.Sign(Lean) * (LeanReach + 0.18f), Bodies.Buildings | Bodies.Ground | Bodies.Props | Bodies.Vehicles | Bodies.Interior);
-            q.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
+            World.Bodies.LeaveOut(q, GetRid());
             var hit = GetWorld3D().DirectSpaceState.IntersectRay(q);
             if (hit.Count > 0) _leanRoom = MathF.Max(0, ((Vector3)hit["position"]).DistanceTo(from) - 0.18f);
         }
