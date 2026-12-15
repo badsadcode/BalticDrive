@@ -331,13 +331,16 @@ public sealed class Tests
         ("walne_noon", 199456, 443220, 7, 0, -7, 12, 0.35f, 4), ("walne_calm", 199456, 443220, 7, 0, -7, 6, 0.3f, 1),
         ("wigry_high", 201016, 438709, 120, 0, -20, 10.5, 0.4f, 5), ("forest_lake", 205792, 443520, 8, 0, -8, 11, 0.3f, 3),
         ("vistula", -23328, 605280, 9, 0, -8, 11, 0.4f, 4), ("morskie_oko", 5150, 979104, 60, 0, -15, 12, 0.2f, 3),
+        ("boat_noon", -86000, 356000, 5, 300, -6, 13, 0.4f, 8), ("boat_storm", -86000, 356000, 6.5f, 30, -6, 14, 0.95f, 15),
+        ("lake_low", 199456, 443220, 4.2f, 20, -10, 10, 0.4f, 6),
         ("night", 199456, 443220, 7, 0, -5, 23.5, 0.3f, 3),
     };
     private int _waterShot = -1;
     private double _waterT, _waterGpu;
     private int _waterFrames;
     private bool _waterPlaced;
-    private int _waterBurst;
+    private int _waterBurst, _waterSlow;
+    private double _waterGlide, _waterWorst;
 
     /// <summary>--autotest=water [--only=name,name]: the fixed water views, with the GPU time of each.</summary>
     private void WaterTest(double delta)
@@ -346,7 +349,7 @@ public sealed class Tests
         var vp = _main.GetViewport().GetViewportRid();
         if (_waterShot >= 0)
         {
-            if (_settledFor < 1.0) { _waterT = 0; _waterGpu = 0; _waterFrames = 0; return; }
+            if (_settledFor < 1.0 && _waterGlide <= 0) { _waterT = 0; _waterGpu = 0; _waterFrames = 0; return; }
             if (!_waterPlaced)   // again, now that the ground here is known
             {
                 var w = WaterShots[_waterShot];
@@ -355,6 +358,18 @@ public sealed class Tests
             }
             _waterT += delta; _waterGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); _waterFrames++;
             if (_waterT < 1.5) return;
+            // --glide=m/s: fly forward for ten seconds with a picture each second, over the water as it streams in
+            if (Main.Args.TryGetValue("glide", out var gl) && _waterGlide < 10)
+            {
+                var ahead = -_main.Camera.GlobalBasis.Z; ahead.Y = 0;
+                _main.Camera.Position += ahead.Normalized() * float.Parse(gl, System.Globalization.CultureInfo.InvariantCulture) * (float)delta;
+                if (_waterGlide % 1 > 0.3) { _waterWorst = Math.Max(_waterWorst, delta * 1000); _waterSlow += delta > 1 / 40.0 ? 1 : 0; }   // (saving a picture is slow)
+                if ((int)(_waterGlide + delta) > (int)_waterGlide) Shot($"glide_{WaterShots[_waterShot].Name}_{(int)_waterGlide}");
+                _waterGlide += delta;
+                if (_waterGlide >= 10) Log.Info("Test", $"water: glide: {_waterSlow} frames over 25 ms, worst {_waterWorst:0} ms, terrain commit at most {_main.Terrain.MaxCommitMs:0.0} ms");
+                return;
+            }
+            _waterGlide = 0; _waterWorst = 0; _waterSlow = 0;
             if (Main.Args.TryGetValue("frames", out var fr) && _waterBurst < int.Parse(fr))   // a burst, to see it move
             {
                 Shot($"burst_{WaterShots[_waterShot].Name}_{_waterBurst++}");

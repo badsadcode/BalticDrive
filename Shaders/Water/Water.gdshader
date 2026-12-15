@@ -65,25 +65,50 @@ float gusts(vec2 world) {
 	return mix(low, 1.35, smoothstep(0.38, 0.60, g));
 }
 
+// Where the waves carry a point of the surface (scene metres), before this water's share: one column per cascade, the
+// waves too short for the mesh there left out. Only the point itself decides, never which mesh asks: meshes of
+// different detail that share a point must move it alike.
+mat3 carried(vec2 p, vec2 eye) {
+	vec2 away = abs(p - eye);
+	float d = max(away.x, away.y);
+	float spacing = max(mix(0.5, 2.0, smoothstep(34.0, 52.0, d)), d / 60.0);
+	vec2 mask = patches(mod(p + mod(world_offset, 4096.0), 4096.0));
+	mat3 m = mat3(0.0);
+	for (int c = 0; c < 3; c++) {
+		float lod = log2(max(spacing * 256.0 / wave_tile[c], 1.0));
+		float fit = 1.0 - smoothstep(4.5, 6.5, lod);
+		if (fit <= 0.0) continue;
+		vec3 a = textureLod(wave_move, vec3(wave_uv1(p, c), float(c)), lod).xyz;
+		vec3 b = textureLod(wave_move, vec3(wave_uv2(p, c), float(c)), max(lod - 0.7, 0.0)).xyz * wave_turn.z;
+		b.xz = wave_unturn(b.xz);
+		m[c] = (a * mask.x + b * mask.y) * fit;
+	}
+	return m;
+}
+
+// UV2 (TerrainStreamer): x the mesh's spacing, y how far from the focus it may meet a coarser one. Toward there its
+// in-between points settle onto the coarser mesh's straight edges, or light shows through the cracks (D141).
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flat_xz = world.xz;
 	look = COLOR.gba;
 	room = UV;
 	bed = COLOR.r * 20.0;
-	// the long waves move the surface itself; a wave needs a few vertices, and the mesh coarsens with distance
-	float spacing = max(2.0, length(world - CAMERA_POSITION_WORLD) / 24.0);
-	vec4 share = wave_share(room.x, bed);
-	vec2 mask = patches(mod(world.xz + mod(world_offset, 4096.0), 4096.0));
-	vec3 move = vec3(0.0);
-	for (int c = 0; c < 2; c++) {
-		float lod = log2(max(spacing * 256.0 / wave_tile[c], 1.0));
-		float fit = 1.0 - smoothstep(5.0, 7.0, lod);
-		vec4 a = textureLod(wave_move, vec3(wave_uv1(world.xz, c), float(c)), lod);
-		vec4 b = textureLod(wave_move, vec3(wave_uv2(world.xz, c), float(c)), max(lod - 0.7, 0.0)) * wave_turn.z;
-		b.xz = wave_unturn(b.xz);
-		move += (a.xyz * mask.x + b.xyz * mask.y) * share[c] * fit;
+	vec2 away = abs(world.xz - CAMERA_POSITION_WORLD.xz);
+	float settle = smoothstep(0.68, 0.86, max(away.x, away.y) / max(UV2.y, 1.0));
+	float coarse = UV2.x < 1.0 ? 2.0 : UV2.x * 2.0;
+	vec2 f = fract(VERTEX.xz / coarse + 0.0001) - 0.0001;
+	f = mix(f, vec2(0.0), lessThan(f, vec2(0.001)));
+	mat3 m = carried(world.xz, CAMERA_POSITION_WORLD.xz);
+	if (settle > 0.0 && f.x + f.y > 0.0) {
+		vec2 o = world.xz - f * coarse;
+		mat3 n = carried(o, CAMERA_POSITION_WORLD.xz) * ((1.0 - f.x) * (1.0 - f.y));
+		if (f.x > 0.0) n += carried(o + vec2(coarse, 0.0), CAMERA_POSITION_WORLD.xz) * (f.x * (1.0 - f.y));
+		if (f.y > 0.0) n += carried(o + vec2(0.0, coarse), CAMERA_POSITION_WORLD.xz) * ((1.0 - f.x) * f.y);
+		if (f.x > 0.0 && f.y > 0.0) n += carried(o + vec2(coarse), CAMERA_POSITION_WORLD.xz) * (f.x * f.y);
+		m = m * (1.0 - settle) + n * settle;
 	}
+	vec3 move = m * wave_share(room.x, bed).xyz;
 	// a deep trough must not uncover the bed (the map's sea is only 3 m deep): troughs level off above it
 	float floor_y = -0.7 * bed;
 	if (move.y < floor_y * 0.5) move.y = floor_y * (1.0 - 0.5 * exp(1.0 - 2.0 * move.y / floor_y));
@@ -165,9 +190,14 @@ void fragment() {
 	ray_w.y = max(ray_w.y, 0.015);                    // a ray off a steep wave would dive and "reflect" the bed
 	vec3 ray = normalize((VIEW_MATRIX * vec4(ray_w, 0.0)).xyz);
 	float surface_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	vec4 far = PROJECTION_MATRIX * vec4(ray, 0.0);
+	vec2 sky_uv = far.xy / max(far.w, 1e-4) * 0.5 + 0.5;
+	// each ripple mirrors a whole sweep of sky within a few pixels: blur by how fast it sweeps, or every cloud edge
+	// becomes a thin ring (taken here, outside the branch: derivatives need all four pixels)
+	float sweep = log2(max(length(fwidth(sky_uv) * VIEWPORT_SIZE), 1.0));
 	vec4 hit = vec4(0.0);
 	float stride = 0.4 + dist * 0.02;
-	vec3 at = VERTEX + ray * stride * (0.5 + 0.5 * hash(FRAGCOORD.xy));
+	vec3 at = VERTEX + ray * stride * (0.75 + 0.25 * hash(FRAGCOORD.xy));
 	for (int i = 0; i < ssr_steps; i++) {
 		at += ray * stride;
 		stride *= 1.22;
@@ -181,22 +211,26 @@ void fragment() {
 		if ((INV_VIEW_MATRIX * vec4(there, 1.0)).y < surface_y + 0.05 + 0.003 * length(there)) continue;   // the bed seen through the water; far depths are coarse
 		float gap = there.z - at.z;
 		if (gap > 0.0 && gap < stride * 2.0 + 0.5) {
+			// home in on where the ray goes behind it, or neighbouring pixels stop at different guesses: grain
+			vec3 back = at - ray * stride / 1.22;
+			for (int j = 0; j < 5; j++) {
+				vec3 mid = (back + at) * 0.5;
+				vec4 cm = PROJECTION_MATRIX * vec4(mid, 1.0);
+				vec2 um = cm.xy / cm.w * 0.5 + 0.5;
+				float rm = texture(depth_tex, um).r;
+				if (rm > 0.000001 && view_at(um, rm, INV_PROJECTION_MATRIX).z > mid.z) { at = mid; uv = um; } else back = mid;
+			}
 			vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - uv);
-			hit = vec4(textureLod(screen_tex, uv, clamp((rough - 0.2) * 6.0, 0.0, 3.0)).rgb, e.x * e.y);
+			hit = vec4(textureLod(screen_tex, uv, clamp(max((rough - 0.2) * 6.0, sweep - 1.0), 0.0, 4.0)).rgb, e.x * e.y);
 			break;
 		}
 	}
 
 	// the sky itself, as drawn on screen (real clouds, stars); rougher water blurs past what the screen's mips can do
-	vec4 c = PROJECTION_MATRIX * vec4(ray, 0.0);
-	vec2 sky_uv = c.xy / max(c.w, 1e-4) * 0.5 + 0.5;
-	// each ripple mirrors a whole sweep of sky within a few pixels: blur by how fast it sweeps, or every cloud edge
-	// becomes a thin ring (taken here, outside the branch: derivatives need all four pixels)
-	float sweep = log2(max(length(fwidth(sky_uv) * VIEWPORT_SIZE), 1.0));
 	if (hit.a <= 0.0) {
 		vec2 uv = sky_uv;
 		uv.x = 1.0 - abs(1.0 - mod(uv.x, 2.0));       // past the sides: folded back; clouds are forgiving, a fade is not
-		if (c.w > 0.0 && uv.y > 0.0 && uv.y < 1.0 && texture(depth_tex, uv).r <= 0.000001) {
+		if (far.w > 0.0 && uv.y > 0.0 && uv.y < 1.0 && texture(depth_tex, uv).r <= 0.000001) {
 			float e = smoothstep(0.0, 0.3, uv.y);              // (0 is the top of the screen)
 			vec3 s = textureLod(screen_tex, uv, clamp(max(rough * 8.0, sweep + 0.5), 0.0, 6.0)).rgb;
 			hit = vec4(min(s, vec3(1.5)), e * (1.0 - smoothstep(0.30, 0.50, rough)));   // the sun's own glitter comes from light()

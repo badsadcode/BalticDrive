@@ -5,7 +5,7 @@ using Godot;
 
 namespace BalticDrive.World;
 
-/// <summary>The waves (D140): a wind sea of some 100,000 waves summed on the GPU each frame (an inverse FFT, Tessendorf;
+/// <summary>The waves (D140): a wind sea of some 17,000 waves summed on the GPU each frame (an inverse FFT, Tessendorf;
 /// adapted from Thornwake's OceanFft). Four cascades, each a tile of 256 x 256 points carrying its own band of wave
 /// lengths, from 400 m swell to 6 cm ripples. The spectrum is the open Baltic's for the wind now; smaller waters take from
 /// each cascade only what they have room for (Shaders/Water/Waves.gdshaderinc). D139 summed 28 sine waves instead: one

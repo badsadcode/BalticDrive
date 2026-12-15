@@ -2296,3 +2296,18 @@ ridges; bending them with noise only hid it. Replaced by a Tessendorf FFT sea, a
 * Cost against D139: within about a millisecond in every view. `--frames=5` on the water test takes a burst, to see motion.
 * Left: a finer mesh around the camera (waves under about 6 m are only light and shade), grainy tree reflections near
   the shore, surf. The first `--import` after adding .glsl files skipped one of them; a second run picked it up.
+
+## D141 — A fine water surface near the camera, and no seams (15 Dec)
+Tom on D140: "Much better, go on with the next step." Then: "Water looks so wet, it makes me thirsty."
+* The nine 64 m tiles around the focus get a 0.5 m water sheet instead of the 2 m one (`TerrainBuilder.FineWater`, cut
+  on a worker thread from the tile's own sheet; `TerrainStreamer.UpdateNearWater` swaps at most one a frame). Waves
+  from about 2 m long are now geometry near the camera. Nothing else streams differently.
+* **No cracks between levels of detail:** how far a point of the surface moves depends only on the point, never on
+  which mesh asks; and toward the ring where a mesh may meet a coarser one, its in-between points settle onto the
+  coarser mesh's straight edges (UV2 carries each mesh's spacing and that ring's distance). This was the light lines.
+* **Shore reflections:** after the march finds something, five halvings find where exactly; the random start is
+  smaller. Grain became fine streaks; their edges are still a little crisp.
+* Water test: `--glide=30` flies over the water for ten seconds and counts slow frames (none over 25 ms; worst 21),
+  low views from a boat and a lake shore. Cost: about 1 to 1.5 ms a frame in most views.
+* Correction to D140: the sea is the sum of 17,068 waves, counted.
+* Trap: built-ins such as CAMERA_POSITION_WORLD don't exist in a Godot shader's own functions: pass them in.

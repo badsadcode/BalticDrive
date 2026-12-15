@@ -71,7 +71,7 @@ public partial class TerrainStreamer : Node3D
     {
         foreach (var node in _tiles.Values) { RemoveChild(node); node.QueueFree(); }
         foreach (var p in _pendingCollision.Values) if (p.Body != null && !p.Body.IsInsideTree()) p.Body.Free();
-        _pendingCollision.Clear();
+        _pendingCollision.Clear(); _nearWater.Clear();
         _tiles.Clear(); _tileTriangles.Clear(); _failed.Clear(); _desired.Clear();
         Triangles = 0; MaxCommitMs = 0;
     }
@@ -131,6 +131,7 @@ public partial class TerrainStreamer : Node3D
             _pendingCollision.Remove(key);
             if (timer.Elapsed.TotalMilliseconds > CollisionBudgetMs) break;
         }
+        UpdateNearWater(px, pz);
         FrameCommitMs = timer.Elapsed.TotalMilliseconds;
 
         // Schedule missing tiles: finest level first, then nearest.
@@ -192,6 +193,63 @@ public partial class TerrainStreamer : Node3D
     /// <summary>How far (m) from the focus the road-shaped ground reaches in every direction, at least.</summary>
     public double RoadGroundReach => Math.Clamp(Detail, 1, 4) * TerrainBuilder.BaseTile * (1 << (TerrainBuilder.RoadLevels + 1));
 
+    // ---- fine water near the camera (D141) ----------------------------------------------------------------------------
+
+    private sealed class NearWater(TerrainTileData data, MeshInstance3D coarse)
+    {
+        public readonly TerrainTileData Data = data;
+        public readonly MeshInstance3D Coarse = coarse;
+        public MeshInstance3D? Fine;
+        public Task<(Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, int[] Indices)>? Job;
+    }
+    private readonly Dictionary<TileKey, NearWater> _nearWater = new();
+
+    /// <summary>The nine tiles around the focus get a 0.5 m water sheet instead of the 2 m one (one new a frame).</summary>
+    private void UpdateNearWater(double px, double pz)
+    {
+        long cx = (long)Math.Floor(px / TerrainBuilder.BaseTile), cz = (long)Math.Floor(pz / TerrainBuilder.BaseTile);
+        bool committed = false;
+        foreach (var (key, w) in _nearWater.ToList())
+        {
+            if (!IsInstanceValid(w.Coarse) || w.Coarse.IsQueuedForDeletion()) { _nearWater.Remove(key); continue; }
+            long d = Math.Max(Math.Abs(key.X - cx), Math.Abs(key.Z - cz));
+            if (d <= 1 && w.Fine == null)
+            {
+                w.Job ??= Task.Run(() => TerrainBuilder.FineWater(w.Data));
+                if (committed || !w.Job.IsCompleted) continue;
+                if (w.Job.IsFaulted) { Log.Error("Terrain", w.Job.Exception?.ToString() ?? "fine water failed"); _nearWater.Remove(key); continue; }
+                var f = w.Job.Result;
+                w.Job = null;
+                w.Fine = WaterNode("WaterFine", f.Vertices, f.Colors, f.Uvs, f.Indices, (float)(TerrainBuilder.BaseTile / TerrainBuilder.Cells / TerrainBuilder.FineParts), (float)TerrainBuilder.BaseTile);
+                w.Coarse.GetParent().AddChild(w.Fine);
+                w.Coarse.Visible = false;
+                committed = true;
+            }
+            else if (d > 1 && w.Fine != null) { w.Fine.QueueFree(); w.Fine = null; w.Coarse.Visible = true; }
+            else if (d > 1) w.Job = null;
+        }
+    }
+
+    private MeshInstance3D WaterNode(string name, Vector3[] v, Color[] c, Vector2[] uv, int[] idx, float spacing, float border)
+    {
+        var up = new Vector3[v.Length];
+        Array.Fill(up, Vector3.Up);
+        var mesh2 = new Vector2[v.Length];
+        Array.Fill(mesh2, new Vector2(spacing, border));
+        var w = new Godot.Collections.Array();
+        w.Resize((int)Mesh.ArrayType.Max);
+        w[(int)Mesh.ArrayType.Vertex] = v;
+        w[(int)Mesh.ArrayType.Normal] = up;
+        w[(int)Mesh.ArrayType.Color] = c;
+        w[(int)Mesh.ArrayType.TexUV] = uv;
+        w[(int)Mesh.ArrayType.TexUV2] = mesh2;
+        w[(int)Mesh.ArrayType.Index] = idx;
+        var m = new ArrayMesh();
+        m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, w);
+        // (the waves lift the flat sheet out of its own bounds)
+        return new MeshInstance3D { Name = name, Mesh = m, MaterialOverride = _water, ExtraCullMargin = 8, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    }
+
     private Node3D Commit(TerrainTileData data)
     {
         var key = data.Key;
@@ -213,18 +271,11 @@ public partial class TerrainStreamer : Node3D
         });
         if (data.WaterVertices is { } wv && data.WaterIndices is { } wi)
         {
-            var w = new Godot.Collections.Array();
-            w.Resize((int)Mesh.ArrayType.Max);
-            w[(int)Mesh.ArrayType.Vertex] = wv;
-            var up = new Vector3[wv.Length];
-            Array.Fill(up, Vector3.Up);
-            w[(int)Mesh.ArrayType.Normal] = up;
-            if (data.WaterColors != null) w[(int)Mesh.ArrayType.Color] = data.WaterColors;
-            if (data.WaterUvs != null) w[(int)Mesh.ArrayType.TexUV] = data.WaterUvs;
-            w[(int)Mesh.ArrayType.Index] = wi;
-            var wm = new ArrayMesh();
-            wm.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, w);
-            root.AddChild(new MeshInstance3D { Name = "Water", Mesh = wm, MaterialOverride = _water, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            // where this level may first meet the next coarser one
+            float border = key.Level >= Levels - 1 ? 1e9f : (float)(Math.Clamp(Detail, 1, 4) * key.Size * 2);
+            var node = WaterNode("Water", wv, data.WaterColors!, data.WaterUvs!, wi, (float)(key.Size / TerrainBuilder.Cells), border);
+            root.AddChild(node);
+            if (key.Level == 0) _nearWater[key] = new NearWater(data, node);
         }
         if (data.CollisionFaces != null) _pendingCollision[key] = new PendingCollisionTile(root, data.CollisionFaces);
         return root;

@@ -175,6 +175,43 @@ public static class TerrainBuilder
         };
     }
 
+    /// <summary>Each 2 m cell of a level-0 tile's water in this many parts a side near the camera (D141).</summary>
+    public const int FineParts = 4;
+
+    /// <summary>The same water sheet <see cref="FineParts"/> times finer, for the waves near the camera (D141).</summary>
+    public static (Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, int[] Indices) FineWater(TerrainTileData t)
+    {
+        const int n = Cells * FineParts, side = n + 1;
+        var (wv, wc, wu, wi) = (t.WaterVertices!, t.WaterColors!, t.WaterUvs!, t.WaterIndices!);
+        float step = (float)(BaseTile / n);
+        var map = new int[side * side];
+        Array.Fill(map, -1);
+        var v = new List<Vector3>(); var col = new List<Color>(); var uv = new List<Vector2>();
+        var idx = new List<int>(wi.Length * FineParts * FineParts);
+        for (int q = 0; q < wi.Length; q += 6)
+        {
+            int a = wi[q], b = wi[q + 1], d = wi[q + 2], c = wi[q + 5];      // (BuildWater's order)
+            int x0 = (int)MathF.Round(wv[a].X / step), z0 = (int)MathF.Round(wv[a].Z / step);
+            int At(int i, int j)
+            {
+                int m = (z0 + j) * side + x0 + i;
+                if (map[m] >= 0) return map[m];
+                float fx = i / (float)FineParts, fz = j / (float)FineParts;
+                v.Add(new Vector3((x0 + i) * step, Mathf.Lerp(Mathf.Lerp(wv[a].Y, wv[b].Y, fx), Mathf.Lerp(wv[c].Y, wv[d].Y, fx), fz), (z0 + j) * step));
+                col.Add(wc[a].Lerp(wc[b], fx).Lerp(wc[c].Lerp(wc[d], fx), fz));
+                uv.Add(wu[a].Lerp(wu[b], fx).Lerp(wu[c].Lerp(wu[d], fx), fz));
+                return map[m] = v.Count - 1;
+            }
+            for (int j = 0; j < FineParts; j++)
+                for (int i = 0; i < FineParts; i++)
+                {
+                    int p = At(i, j), r = At(i + 1, j), s = At(i + 1, j + 1), u = At(i, j + 1);
+                    idx.Add(p); idx.Add(r); idx.Add(s); idx.Add(p); idx.Add(s); idx.Add(u);
+                }
+        }
+        return (v.ToArray(), col.ToArray(), uv.ToArray(), idx.ToArray());
+    }
+
     /// <summary>A water sheet over every cell with at least one wet corner; dry corners take the mean of the wet ones
     /// (the sheet runs a little way up the bank and disappears under the ground there).</summary>
     private static void BuildWater(MapWorld world, double x0, double z0, float[] level, Vector3[] ground, float spacing,
