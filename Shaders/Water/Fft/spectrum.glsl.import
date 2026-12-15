@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cjimtn0evfo60"
+path="res://.godot/imported/spectrum.glsl-6e15f727af81c9878f4fbec7b67adc83.res"
+
+[deps]
+
+source_file="res://Shaders/Water/Fft/spectrum.glsl"
+dest_files=["res://.godot/imported/spectrum.glsl-6e15f727af81c9878f4fbec7b67adc83.res"]
+
+[params]
+

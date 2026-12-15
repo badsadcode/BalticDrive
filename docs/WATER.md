@@ -33,8 +33,8 @@ Baltic Drive it never gets its wave uniforms (no waves at all), every water vert
 reflects is two constant colours, which is why far water turns white. The water mesh is the terrain's own (2 m near,
 coarser far), too coarse and too tile-bound for real waves.
 
-**15 Dec: steps 1–3 done, 4 begun (D139).** Next: the fine mesh that follows the camera, bigger and choppier waves,
-foam that lingers.
+**15 Dec: steps 1–3 done (D139); 4 nearly: FFT waves, gusts and lingering foam (D140).** Next: the fine mesh that
+follows the camera, then shores.
 
 ## Steps (each ends with screenshots for Tom)
 1. **Look-dev views:** a self-test with fixed shots (a Baltic beach at Hel/Jastarnia, open sea, Walne, a forest

@@ -2279,3 +2279,20 @@ waves) is gone; `Shaders/Water/` replaces it.
 * Cost: the same as the old water within a millisecond in the comparable views (sea 7–10 ms a frame in all).
 * Left: light seams where tiles of different detail meet, grainy edges on tree reflections close to the shore, blobby
   whitecaps. Steps 4 and 5 (a fine mesh that follows the camera, foam with memory, surf) are where they go away.
+
+## D140 — Real waves: an FFT sea on the GPU (Tom: "The pattern on the water is horrible. It's very, very uniform", 15 Dec)
+He was right. D139's sum of 28 sine waves had one wave per size, so at any size the water was a single row of even
+ridges; bending them with noise only hid it. Replaced by a Tessendorf FFT sea, adapted from Thornwake's OceanFft:
+* `Game/World/WaveField.cs`, `Shaders/Water/Fft/*.glsl`: four cascades of 256 x 256 (tiles of 397, 83, 17.3 and 4.1 m),
+  from 400 m swell to 6 cm ripples. Changed from Thornwake: the spectrum is worked out on the GPU each frame from the
+  wind, so the wind changes smoothly without rebuilding; slopes keep their square, so mipmaps know how rough the
+  averaged-away waves leave the water.
+* One sea is computed, the open Baltic's. Smaller waters take from each cascade only what they have room to raise
+  (`wave_share`: fetch and depth), so a pond ruffles and the Baltic rolls in the same wind.
+* Every cascade is sampled twice, the second turned and 1.6 times larger, in patches: no tile repeats in sight.
+* Cat's paws: glassy slicks beside ruffled water, from 500 m down to 8 m, strongest in light wind.
+* Whitecaps come from where the surface folds, linger and drift, then go to lace (the "foam with memory" of WATER.md).
+* Troughs level off above the bed: the map's sea is 3 m deep and a storm trough uncovered it.
+* Cost against D139: within about a millisecond in every view. `--frames=5` on the water test takes a burst, to see motion.
+* Left: a finer mesh around the camera (waves under about 6 m are only light and shade), grainy tree reflections near
+  the shore, surf. The first `--import` after adding .glsl files skipped one of them; a second run picked it up.

@@ -1,5 +1,5 @@
 // Baltic Drive's water (D139), written from scratch: the Baltic, lakes each in its own colour, rivers (still without
-// their current). Layers: waves (Waves.gdshaderinc) as geometry near and slopes everywhere; slopes too small for a pixel
+// their current). Layers: waves (Waves.gdshaderinc, D140) as geometry near and slopes everywhere; slopes too small for a pixel
 // become roughness, so the sun's path spreads and nothing sparkles; the engine's own sky and sun reflected, shores and
 // trees by a screen-space march; the body of the water lit by the sun (shadows lie on it), coloured by what it
 // absorbs and scatters; refraction of the bed; a thin lap line and whitecaps.
@@ -42,19 +42,27 @@ float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
-// The wind arrives in patches: ruffled water beside glassy water, drifting slowly (cat's paws).
-float gusts(vec2 world) {
-	float g = noise(world / 170.0 + TIME * 0.012) * 0.65 + noise(world / 47.0 - TIME * 0.03) * 0.35;
-	return mix(0.55, 1.3, smoothstep(0.25, 0.75, g));
+// The same, repeating every `cells` cells: world positions wrap at 4096 m, and nothing may jump there.
+float wrapped(vec2 p, float cells) {
+	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+	vec2 a = mod(i, cells), b = mod(i + 1.0, cells);
+	return mix(mix(hash(a), hash(vec2(b.x, a.y)), u.x), mix(hash(vec2(a.x, b.y)), hash(b), u.x), u.y);
 }
-
-// The sum's straight wave fronts bent a little, so they never weave a visible lattice.
-vec2 bent(vec2 scene) {
-	vec2 w = mod(scene + mod(world_offset, 4096.0), 4096.0);
-	vec2 far = vec2(noise(w / 150.0), noise(w / 150.0 + 31.7)) - 0.5, near = vec2(noise(w / 23.0 + 7.1), noise(w / 23.0 + 53.9)) - 0.5;
-	vec2 small = vec2(noise(w / 4.1 + 3.3), noise(w / 4.1 + 91.0)) - 0.5;
-	vec2 tiny = vec2(noise(w / 1.1 + 13.0), noise(w / 1.1 + 71.0)) - 0.5;
-	return scene + far * 22.0 + near * 3.4 + small * 0.9 + tiny * 0.28;
+// Where the first sample of the wave tiles gives way to the second: patches about 60 m wide, so no tile repeats.
+vec2 patches(vec2 world) {
+	float m = smoothstep(0.3, 0.7, wrapped(world / 64.0, 64.0) * 0.7 + wrapped(world / 16.0 + 9.0, 256.0) * 0.3) * 1.5708;
+	return vec2(cos(m), sin(m));                     // (squares add up to 1: the waves keep their strength)
+}
+// The wind arrives in patches: ruffled water beside glassy slicks, from half a kilometre down to 30 m (cat's paws).
+// Light winds are the patchiest; a gale ruffles everything.
+float gusts(vec2 world) {
+	vec2 drift = wind_dir * TIME * (0.4 + 0.25 * water_wind);
+	vec2 p = world - drift;
+	p += (vec2(wrapped(world / 64.0 + 5.0, 64.0), wrapped(world / 64.0 + 21.0, 64.0)) - 0.5) * 50.0;    // ragged, not round
+	float g = wrapped(p / 512.0, 8.0) * 0.30 + wrapped(p / 128.0 + 3.0, 32.0) * 0.35
+		+ wrapped(p / 32.0 + 7.0, 128.0) * 0.22 + wrapped(p / 8.0 + 13.0, 512.0) * 0.13;
+	float low = mix(0.06, 0.6, smoothstep(3.0, 13.0, water_wind));
+	return mix(low, 1.35, smoothstep(0.38, 0.60, g));
 }
 
 void vertex() {
@@ -65,18 +73,20 @@ void vertex() {
 	bed = COLOR.r * 20.0;
 	// the long waves move the surface itself; a wave needs a few vertices, and the mesh coarsens with distance
 	float spacing = max(2.0, length(world - CAMERA_POSITION_WORLD) / 24.0);
-	float kp = peak_k(water_wind, room.x);
+	vec4 share = wave_share(room.x, bed);
+	vec2 mask = patches(mod(world.xz + mod(world_offset, 4096.0), 4096.0));
 	vec3 move = vec3(0.0);
-	vec2 q = bent(world.xz);
-	for (int i = 0; i < WAVES; i++) {
-		float k = wave[i].z;
-		float fit = smoothstep(3.0, 6.0, 6.2832 / k / spacing);
-		if (fit <= 0.0) break;             // sorted long to short
-		float a = wave_steep(k, kp, water_wind) / k * fit * (1.0 - exp(-k * bed * 2.0));
-		float th = k * dot(wave[i].xy, q) + wave[i].w;
-		move.y += a * sin(th);
-		move.xz += wave[i].xy * a * cos(th) * 0.9;     // toward the crests: peaked tops, flat troughs
+	for (int c = 0; c < 2; c++) {
+		float lod = log2(max(spacing * 256.0 / wave_tile[c], 1.0));
+		float fit = 1.0 - smoothstep(5.0, 7.0, lod);
+		vec4 a = textureLod(wave_move, vec3(wave_uv1(world.xz, c), float(c)), lod);
+		vec4 b = textureLod(wave_move, vec3(wave_uv2(world.xz, c), float(c)), max(lod - 0.7, 0.0)) * wave_turn.z;
+		b.xz = wave_unturn(b.xz);
+		move += (a.xyz * mask.x + b.xyz * mask.y) * share[c] * fit;
 	}
+	// a deep trough must not uncover the bed (the map's sea is only 3 m deep): troughs level off above it
+	float floor_y = -0.7 * bed;
+	if (move.y < floor_y * 0.5) move.y = floor_y * (1.0 - 0.5 * exp(1.0 - 2.0 * move.y / floor_y));
 	lift = move.y;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(move, 0.0)).xyz;
 }
@@ -92,21 +102,23 @@ void fragment() {
 	float wind = water_wind * gusts(world);
 
 	// ---- slopes: what a pixel can still resolve bends the surface, the rest makes it rough
-	float foot = dist * 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y / sqrt(max(cos_eye, 0.02));
-	float kp = peak_k(water_wind, room.x);
+	vec4 share = wave_share(room.x, bed);
+	vec2 mask = patches(world);
+	float gust = gusts(world);
 	vec2 slope = vec2(0.0);
-	vec2 q = bent(flat_xz);
-	float hidden = 0.0006 + 0.0011 * wind;             // ripples shorter than the sum's shortest
-	float squeeze = 0.0;                               // how far the surface is folding (whitecaps)
-	for (int i = 0; i < WAVES; i++) {
-		float k = wave[i].z;
-		float s = wave_steep(k, kp, k < 1.5 ? water_wind : wind);
-		float seen = 1.0 - smoothstep(0.6, 2.6, k * foot);
-		hidden += 0.5 * s * s * (1.0 - seen * seen);
-		if (seen <= 0.0) continue;
-		float th = k * dot(wave[i].xy, q) + wave[i].w;
-		slope += wave[i].xy * s * cos(th) * seen;
-		squeeze += s * sin(th) * seen;
+	float hidden = 0.0004 + 0.0007 * wind * min(share.w * 2.0, 1.0);   // ripples shorter than the shortest wave
+	float folds = 0.0;                                 // foam born where the surface folds, lingering
+	for (int c = 0; c < 4; c++) {
+		// (the textures' own mipmaps and anisotropy average what is too small for a pixel; the averaged squares tell how
+		// much slope went missing, and that becomes roughness)
+		vec4 a = texture(wave_slope, vec3(wave_uv1(flat_xz, c), float(c)));
+		vec4 b = texture(wave_slope, vec3(wave_uv2(flat_xz, c), float(c)));
+		float w = share[c] * (c < 2 ? 1.0 : (c == 2 ? mix(1.0, gust, 0.75) : gust));
+		vec2 s = (a.xy * mask.x + wave_unturn(b.xy) * mask.y) * w;
+		slope += s;
+		hidden += 0.5 * max(0.0, (a.z - dot(a.xy, a.xy)) * mask.x * mask.x + (b.z - dot(b.xy, b.xy)) * mask.y * mask.y) * w * w;
+		if (c < 3) folds = max(folds, (texture(wave_move, vec3(wave_uv1(flat_xz, c), float(c))).a * mask.x
+			+ texture(wave_move, vec3(wave_uv2(flat_xz, c), float(c))).a * mask.y) * share[c] * share[c]);
 	}
 	// toward the horizon we see the sides of the waves that face us, not the average flat sea: without this, far water
 	// mirrors the palest sky above the horizon and goes white
@@ -196,8 +208,8 @@ void fragment() {
 	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	float lace = noise(turn * fw * 1.7) * 0.4 + noise(turn * turn * fw * 4.3 - TIME * 0.2) * 0.3 + noise(fw * 11.0) * 0.18 + noise(turn * fw * 27.0) * 0.12;
 	float lap = (1.0 - smoothstep(0.0, 0.10 + 0.25 * sea * smoothstep(2.0, 12.0, water_wind), edge_depth + (lace - 0.5) * 0.12)) * mix(0.35, 0.8, sea);
-	float cap = smoothstep(0.30, 0.62, squeeze + (lace - 0.5) * 0.35) * smoothstep(5.5, 13.0, wind) * smoothstep(60.0, 900.0, room.x);
-	float foam = clamp(max(lap * smoothstep(0.35, 0.6, lace), cap * smoothstep(0.38, 0.62, lace)), 0.0, 1.0) * 0.9;
+	float cap = smoothstep(0.0, 0.35, folds - (1.0 - lace) * 0.75 + 0.2) * smoothstep(0.02, 0.2, folds);   // solid when young, lace as it dies
+	float foam = clamp(max(lap * smoothstep(0.35, 0.6, lace), cap), 0.0, 1.0) * 0.9;
 	// far off the caps are smaller than a pixel: only their share of white is left (Monahan)
 	foam = max(foam, clamp(3.8e-6 * pow(wind, 3.4) * 2.0, 0.0, 0.10) * smoothstep(100.0, 500.0, dist) * smoothstep(60.0, 900.0, room.x));
 

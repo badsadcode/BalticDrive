@@ -337,6 +337,7 @@ public sealed class Tests
     private double _waterT, _waterGpu;
     private int _waterFrames;
     private bool _waterPlaced;
+    private int _waterBurst;
 
     /// <summary>--autotest=water [--only=name,name]: the fixed water views, with the GPU time of each.</summary>
     private void WaterTest(double delta)
@@ -354,6 +355,12 @@ public sealed class Tests
             }
             _waterT += delta; _waterGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); _waterFrames++;
             if (_waterT < 1.5) return;
+            if (Main.Args.TryGetValue("frames", out var fr) && _waterBurst < int.Parse(fr))   // a burst, to see it move
+            {
+                Shot($"burst_{WaterShots[_waterShot].Name}_{_waterBurst++}");
+                _waterT = 1.2; return;
+            }
+            _waterBurst = 0;
             Shot("water_" + WaterShots[_waterShot].Name);
             Log.Info("Test", $"water: {WaterShots[_waterShot].Name}: GPU {_waterGpu / _waterFrames:0.0} ms");
         }

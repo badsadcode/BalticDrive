@@ -6,8 +6,8 @@ using Godot;
 
 namespace BalticDrive.World;
 
-/// <summary>Which water is which (D139), from the map's <c>.water</c> file (tools/osm_import/water_kinds.py), and the
-/// waves' phases for the water shader (Shaders/Water/Waves.gdshaderinc).</summary>
+/// <summary>Which water is which (D139), from the map's <c>.water</c> file (tools/osm_import/water_kinds.py), and
+/// the waves on it (<see cref="WaveField"/>).</summary>
 public sealed class Waters
 {
     public enum Kind : byte { Unknown, Sea, River, Lake }
@@ -78,45 +78,14 @@ public sealed class Waters
         return 0;
     }
 
-    // ---- waves ------------------------------------------------------------------------------------------------------
+    private WaveField? _waves;
+    private bool _tried;
 
-    public const int Waves = 28;
-    private static readonly (double K, double Spread, double Phase)[] Set = MakeSet();
-
-    private static (double, double, double)[] MakeSet()
-    {
-        var rng = new Random(1890);
-        var set = new (double, double, double)[Waves];
-        for (int i = 0; i < Waves; i++)
-        {
-            // 70 m to about 0.17 m, evenly in ln k with a little jitter so no beat repeats; long waves run with the wind,
-            // short ones ever more across it
-            double k = Math.Tau / 70 * Math.Exp(0.22 * (i + 0.5 * (rng.NextDouble() - 0.5)));
-            double wide = 0.35 + 0.9 * i / Waves;
-            // directions by the golden ratio: neighbours in size never run together, none is favoured
-            double g = (i * 0.6180339887 + 0.13) % 1 * 2 - 1;
-            set[i] = (k, Math.Sign(g) * Math.Pow(Math.Abs(g), 1.3) * wide * 1.35, rng.NextDouble() * Math.Tau);
-        }
-        return set;
-    }
-
-    private double _time;
-    private readonly Vector4[] _wave = new Vector4[Waves];
-
-    /// <summary>Per frame: every wave's phase at the scene's origin, in doubles (the world is hundreds of km wide).</summary>
+    /// <summary>Per frame: the waves follow the wind (D140, <see cref="WaveField"/>).</summary>
     public void Update(ShaderMaterial water, double delta, Vector2 windDir, float wind)
     {
-        _time += delta;
-        double a0 = Math.Atan2(windDir.Y, windDir.X);
-        for (int i = 0; i < Waves; i++)
-        {
-            var (k, spread, phase) = Set[i];
-            double a = a0 + spread, dx = Math.Cos(a), dz = Math.Sin(a);
-            double omega = Math.Sqrt(9.81 * k + 7.4e-5 * k * k * k);   // deep water, with surface tension for the smallest
-            double p = k * (dx * WorldOrigin.X + dz * WorldOrigin.Z) - omega * _time + phase;
-            _wave[i] = new Vector4((float)dx, (float)dz, (float)k, (float)(p - Math.Tau * Math.Floor(p / Math.Tau)));
-        }
-        water.SetShaderParameter("wave", _wave);
+        if (!_tried) { _tried = true; _waves = WaveField.Create(); }
+        _waves?.Update(water, delta, windDir, wind);
         water.SetShaderParameter("water_wind", wind);
     }
 }
