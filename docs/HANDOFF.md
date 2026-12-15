@@ -27,6 +27,13 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   rebuild and hard-link it into `dist/BalticDrive/map`.
 * Piers (D143): `python tools/osm_import/piers.py data/source/poland-261121.osm.pbf map` writes `map/poland.piers`; run it
   again for a newer extract and hard-link it into `dist/BalticDrive/map`.
+* **Next (16 Dec):** rivers that flow (WATER.md step 6); then the vicinity inventory with drag and drop, then BadFactions.
+* **Godot 4.8 (out 10 Dec 2026), not now (Tom), but worth a branch after the rivers.** Needs .NET 10 (this PC has the SDK; BadBuilding.Core can
+  stay net8.0, a .NET 10 game may use it). For us: raycasts into reused results (wheels, bandits), faster removal of many
+  nodes (streaming), contact shadows, multi-bounce AO. Texture streaming: only for specially imported textures, and
+  world-space shaders must say what they need; experimental. Check first: our depth reads (Water, SunShafts,
+  CloudsNear; 4.8 changed when depth is resolved), WaveField's compute, the sky, exported builds. Nothing in its notes about the array trap
+  (D145): keep MeshArrays. Wait for 4.8.1.
 * Water plan: docs/WATER.md (Tom's choices: real Baltic, each lake its own, weather waves; lakes and sea first).
   Trees: docs/TREES.md (Lumen's Polish Landscapes pack, 41 plants; lineup with `--autotest=treelineup`).
 * Next (Tom, 29 Nov): BadCharacters for every character including the player, with look customization; then water
