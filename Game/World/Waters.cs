@@ -78,12 +78,25 @@ public sealed class Waters
         return 0;
     }
 
+    /// <summary>Any sea stored in this map tile.</summary>
+    public bool HasSea(int tx, int tz)
+    {
+        if (!_index.ContainsKey((tx, tz))) return false;
+        var d = _tiles.GetOrAdd((tx, tz), Load);
+        for (int i = 0; i < d[0]; i++) if (d[1 + i * 4] == (byte)Kind.Sea) return true;
+        return false;
+    }
+
     private WaveField? _waves;
     private bool _tried;
+    private double _surfTime;
 
     /// <summary>Per frame: the waves follow the wind (D140, <see cref="WaveField"/>).</summary>
     public void Update(ShaderMaterial water, double delta, Vector2 windDir, float wind)
     {
+        _surfTime = (_surfTime + delta) % 600;
+        water.SetShaderParameter("surf_time", (float)_surfTime);
+        RenderingServer.GlobalShaderParameterSet("surf_reach", 0.36f * 1.3f * (0.08f + 0.07f * wind));   // how high the surf wets the sand (Surf.gdshaderinc)
         if (!_tried) { _tried = true; _waves = WaveField.Create(); }
         _waves?.Update(water, delta, windDir, wind);
         water.SetShaderParameter("water_wind", wind);

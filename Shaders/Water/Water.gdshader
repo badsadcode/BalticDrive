@@ -35,6 +35,7 @@ varying vec3 look;         // kind, tea, reed
 varying vec2 room;         // fetch, alpine
 varying float bed;         // depth at the vertex (m)
 varying float lift;        // wave height here (m)
+varying vec4 shore;        // Surf.gdshaderinc
 varying float white;       // foam, for light()
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -48,6 +49,7 @@ float wrapped(vec2 p, float cells) {
 	vec2 a = mod(i, cells), b = mod(i + 1.0, cells);
 	return mix(mix(hash(a), hash(vec2(b.x, a.y)), u.x), mix(hash(vec2(a.x, b.y)), hash(b), u.x), u.y);
 }
+#include "res://Shaders/Water/Surf.gdshaderinc"
 // Where the first sample of the wave tiles gives way to the second: patches about 60 m wide, so no tile repeats.
 vec2 patches(vec2 world) {
 	float m = smoothstep(0.3, 0.7, wrapped(world / 64.0, 64.0) * 0.7 + wrapped(world / 16.0 + 9.0, 256.0) * 0.3) * 1.5708;
@@ -94,24 +96,39 @@ void vertex() {
 	look = COLOR.gba;
 	room = UV;
 	bed = COLOR.r * 20.0;
+	shore = CUSTOM0;
+	if (shore.w > 0.05) bed = mix(bed, surf_depth(shore.x), smoothstep(0.05, 0.25, shore.w) * step(shore.x, 100.0));
+	vec2 wrap = mod(world_offset, 4096.0), unused;
 	vec2 away = abs(world.xz - CAMERA_POSITION_WORLD.xz);
 	float settle = smoothstep(0.68, 0.86, max(away.x, away.y) / max(UV2.y, 1.0));
 	float coarse = UV2.x < 1.0 ? 2.0 : UV2.x * 2.0;
 	vec2 f = fract(VERTEX.xz / coarse + 0.0001) - 0.0001;
 	f = mix(f, vec2(0.0), lessThan(f, vec2(0.001)));
 	mat3 m = carried(world.xz, CAMERA_POSITION_WORLD.xz);
+	float roll = surf(mod(world.xz + wrap, 4096.0), shore.x, shore.w, unused);
 	if (settle > 0.0 && f.x + f.y > 0.0) {
 		vec2 o = world.xz - f * coarse;
 		mat3 n = carried(o, CAMERA_POSITION_WORLD.xz) * ((1.0 - f.x) * (1.0 - f.y));
+		float r = 0.0;
+		if (shore.w > 0.02 && shore.x < 125.0)
+			for (int i = 0; i < 4; i++) {
+				vec2 k = vec2(float(i & 1), float(i >> 1));
+				float part = (k.x > 0.5 ? f.x : 1.0 - f.x) * (k.y > 0.5 ? f.y : 1.0 - f.y);
+				if (part <= 0.0) continue;
+				vec2 q = o + k * coarse;
+				r += part * surf(mod(q + wrap, 4096.0), shore.x + dot(shore.yz, q - world.xz), shore.w, unused);
+			}
+		roll = mix(roll, r, settle);
 		if (f.x > 0.0) n += carried(o + vec2(coarse, 0.0), CAMERA_POSITION_WORLD.xz) * (f.x * (1.0 - f.y));
 		if (f.y > 0.0) n += carried(o + vec2(0.0, coarse), CAMERA_POSITION_WORLD.xz) * ((1.0 - f.x) * f.y);
 		if (f.x > 0.0 && f.y > 0.0) n += carried(o + vec2(coarse), CAMERA_POSITION_WORLD.xz) * (f.x * f.y);
 		m = m * (1.0 - settle) + n * settle;
 	}
 	vec3 move = m * wave_share(room.x, bed).xyz;
+	move.y += roll;
 	// a deep trough must not uncover the bed (the map's sea is only 3 m deep): troughs level off above it
 	float floor_y = -0.7 * bed;
-	if (move.y < floor_y * 0.5) move.y = floor_y * (1.0 - 0.5 * exp(1.0 - 2.0 * move.y / floor_y));
+	if (bed > 0.1 && move.y < floor_y * 0.5) move.y = floor_y * (1.0 - 0.5 * exp(1.0 - 2.0 * move.y / floor_y));
 	lift = move.y;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(move, 0.0)).xyz;
 }
@@ -144,6 +161,16 @@ void fragment() {
 		hidden += 0.5 * max(0.0, (a.z - dot(a.xy, a.xy)) * mask.x * mask.x + (b.z - dot(b.xy, b.xy)) * mask.y * mask.y) * w * w;
 		if (c < 3) folds = max(folds, (texture(wave_move, vec3(wave_uv1(flat_xz, c), float(c))).a * mask.x
 			+ texture(wave_move, vec3(wave_uv2(flat_xz, c), float(c))).a * mask.y) * share[c] * share[c]);
+	}
+	// surf: its faces tilt the light, its white water goes to the foam below
+	vec2 breakers = vec2(0.0);
+	if (shore.w > 0.02 && shore.x < 118.0) {
+		vec2 unused;
+		float foot = dist * 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y / max(cos_eye, 0.05);    // a pixel on the water (m)
+		float e = clamp(foot * 0.7, 0.3, 6.0);
+		float rise = (surf(world, shore.x + e, shore.w, unused) - surf(world, shore.x - e, shore.w, unused)) / (2.0 * e);
+		slope += shore.yz * clamp(rise, -1.2, 1.2);
+		surf(world, shore.x, shore.w, breakers);
 	}
 	// toward the horizon we see the sides of the waves that face us, not the average flat sea: without this, far water
 	// mirrors the palest sky above the horizon and goes white
@@ -180,6 +207,10 @@ void fragment() {
 	absorb = mix(absorb, reed_absorb, l.z * lake); scatter = mix(scatter, reed_scatter, l.z * lake);
 	absorb = mix(absorb, tea_absorb, l.y * lake); scatter = mix(scatter, tea_scatter, l.y * lake);
 	absorb = mix(absorb, alpine_absorb, alpine * lake); scatter = mix(scatter, alpine_scatter, alpine * lake);
+	// the surf stirs up sand: the shallows of an open beach are murky grey-green, clearer on a calm day
+	float stirred = shore.w > 0.05 ? smoothstep(0.05, 0.3, shore.w) * (1.0 - smoothstep(25.0, 110.0, shore.x)) * (0.3 + 0.7 * smoothstep(0.15, 0.8, surf_size(shore.w))) : 0.0;
+	absorb = mix(absorb, vec3(1.05, 0.72, 0.95), stirred);
+	scatter = mix(scatter, vec3(0.060, 0.074, 0.058), stirred);
 	vec3 through = exp(-absorb * path);
 	vec3 bottom = textureLod(screen_tex, ruv, clamp(path * 0.35, 0.0, 3.0)).rgb;
 	// light through thin crests
@@ -238,16 +269,18 @@ void fragment() {
 	}
 
 	// ---- foam: a thin lap line at the shore, whitecaps where a windy sea folds
-	vec2 fw = world + (vec2(noise(world * 0.9 + TIME * 0.1), noise(world * 0.9 + 17.0 - TIME * 0.1)) - 0.5) * 1.6;
+	vec2 fw = world + (vec2(noise(world * 0.9 + TIME * 0.1), noise(world * 0.9 + 17.0 - TIME * 0.1)) - 0.5) * 0.7;
 	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	float lace = noise(turn * fw * 1.7) * 0.4 + noise(turn * turn * fw * 4.3 - TIME * 0.2) * 0.3 + noise(fw * 11.0) * 0.18 + noise(turn * fw * 27.0) * 0.12;
 	float lap = (1.0 - smoothstep(0.0, 0.10 + 0.25 * sea * smoothstep(2.0, 12.0, water_wind), edge_depth + (lace - 0.5) * 0.12)) * mix(0.35, 0.8, sea);
 	float cap = smoothstep(0.0, 0.35, folds - (1.0 - lace) * 0.75 + 0.2) * smoothstep(0.02, 0.2, folds);   // solid when young, lace as it dies
+	cap = max(cap, smoothstep(0.0, 0.35, breakers.x - (1.0 - lace) * 0.75 + 0.1));
+	cap = max(cap, 0.7 * smoothstep(0.0, 0.4, breakers.y - (1.0 - lace) * 1.05 + 0.22) * smoothstep(0.03, 0.2, breakers.y));
 	float foam = clamp(max(lap * smoothstep(0.35, 0.6, lace), cap), 0.0, 1.0) * 0.9;
 	// far off the caps are smaller than a pixel: only their share of white is left (Monahan)
 	foam = max(foam, clamp(3.8e-6 * pow(wind, 3.4) * 2.0, 0.0, 0.10) * smoothstep(100.0, 500.0, dist) * smoothstep(60.0, 900.0, room.x));
 
-	ALBEDO = mix(scatter * (1.0 - through) * (1.0 - fresnel), vec3(0.75, 0.78, 0.78), foam);
+	ALBEDO = mix(scatter * (1.0 - through) * (1.0 - fresnel), vec3(0.60, 0.63, 0.63) * (0.72 + 0.5 * lace), foam);
 	BACKLIGHT = vec3(0.004, 0.075, 0.060) * thin * thin * (1.0 - foam);
 	EMISSION = (bottom * through * (1.0 - fresnel) + mix(night_sky, hit.rgb, hit.a) * fresnel) * (1.0 - foam);
 	white = foam;

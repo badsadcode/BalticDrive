@@ -78,6 +78,10 @@ sky_tint={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
 }
+surf_reach={
+"type": "float",
+"value": 0.2
+}
 ocean_time={
 "type": "float",
 "value": 0.0

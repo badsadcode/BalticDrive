@@ -2311,3 +2311,24 @@ Tom on D140: "Much better, go on with the next step." Then: "Water looks so wet,
   low views from a boat and a lake shore. Cost: about 1 to 1.5 ms a frame in most views.
 * Correction to D140: the sea is the sum of 17,068 waves, counted.
 * Trap: built-ins such as CAMERA_POSITION_WORLD don't exist in a Godot shader's own functions: pass them in.
+
+## D142 — Surf on the Baltic's beaches, and real beaches for it (15 Dec; Tom: "Yes, surf's up")
+* **One shore field** (`Game/World/Shores.cs`): metres out from the open sea's waterline, the way out, how open the coast
+  is and the sea's level there. Worked out per map tile on first use, from the pack's own water and ground: no rebuild.
+  Openness follows sixteen ways out, the first 300 m cell by cell (a breakwater is thinner than any bigger stride:
+  Hel's harbour had surf in it), then at 0.3, 1, 3 and 8 km. Harbours and lagoons stay calm.
+* **The seabed:** the map's beds drop to 3 m within 6 m of the waterline, where no wave can break. Near open sea the bed
+  now follows the two-thirds power curve sandy shores settle into (Dean), 3 m deep some 125 m out. On land sand eases
+  down to the water, never with a dip behind the waterline (the run-up spilled into one). Ground, collision and plants
+  all use it (`MapContext.Height`, `TerrainBuilder`).
+* **The surf** (`Shaders/Water/Surf.gdshaderinc`): a wave every 6 s, its speed sqrt(g h), so waves close up and swing
+  round to face the beach by themselves. Each wave has its own height, differing along its crest. Taller than 0.75 of
+  the depth it breaks, in patches, in a gale nearly all along. Then the run-up: quick up, slow back, in step with it.
+* **Looks:** pale sand instead of brown earth (also inland, wherever the map says sand); wet, dark and shining as high
+  as the surf reaches in this wind; shallows stirred up grey-green, clearer on calm days. The first try was Jamaica.
+* Nothing grows within 14 m of an open beach's waterline: reeds keep to still water.
+* Trap: the map's sea is not level. It lies from -0.25 to about +0.1 m along the coast (the survey averaged over 60 m), so every
+  beach carries its own.
+* Cost: about the same as before the surf (9 to 13 ms a frame in all at the beach, RTX 3080); none over 25 ms gliding along it.
+* Views: `surf_*` in the water test; `--profile` prints the heights across the beach.
+* Seen, not fixed: the pier in Sopot is drawn as a strip of land with a road on it.

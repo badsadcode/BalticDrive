@@ -9,10 +9,13 @@ render_mode cull_back, diffuse_burley;
 #include "res://Shaders/common.gdshaderinc"
 
 global uniform float wetness;
+global uniform float surf_reach;   // how high the surf wets the beach (m), D142
 
 varying vec3 wpos;
 varying vec3 wnrm;
 varying float paved_m;   // UV2.x: paved ground (car parks, yards), D57
+varying float sea_y;     // UV.x: the sea's surface at a beach (m), D142
+varying float sand_m;    // UV2.y: sand (D142)
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -38,6 +41,8 @@ void vertex() {
 	vec3 wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	wnrm = dot(wn, wn) > 1e-12 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
 	paved_m = UV2.x;
+	sand_m = UV2.y;
+	sea_y = UV.x;
 }
 
 void fragment() {
@@ -90,6 +95,11 @@ void fragment() {
 	float pave_m = smoothstep(0.3, 0.7, paved_m + (n_fine - 0.5) * 0.15);
 	col = mix(col, paving, pave_m);
 
+	// sand (D142): pale Baltic quartz, wind ripples, darker damp hollows
+	float sand = smoothstep(0.3, 0.7, sand_m + (n_fine - 0.5) * 0.35);
+	vec3 beach = mix(vec3(0.300, 0.265, 0.200), vec3(0.380, 0.340, 0.262), n_mid) * (0.86 + 0.16 * n_fine + 0.14 * (n_grain - 0.5));
+	col = mix(col, beach, sand);
+
 	// steep ground turns to earth and rock
 	float slope = 1.0 - wnrm.y;
 	vec3 rock = mix(vec3(0.10, 0.095, 0.085), vec3(0.17, 0.16, 0.145), n_mid) * (0.75 + 0.5 * n_fine);
@@ -101,9 +111,12 @@ void fragment() {
 	col = mix(col, mud, shore);
 
 	float wet = max(wetness, shore * 0.8);
+	// the sea keeps the foot of the beach wet, with a ragged edge where the last big wave gave up
+	float soaked = sand * (1.0 - smoothstep(0.55, 1.1, (wpos.y - sea_y) / max(surf_reach, 0.04) + (n_mid - 0.5) * 0.5 + (n_fine - 0.5) * 0.15)) * step(wpos.y, 1.6);
 	// (clamped: on distant tiles a few pixels came out invalid — NaN or out of range — and the tone mapper and colour
 	// grade turned them into magenta, green and blue specks on the horizon, D24)
-	ALBEDO = clamp(col * mix(1.0, 0.62, wet) * cloud_shade(wpos.xz, TIME), vec3(0.0), vec3(1.0));
+	ALBEDO = clamp(col * mix(1.0, 0.62, wet) * mix(1.0, 0.52, soaked) * cloud_shade(wpos.xz, TIME), vec3(0.0), vec3(1.0));
 	ROUGHNESS = mix(mix(0.96, 0.88, pave_m), 0.4, wet * (0.4 + 0.6 * max(dirt_m, pave_m)));
-	SPECULAR = 0.25;
+	ROUGHNESS = mix(ROUGHNESS, 0.30, soaked);      // a film of water: the sky lies on it
+	SPECULAR = mix(0.25, 0.3, soaked);
 }

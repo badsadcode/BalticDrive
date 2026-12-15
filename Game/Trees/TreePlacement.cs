@@ -242,6 +242,7 @@ public static class TreePlacement
         var tile = world.Data.TileAt(wx, wz);
         float tlx = (float)(wx - tile.OriginX), tlz = (float)(wz - tile.OriginZ);
         if (!shallow && !float.IsNaN(tile.WaterAt(tlx, tlz))) return;
+        if (world.Shores.At(wx, wz) is { Beach: true, Off: > -14f }) return;   // nothing grows in the surf (D142): reeds keep to still water
         float y;
         if (ctx != null)
         {

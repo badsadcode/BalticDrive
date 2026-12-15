@@ -333,6 +333,9 @@ public sealed class Tests
         ("vistula", -23328, 605280, 9, 0, -8, 11, 0.4f, 4), ("morskie_oko", 5150, 979104, 60, 0, -15, 12, 0.2f, 3),
         ("boat_noon", -86000, 356000, 5, 300, -6, 13, 0.4f, 8), ("boat_storm", -86000, 356000, 6.5f, 30, -6, 14, 0.95f, 15),
         ("lake_low", 199456, 443220, 4.2f, 20, -10, 10, 0.4f, 6),
+        ("surf_calm", -90858, 360662, 2.0f, 265, -6, 9, 0.3f, 2.5f), ("surf_breeze", -90858, 360662, 2.0f, 265, -6, 13, 0.35f, 8),
+        ("surf_storm", -90858, 360662, 2.0f, 265, -6, 14, 0.95f, 16), ("surf_above", -90858, 360670, 45, 270, -22, 12, 0.35f, 10),
+        ("surf_sunset", -90858, 360662, 2.0f, 60, -5, 19.2, 0.35f, 6),
         ("night", 199456, 443220, 7, 0, -5, 23.5, 0.3f, 3),
     };
     private int _waterShot = -1;
@@ -383,6 +386,12 @@ public sealed class Tests
         do _waterShot++; while (_waterShot < WaterShots.Length && only != null && !only.Contains(WaterShots[_waterShot].Name));
         if (_waterShot >= WaterShots.Length) { Log.Info("Test", "done"); _main.GetTree().Quit(); return; }
         var s = WaterShots[_waterShot];
+        if (Main.Args.ContainsKey("profile") && _main.World is { } mw)      // the beach straight south of the spot (D142)
+            for (int i = -40; i <= 60; i += 5)
+            {
+                var sp = mw.Shores.At(s.X, s.Z + i);
+                Log.Info("Test", $"profile {s.Name} {i,4} m: ground {mw.Ground(s.X, s.Z + i):0.00}, beach {mw.Height(s.X, s.Z + i):0.00}, water {mw.Water(s.X, s.Z + i):0.00}, off {sp.Off:0.0}, open {sp.Open:0.00}");
+            }
         _main.Teleport(s.X, s.Z, s.Above, s.Yaw, s.Pitch);
         var a = _main.Atmosphere;
         a.Hour = s.Hour; a.WeatherDrift = false; a.Coverage = s.Clouds; a.FixedWaterWind = s.Wind;

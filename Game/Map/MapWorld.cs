@@ -235,6 +235,7 @@ public sealed class MapContext
     {
         var tile = TileFor(lx, lz, out float tlx, out float tlz);
         float h = tile.GroundAt(tlx, tlz);
+        if (h < 4f && !tile.Empty) h = World.Shores.Shape(tile.OriginX + tlx, tile.OriginZ + tlz, h, tile.LandBlend(tlx, tlz, MapWorld.SandLut));
         dirt = tile.Empty ? 0f : tile.LandBlend(tlx, tlz, MapWorld.DirtLut);
         float edge = NearestGroundRoad(lx, lz, out float roadY, out var road);
         if (Junctions.Count > 0)
@@ -346,10 +347,14 @@ public sealed class MapWorld
 {
     public readonly MapData Data;
 
-    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); }
+    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); }
 
     /// <summary>Which water is sea, river, big lake, forest lake or reedy pond (D139).</summary>
     public readonly World.Waters? Waters;
+
+    /// <summary>The open sea's beaches (D142).</summary>
+    public readonly World.Shores Shores;
+    public static readonly float[] SandLut = Lut((MapLand.Sand, 1f));
 
     // Per land class: how wooded, how cultivated and how bare the ground is.
     public static readonly float[] ForestLut = Lut((MapLand.Forest, 1f), (MapLand.Residential, 0.13f), (MapLand.Park, 0.32f),

@@ -21,13 +21,17 @@ public sealed class TerrainTileData
     public required Vector3[] Vertices { get; init; }
     public required Vector3[] Normals { get; init; }
     public required Color[] Colors { get; init; }
-    /// <summary>UV2.x: paved ground 0..1 (D57).</summary>
+    /// <summary>UV.x: the sea's surface (m) at a beach (D142).</summary>
+    public required Vector2[] Uv { get; init; }
+    /// <summary>UV2.x: paved ground 0..1 (D57), y: sand (D142).</summary>
     public required Vector2[] Uv2 { get; init; }
     public required int[] Indices { get; init; }
     public Vector3[]? WaterVertices { get; init; }
     /// <summary>Per water vertex: R = depth / 20 m, G = kind (0.5 lake: Thornwake's water shader), B = plume.</summary>
     public Color[]? WaterColors { get; init; }
     public Vector2[]? WaterUvs { get; init; }
+    /// <summary>Four per water vertex: metres out from the beach, the way out x, z, how open the coast is (D142).</summary>
+    public float[]? WaterShore { get; init; }
     public int[]? WaterIndices { get; init; }
     /// <summary>Ground triangles for collision (level 0 only), 3 vertices each.</summary>
     public Vector3[]? CollisionFaces { get; init; }
@@ -47,6 +51,8 @@ public static class TerrainBuilder
     /// <summary>Levels whose ground follows the road beds (tiles up to 256 m, 8 m spacing): the road meshes are drawn
     /// within their range only.</summary>
     public const int RoadLevels = 2;
+    /// <summary>Levels that know the beaches (D142): about 2 km around.</summary>
+    public const int ShoreLevels = 4;
     private const float RoadDepress = 0.18f; // ground sunk under a carriageway so the road ribbon never fights it
 
     [ThreadStatic] private static MapContext? _ctx;
@@ -62,6 +68,10 @@ public static class TerrainBuilder
         var color = new Color[Side * Side];
         var paved = new float[Side * Side];
         var water = new float[Side * Side];
+        var sand = new float[Side * Side];
+        var sea = new float[Side * Side];      // the sea's surface at a beach
+        Array.Fill(sea, Shores.SeaLevel);
+        var shore = key.Level <= ShoreLevels ? new Shores.Point[Side * Side] : null;
         bool anyWater = false;
 
         MapContext? ctx = null;
@@ -84,7 +94,9 @@ public static class TerrainBuilder
                     double wx = x0 + lx, wz = z0 + lz;
                     var tile = world.Data.TileAt(wx, wz);
                     float tlx = (float)(wx - tile.OriginX), tlz = (float)(wz - tile.OriginZ);
-                    h[j * S + i] = tile.GroundAt(tlx, tlz);
+                    float g = tile.GroundAt(tlx, tlz);
+                    if (g < 4f && key.Level <= ShoreLevels && !tile.Empty) g = world.Shores.Shape(wx, wz, g, tile.LandBlend(tlx, tlz, MapWorld.SandLut));
+                    h[j * S + i] = g;
                     dirt = inner && !tile.Empty ? tile.LandBlend(tlx, tlz, MapWorld.DirtLut) : 0f;
                 }
                 if (!inner) continue;
@@ -100,6 +112,20 @@ public static class TerrainBuilder
                     paved[v] = tile.Empty ? 0f : tile.LandBlend(tlx, tlz, MapWorld.PavedLut);
                     color[v].B *= 1f - paved[v];   // no gravel verges beside roads in a car park (D57)
                     float wl = tile.WaterAt(tlx, tlz);
+                    sand[v] = tile.Empty ? 0f : tile.LandBlend(tlx, tlz, MapWorld.SandLut);
+                    if (shore != null && h[j * S + i] < 4f)
+                    {
+                        var sp = shore[v] = world.Shores.At(wx, wz);
+                        if (sp.Beach)
+                        {
+                            sea[v] = sp.Level;
+                            // the sea's bed is sand, and the sheet reaches under the beach for the waves' run-up
+                            float s = Mathf.SmoothStep(0.05f, 0.25f, sp.Open) * Mathf.SmoothStep(-5f, 1f, sp.Off);
+                            sand[v] = MathF.Max(sand[v], s);
+                            color[v].A *= 1 - sand[v];
+                            if (float.IsNaN(wl) && sp.Off > -16f) wl = sp.Level;
+                        }
+                    }
                     water[v] = wl;
                     if (!float.IsNaN(wl)) anyWater = true;
                 }
@@ -111,6 +137,7 @@ public static class TerrainBuilder
         var normals = new Vector3[Side * Side + skirt];
         var colors = new Color[Side * Side + skirt];
         var uv2 = new Vector2[Side * Side + skirt];
+        var uv = new Vector2[Side * Side + skirt];
         for (int j = 0; j < Side; j++)
             for (int i = 0; i < Side; i++)
             {
@@ -119,7 +146,8 @@ public static class TerrainBuilder
                 float dx = h[s + 1] - h[s - 1], dz = h[s + S] - h[s - S];
                 normals[v] = new Vector3(-dx, 2f * spacing, -dz).Normalized();
                 colors[v] = color[v];
-                uv2[v] = new Vector2(paved[v], 0f);
+                uv2[v] = new Vector2(paved[v], sand[v]);
+                uv[v] = new Vector2(sea[v], 0f);
             }
         var edge = new int[skirt];
         for (int k = 0; k < Side; k++)
@@ -137,6 +165,7 @@ public static class TerrainBuilder
             normals[Side * Side + e] = normals[src];
             colors[Side * Side + e] = colors[src];
             uv2[Side * Side + e] = uv2[src];
+            uv[Side * Side + e] = uv[src];
         }
 
         var indices = new List<int>(Cells * Cells * 6 + skirt * 12);
@@ -165,13 +194,13 @@ public static class TerrainBuilder
             for (int t = 0; t < Cells * Cells * 6; t++) faces[t] = vertices[indices[t]];
         }
 
-        Vector3[]? wv = null; int[]? wi = null; Color[]? wc = null; Vector2[]? wu = null;
-        if (anyWater) BuildWater(world, x0, z0, water, vertices, spacing, out wv, out wi, out wc, out wu);
+        Vector3[]? wv = null; int[]? wi = null; Color[]? wc = null; Vector2[]? wu = null; float[]? ws = null;
+        if (anyWater) BuildWater(world, x0, z0, water, vertices, spacing, shore, out wv, out wi, out wc, out wu, out ws);
 
         return new TerrainTileData
         {
-            Key = key, Vertices = vertices, Normals = normals, Colors = colors, Uv2 = uv2, Indices = indices.ToArray(),
-            WaterVertices = wv, WaterIndices = wi, WaterColors = wc, WaterUvs = wu, CollisionFaces = faces, BuildMs = watch.Elapsed.TotalMilliseconds,
+            Key = key, Vertices = vertices, Normals = normals, Colors = colors, Uv = uv, Uv2 = uv2, Indices = indices.ToArray(),
+            WaterVertices = wv, WaterIndices = wi, WaterColors = wc, WaterUvs = wu, WaterShore = ws, CollisionFaces = faces, BuildMs = watch.Elapsed.TotalMilliseconds,
         };
     }
 
@@ -179,11 +208,13 @@ public static class TerrainBuilder
     public const int FineParts = 4;
 
     /// <summary>The same water sheet <see cref="FineParts"/> times finer, for the waves near the camera (D141).</summary>
-    public static (Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, int[] Indices) FineWater(TerrainTileData t)
+    public static (Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, float[] Shore, int[] Indices) FineWater(TerrainTileData t)
     {
         const int n = Cells * FineParts, side = n + 1;
         var (wv, wc, wu, wi) = (t.WaterVertices!, t.WaterColors!, t.WaterUvs!, t.WaterIndices!);
         float step = (float)(BaseTile / n);
+        var ws = t.WaterShore!;
+        var sh = new List<float>();
         var map = new int[side * side];
         Array.Fill(map, -1);
         var v = new List<Vector3>(); var col = new List<Color>(); var uv = new List<Vector2>();
@@ -200,6 +231,8 @@ public static class TerrainBuilder
                 v.Add(new Vector3((x0 + i) * step, Mathf.Lerp(Mathf.Lerp(wv[a].Y, wv[b].Y, fx), Mathf.Lerp(wv[c].Y, wv[d].Y, fx), fz), (z0 + j) * step));
                 col.Add(wc[a].Lerp(wc[b], fx).Lerp(wc[c].Lerp(wc[d], fx), fz));
                 uv.Add(wu[a].Lerp(wu[b], fx).Lerp(wu[c].Lerp(wu[d], fx), fz));
+                for (int k = 0; k < 4; k++)
+                    sh.Add(Mathf.Lerp(Mathf.Lerp(ws[a * 4 + k], ws[b * 4 + k], fx), Mathf.Lerp(ws[c * 4 + k], ws[d * 4 + k], fx), fz));
                 return map[m] = v.Count - 1;
             }
             for (int j = 0; j < FineParts; j++)
@@ -209,14 +242,15 @@ public static class TerrainBuilder
                     idx.Add(p); idx.Add(r); idx.Add(s); idx.Add(p); idx.Add(s); idx.Add(u);
                 }
         }
-        return (v.ToArray(), col.ToArray(), uv.ToArray(), idx.ToArray());
+        return (v.ToArray(), col.ToArray(), uv.ToArray(), sh.ToArray(), idx.ToArray());
     }
 
     /// <summary>A water sheet over every cell with at least one wet corner; dry corners take the mean of the wet ones
     /// (the sheet runs a little way up the bank and disappears under the ground there).</summary>
-    private static void BuildWater(MapWorld world, double x0, double z0, float[] level, Vector3[] ground, float spacing,
-        out Vector3[]? vertices, out int[]? indices, out Color[]? colors, out Vector2[]? uvs)
+    private static void BuildWater(MapWorld world, double x0, double z0, float[] level, Vector3[] ground, float spacing, Shores.Point[]? shore,
+        out Vector3[]? vertices, out int[]? indices, out Color[]? colors, out Vector2[]? uvs, out float[]? shores)
     {
+        var sh = new List<float>();
         var map = new int[Side * Side];
         Array.Fill(map, -1);
         var v = new List<Vector3>();
@@ -254,6 +288,12 @@ public static class TerrainBuilder
                     }
                     col.Add(new Color(Math.Clamp((y - ground[c].Y) / 20f, 0f, 1f), kind, wt.Tea * (1 - alpine), wt.Reed * (1 - alpine)));
                     uv.Add(new Vector2(across, alpine));
+                    if (shore != null && shore[c].Beach)
+                    {
+                        var (sx, sz) = world.Shores.Seaward(wx, wz);
+                        sh.Add(shore[c].Off); sh.Add(sx); sh.Add(sz); sh.Add(shore[c].Open);
+                    }
+                    else { sh.Add(1000f); sh.Add(0f); sh.Add(0f); sh.Add(0f); }
                 }
                 idx.Add(map[corner[0]]); idx.Add(map[corner[1]]); idx.Add(map[corner[3]]);
                 idx.Add(map[corner[0]]); idx.Add(map[corner[3]]); idx.Add(map[corner[2]]);
@@ -262,5 +302,6 @@ public static class TerrainBuilder
         indices = v.Count > 0 ? idx.ToArray() : null;
         colors = v.Count > 0 ? col.ToArray() : null;
         uvs = v.Count > 0 ? uv.ToArray() : null;
+        shores = v.Count > 0 ? sh.ToArray() : null;
     }
 }
