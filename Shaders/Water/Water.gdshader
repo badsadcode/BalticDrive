@@ -11,6 +11,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform int ssr_steps = 28;
 uniform float refraction = 0.04;
+uniform float sun_up = 1.0;            // 0 once the sun is down: its light keeps a faint rest all night, and must not glint
 uniform vec3 night_sky = vec3(0.0);   // the night sky's glow (linear): the engine's reflection map has no stars or moonlit clouds
 // Absorption (per metre) and scattered colour (linear) of each character.
 group_uniforms looks;
@@ -300,5 +301,6 @@ void light() {
 	float a = ROUGHNESS * ROUGHNESS, d = nh * nh * (a * a - 1.0) + 1.0;
 	float spread = a * a / (PI * d * d);
 	float shade = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 0.001);
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * nl * spread * shade * (0.02 + 0.98 * pow(1.0 - lh, 5.0)) * (1.0 - white) * SPECULAR_AMOUNT;
+	float there = LIGHT_IS_DIRECTIONAL && LIGHT_COLOR.r > LIGHT_COLOR.b * 1.02 ? sun_up : 1.0;      // (the moon is blue)
+	SPECULAR_LIGHT += there * LIGHT_COLOR * ATTENUATION * nl * spread * shade * (0.02 + 0.98 * pow(1.0 - lh, 5.0)) * (1.0 - white) * SPECULAR_AMOUNT;
 }

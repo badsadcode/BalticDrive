@@ -216,7 +216,7 @@ public partial class Atmosphere : Node3D
         var (fog, scatter, nightFog) = Fog(el);
         Environment.FogLightColor = (fog * Mathf.Clamp(daylight * 1.1f, 0, 1)).Lerp(nightFog, night * .85f);
         Environment.FogSunScatter = scatter;
-        if (_water != null) { var ng = nightFog.SrgbToLinear(); _water.SetShaderParameter("night_sky", new Vector3(ng.R, ng.G, ng.B) * night); }
+        if (_water != null) { var ng = nightFog.SrgbToLinear(); _water.SetShaderParameter("night_sky", new Vector3(ng.R, ng.G, ng.B) * night); _water.SetShaderParameter("sun_up", Mathf.SmoothStep(-3f, 0f, el)); }
         if (Mood) UpdateMood(el);
 
         var toSun = Sun.GlobalTransform.Basis.Z.Normalized();
@@ -314,7 +314,7 @@ public partial class Atmosphere : Node3D
         new(10, .74f, .97f, .6f, 1f, 1f),        // 2 Rich
         new(11, .66f, .88f, .6f, 1f, 1f),        // 3 Deep
     };
-    private DayLook _look = Looks[0];
+    private DayLook _look = Looks[2];      // Tom's pick, 15 Dec
     public int Look { set { _look = Looks[Math.Clamp(value, 0, Looks.Length - 1)]; _gradeOvercast = -1; } }
 
     /// <summary>Set by the look switches on the command line (--grade, --sat, --haze): they win over the mood.</summary>

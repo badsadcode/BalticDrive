@@ -2361,3 +2361,8 @@ near ones 0.33; trees and sky with about a fifth of full colour.
   0.66, thinner haze. Overcast and golden hours keep their own grades. The default stays 0 until he picks.
 * **Plain buildings:** the Noor buildings (D29) are still behind F7 / `--buildings=bb`; by default the towns are grey
   boxes, a large part of "bland". Proposed as the default, Tom's call.
+
+**Tom's pick (15 Dec): "Yes, both."** Rich (`--look=2`) is the default on clear days, and the Noor buildings are on
+from the start (`--buildings=classic` or F7 for the plain ones). Low flight over Warsaw at 30 m/s with them: median and p99
+16.7 ms, 8 of 11,973 frames over 33 ms. Sunset, storm, morning and night looked at too. The sun no longer glints on water
+once it is down: its light keeps a faint orange rest at night (SunEnergyCurve), and the water's own light() showed it.

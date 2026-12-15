@@ -105,7 +105,7 @@ public partial class Main : Node3D
 			int eq = s.IndexOf('=');
 			Args[eq < 0 ? s : s[..eq]] = eq < 0 ? "" : s[(eq + 1)..];
 		}
-		Map.BadBuildingAdapter.Enabled = Args.TryGetValue("buildings", out var bmode) && bmode == "bb";
+		Map.BadBuildingAdapter.Enabled = Args.GetValueOrDefault("buildings", "bb") != "classic";      // the Noor buildings, since D144 (F7 swaps)
 		if (Args.TryGetValue("preset", out var preset)) Map.BadBuildingAdapter.Preset = preset;
 		BalticDrive.OnFoot.BanditNav.Enabled = Args.GetValueOrDefault("nav", "1") != "0";
 		// colour variety of the ground (D60): --hue=0 off, 1 the default
