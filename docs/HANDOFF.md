@@ -25,6 +25,8 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   building: other games' tests pushed free RAM under the watchdog's floor twice.
 * Which water is which (D139): `python tools/osm_import/water_kinds.py` writes `map/poland.water`; run it again after a
   rebuild and hard-link it into `dist/BalticDrive/map`.
+* Piers (D143): `python tools/osm_import/piers.py data/source/poland-261121.osm.pbf map` writes `map/poland.piers`; run it
+  again for a newer extract and hard-link it into `dist/BalticDrive/map`.
 * Water plan: docs/WATER.md (Tom's choices: real Baltic, each lake its own, weather waves; lakes and sea first).
   Trees: docs/TREES.md (Lumen's Polish Landscapes pack, 41 plants; lineup with `--autotest=treelineup`).
 * Next (Tom, 29 Nov): BadCharacters for every character including the player, with look customization; then water

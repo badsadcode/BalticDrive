@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_burley;
 //   COLOR.rgb = base colour, COLOR.a = style: 0 solid, 0.1 wire mesh, 0.2 vertical bars (railing),
 //   0.3 concrete panels, 0.4 brick, 0.5 plaster, 0.6 hedge, 0.7 steel band (guard rail), 0.8 noise barrier panels,
 //   0.9 traffic light lamp (D58: UV2.x = 0 red, 1 amber, 2 green; UV2.y = the cycle's offset in seconds)
+//   1.0 wooden deck (D143: UV = metres along and across the pier)
 //   UV = (metres along the line, metres above the bottom); UV2.x = height of this barrier (m).
 // Wire mesh and bars are cut out (alpha scissor), so you see through a fence.
 
@@ -64,7 +65,7 @@ void fragment() {
 		float rail = step(h - 0.06, uv.y) + step(uv.y, 0.06);
 		float far_cover = mix(1.0, 0.45, smoothstep(20.0, 70.0, dist));
 		alpha = max(max(bar, rail) * step(bayer(FRAGCOORD.xy), far_cover), rail);
-		metal = 0.6; rough = 0.45;
+		metal = 0.6 * (1.0 - smoothstep(0.35, 0.55, col.g)); rough = 0.45;      // (white ones are painted: piers, D143)
 	} else if (s == 3.0) {
 		// concrete panels 2 m wide with a grooved pattern and a seam at each post
 		float seam = smoothstep(0.03, 0.0, abs(fract(uv.x / 2.0) - 0.5) * 2.0 - 0.97);
@@ -93,6 +94,19 @@ void fragment() {
 		// noise barrier: panels 4 m wide, ribbed
 		float seam = smoothstep(0.04, 0.0, abs(fract(uv.x / 4.0) - 0.5) * 2.0 - 0.98);
 		col *= (0.9 + 0.1 * step(0.5, fract(uv.x / 0.15))) * (1.0 - 0.4 * seam);
+	}
+	else if (s == 10.0) {
+		// deck planks, 14 cm wide, lying across the pier, 3 m long, each weathered its own way, a dark gap between
+		float plank = floor(uv.x / 0.14);
+		float run = uv.y / 3.0 + hash(vec2(plank, 7.0));
+		float tone = hash(vec2(plank, floor(run)));
+		col *= mix(0.72, 1.22, tone);
+		col = mix(col, vec3(dot(col, vec3(0.33))) * 1.15, 0.35 + 0.4 * hash(vec2(plank, floor(run) + 31.0)));    // grey with age
+		col *= 0.88 + 0.24 * vnoise(vec2(uv.x * 22.0, uv.y * 1.7) + tone * 40.0);                        // grain
+		float close = 1.0 - smoothstep(12.0, 45.0, dist);
+		float gap = 1.0 - smoothstep(0.02, 0.06, min(fract(uv.x / 0.14), 1.0 - fract(uv.x / 0.14)));
+		float butt = 1.0 - smoothstep(0.001, 0.004, min(fract(run), 1.0 - fract(run)));
+		col *= 1.0 - 0.75 * max(gap, butt) * close - 0.1 * (1.0 - close);
 	}
 	vec3 glow = vec3(0.0);
 	if (s == 9.0) {

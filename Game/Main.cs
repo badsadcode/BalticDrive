@@ -878,7 +878,8 @@ public partial class Main : Node3D
 		foreach (float k in new[] { 0.6f, 1.2f, 1.8f })
 		{
 			var (wx, _, wz) = WorldOrigin.ToWorld(_walker.GlobalPosition + fwd * k);
-			if (float.IsNaN(_world.Water(wx, wz))) continue;
+			// (from a pier's high deck the water is out of reach)
+			if (!(_walker.GlobalPosition.Y - _world.Water(wx, wz) < 2f)) continue;
 			_waterHere = true;
 			_prompt!.Visible = true;
 			_prompt.Text = pack.Count("empty_bottle") > 0 ? Core.Lang.T("p.fill", pack.Count("empty_bottle")) : Core.Lang.T("p.water_nobottle");

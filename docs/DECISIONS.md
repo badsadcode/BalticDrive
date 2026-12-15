@@ -2332,3 +2332,21 @@ Tom on D140: "Much better, go on with the next step." Then: "Water looks so wet,
 * Cost: about the same as before the surf (9 to 13 ms a frame in all at the beach, RTX 3080); none over 25 ms gliding along it.
 * Views: `surf_*` in the water test; `--profile` prints the heights across the beach.
 * Seen, not fixed: the pier in Sopot is drawn as a strip of land with a road on it.
+
+## D143 — Piers: Sopot's, and 14,000 others (15 Dec; Tom: "Fix Sopot pier first")
+Sopot's pier was a strip of earth with a street on it: the importer knew no piers, the streets mapped along it are
+ordinary streets, and the ground is banked up under any street. OpenStreetMap has 17,896 piers in Poland, nearly all
+of them small jetties on lakes, and the game had none.
+* `tools/osm_import/piers.py` writes a sidecar, `map/poland.piers` (1.9 MB): 14,168 decks (touching jetties joined), cut
+  along an 8 m grid, with their outlines and the way the planks lie. Harbour terminals mapped as piers are left out.
+* `Game/Map/Piers.cs`, `PierMesher.cs`: heights are found on first use. Floating stages lie 0.35 m over their water,
+  jetties 0.6 m, big wooden or named piers ("grand", 17 of them) 2.6 m by the sea and 1.2 m elsewhere. A deck eases
+  to the ground where its outline touches land; a grand one only where the land is high, so it crosses the beach on its
+  piles and starts level with the promenade. Plank decks, beams, piles down to the bed, white railings on the grand
+  ones (open where a floating stage joins).
+* Streets and junctions on a pier give way to the deck (`MapContext.Reset`), so no bank of earth. Lamps and buildings
+  mapped on one stand on its deck; plants keep off. `MapWorld.Height` answers with the deck, so nothing drops through.
+* Water colours now ease between the 64 m squares of `poland.water` (a harbour in Gizycko met its lake along a ruler line).
+* `--autotest=pier --start=-92440,392750`: 124 m along Sopot's pier by car, then out onto the deck.
+* Left: piers are drawn within 1 km; beyond that only the far street ribbon marks Sopot's. Big concrete terminals stay land.
+* Seen once, not from this: Godot's "Handle is not initialized" from Resource.Duplicate while the tree pictures bake.

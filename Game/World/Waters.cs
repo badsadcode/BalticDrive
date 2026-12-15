@@ -43,8 +43,8 @@ public sealed class Waters
         return ms.ToArray();
     }
 
-    /// <summary>The water at a world point (thread-safe). Where nothing is known: a small river (streams and ditches have
-    /// only a line in the map), or the open sea when the surface lies at sea level outside the stored tiles.</summary>
+    /// <summary>The water at a world point (thread-safe). Where nothing is known, Unknown: a small stream (they have
+    /// only a line in the map); or the open sea when the surface lies at sea level outside the stored tiles.</summary>
     public Water At(double x, double z, bool openSea)
     {
         if (openSea) return new Water(Kind.Sea, 100_000, 0, 0);
@@ -62,7 +62,27 @@ public sealed class Waters
                 return new Water(kind, kind == Kind.Sea ? 100_000 : MathF.Pow(2, d[p + 1] / 20f), d[p + 2] / 255f, d[p + 3] / 255f);
             }
         }
-        return new Water(Kind.River, 8, 0, 0);
+        return new Water(Kind.Unknown, 8, 0, 0);
+    }
+
+    /// <summary>The water's character for drawing, eased from one 64 m square of the map to the next: kind 0 sea, 0.5 river,
+    /// 1 lake; metres across; tea; reeds. Without it a harbour met its lake along a ruler line (Gizycko, D143).</summary>
+    public (float Kind, float Across, float Tea, float Reed) Blend(double x, double z, Func<double, double, bool> openSea)
+    {
+        double fx = x / Cell - 0.5, fz = z / Cell - 0.5, i0 = Math.Floor(fx), j0 = Math.Floor(fz);
+        float sum = 0, kind = 0, across = 0, tea = 0, reed = 0;
+        for (int j = 0; j < 2; j++)
+            for (int i = 0; i < 2; i++)
+            {
+                double px = (i0 + i + 0.5) * Cell, pz = (j0 + j + 0.5) * Cell;
+                float w = (float)((i == 0 ? 1 - (fx - i0) : fx - i0) * (j == 0 ? 1 - (fz - j0) : fz - j0));
+                var t = At(px, pz, openSea(px, pz));
+                if (w <= 0 || t.Kind == Kind.Unknown) continue;
+                sum += w;
+                kind += w * (t.Kind switch { Kind.Sea => 0f, Kind.River => 0.5f, _ => 1f });
+                across += w * MathF.Log2(MathF.Max(1, t.Across)); tea += w * t.Tea; reed += w * t.Reed;
+            }
+        return sum < 1e-4f ? (0.5f, 8, 0, 0) : (kind / sum, MathF.Pow(2, across / sum), tea / sum, reed / sum);
     }
 
     /// <summary>How much of the sea there is in this water, 0..1: harbours and river mouths blend into it over about a

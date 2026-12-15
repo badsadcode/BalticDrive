@@ -321,6 +321,7 @@ public static class MapMesher
         AddGapFills(ctx, size, lod, geo);
         AddFurniture(ctx, size, lod, geo, collide);
         if (lod <= 1) { AddStreetMarks(ctx, size, geo, collide); AddTramWires(ctx, size, geo); }
+        PierMesher.Add(ctx, size, lod, geo, collide);
         BarrierMesher.AddBarriers(ctx, size, lod, geo.Barriers, collide ? geo.BuildingFaces ??= new List<Vector3>() : null);
         var list = ctx.Buildings;
         for (int i = 0; i < list.Count; i++)
@@ -339,7 +340,11 @@ public static class MapMesher
                 // over water (moored barges, pontoons, quays) a building stands on the surface, not on the carved bed
                 float w = ctx.Water(px, pz);
                 float h = ctx.Height(px, pz, 0f, out _);
-                if (!float.IsNaN(w) && w > h) h = w;
+                if (!float.IsNaN(w) && w > h)
+                {
+                    float deck = ctx.World.Piers.Deck(ctx.Ox + px, ctx.Oz + pz);
+                    h = float.IsNaN(deck) ? w : deck;
+                }
                 gMin = MathF.Min(gMin, h); gMax = MathF.Max(gMax, h);
                 // far terrain shows the natural ground, not the road-shaped one: walls reach down to both
                 float nat = ctx.Ground(px, pz);
@@ -1243,7 +1248,9 @@ public static class MapMesher
             if (ctx.InBuilding(p.X, p.Z, 0.2f)) continue;
             if (!StepOffRoad(ctx, ref p.X, ref p.Z)) continue;
             float y = ctx.Height(p.X, p.Z, 0f, out _);
-            if (!float.IsNaN(ctx.Water(p.X, p.Z))) continue;
+            float onDeck = ctx.World.Piers.Deck(ctx.Ox + p.X, ctx.Oz + p.Z);      // a lamp on a pier (D143)
+            if (!float.IsNaN(onDeck)) y = onDeck;
+            else if (!float.IsNaN(ctx.Water(p.X, p.Z))) continue;
             if (kind is MapPointKind.Well or MapPointKind.Pump or MapPointKind.Spring)
             {
                 // water with the grid dead (D121), the village way: a concrete-ring well with a roof over its crank, a

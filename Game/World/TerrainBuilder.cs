@@ -277,16 +277,16 @@ public static class TerrainBuilder
                     // what water it is (D139, Shaders/Water/Water.gdshader): depth, kind, tea, reed; fetch and alpine
                     double wx = x0 + c % Side * spacing, wz = z0 + c / Side * spacing;
                     bool open = world.Data.IsOpenSea((int)Math.Floor(wx / MapTile.Size), (int)Math.Floor(wz / MapTile.Size));
+                    bool Open(double px, double pz) => world.Data.IsOpenSea((int)Math.Floor(px / MapTile.Size), (int)Math.Floor(pz / MapTile.Size));
                     var wt = world.Waters?.At(wx, wz, open) ?? new Waters.Water(Waters.Kind.Lake, 800, 0, 0.2f);
+                    var (kind, across, tea, reed) = world.Waters?.Blend(wx, wz, Open) ?? (1f, 800f, 0f, 0.2f);
                     float alpine = Mathf.SmoothStep(900f, 1200f, y);   // mountain tarns are clear whatever grows around them
-                    float kind = wt.Kind switch { Waters.Kind.Sea => 0f, Waters.Kind.River => 0.5f, _ => 1f };
-                    float across = wt.Across;
                     if (y < 0.6f && world.Waters != null && (wt.Kind is Waters.Kind.River or Waters.Kind.Unknown || wt.Kind == Waters.Kind.Lake && across < 1000))
                     {
-                        float s = world.Waters.Seaness(wx, wz, (px, pz) => world.Data.IsOpenSea((int)Math.Floor(px / MapTile.Size), (int)Math.Floor(pz / MapTile.Size)));
-                        if (s > 0) { kind = 0.5f * (1 - s); across = Math.Max(across, 600 * s); }
+                        float s = world.Waters.Seaness(wx, wz, Open);
+                        if (s > 0) { kind = MathF.Min(kind, 0.5f * (1 - s)); across = Math.Max(across, 600 * s); }
                     }
-                    col.Add(new Color(Math.Clamp((y - ground[c].Y) / 20f, 0f, 1f), kind, wt.Tea * (1 - alpine), wt.Reed * (1 - alpine)));
+                    col.Add(new Color(Math.Clamp((y - ground[c].Y) / 20f, 0f, 1f), kind, tea * (1 - alpine), reed * (1 - alpine)));
                     uv.Add(new Vector2(across, alpine));
                     if (shore != null && shore[c].Beach)
                     {

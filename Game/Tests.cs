@@ -3437,6 +3437,11 @@ public sealed class Tests
             if (TakeCarTest(delta)) return;
             _take = false;
         }
+        if (Main.Args.GetValueOrDefault("autotest", "") == "pier" && _main.Car is { } pcar)
+        {
+            if (!PierTest(pcar, delta)) { Log.Info("Test", "done"); _main.GetTree().Quit(0); }
+            return;
+        }
         if (_tip && _main.Car is { } tcar)
         {
             if (TipTest(tcar, delta)) return;
@@ -3539,6 +3544,65 @@ public sealed class Tests
     /// <summary>The car through a double lane change (full steer one way, the other, back) at 50, 70 and 90 km/h, a
     /// full-lock turn at 40, and a handbrake turn at 50: the worst roll in each, and whether it went over. True while
     /// running.</summary>
+    // --autotest=pier --start=-92440,392750 (D143): the car set on Sopot's pier, driven along the planks for 12 s, stopped,
+    // and you stepping out onto the deck.
+    private int _pierStage;
+    private double _pierT;
+    private float _pierLow = 1e9f, _pierHigh = -1e9f;
+
+    private bool PierTest(Vehicle.Car car, double delta)
+    {
+        const double ax = -92405, az = 392708, bx = -92085, bz = 392536;       // down the middle of it
+        double dx = bx - ax, dz = bz - az, len = Math.Sqrt(dx * dx + dz * dz); dx /= len; dz /= len;
+        _pierT += delta;
+        if (_pierStage == 0)
+        {
+            if (_settledFor < 2) { _pierT = 0; return true; }
+            float y = _main.World!.Height(ax, az);
+            Log.Info("Test", $"pier: deck at the start {y:0.00} m, further out {_main.World.Height(-92250, 392624.7):0.00} m");
+            car.Warp(new Transform3D(new Basis(Vector3.Up, MathF.Atan2((float)-dx, (float)-dz)), WorldOrigin.ToLocal(ax, y + 0.8f, az)));
+            _pierStage = 1; _pierT = 0;
+            return true;
+        }
+        var (wx, wy, wz) = WorldOrigin.ToWorld(car.GlobalPosition);
+        double along = (wx - ax) * dx + (wz - az) * dz, off = -(wx - ax) * dz + (wz - az) * dx;
+        if (_pierStage == 1)
+        {
+            if (_pierT < 1.5) return true;
+            car.Autopilot = c =>
+            {
+                var (x, _, z) = WorldOrigin.ToWorld(c.GlobalPosition);
+                double ahead = (x - ax) * dx + (z - az) * dz + 15;                       // toward a point 15 m on down the middle
+                var to = new Vector3((float)(ax + dx * ahead - x), 0, (float)(az + dz * ahead - z));
+                return (c.Speed < 12 ? 0.5f : 0f, 0f, Mathf.Clamp((-c.GlobalBasis.Z).Cross(to.Normalized()).Y * 0.8f, -0.35f, 0.35f));
+            };
+            _pierStage = 2; _pierT = 0;
+        }
+        else if (_pierStage == 2)
+        {
+            _pierLow = MathF.Min(_pierLow, (float)wy); _pierHigh = MathF.Max(_pierHigh, (float)wy);
+            if (_pierT > 6 && _pierT - delta <= 6) Shot("pier_drive");
+            if (_pierT < 12 && along < 280) return true;
+            car.Autopilot = c => c.Speed > 0.5f ? (0f, 1f, 0f) : (0f, 0f, 0f);      // (the brake held on is reverse)
+            Log.Info("Test", $"pier: drove {along:0} m in {_pierT:0} s, {off:0.0} m off the middle, the car between {_pierLow:0.00} and {_pierHigh:0.00} m");
+            _pierStage = 3; _pierT = 0;
+        }
+        else if (_pierStage == 3)
+        {
+            if (_pierT < 5) return true;
+            _main.ToggleOnFoot();
+            _pierStage = 4; _pierT = 0;
+        }
+        else if (_pierT > 2)
+        {
+            Shot("pier_on_foot");
+            var (_, y, _) = WorldOrigin.ToWorld(_main.Walker!.GlobalPosition);
+            Log.Info("Test", $"pier: on foot at {y:0.00} m, the deck {_main.World!.Height(wx, wz):0.00} m");
+            return false;
+        }
+        return true;
+    }
+
     private bool TipTest(Vehicle.Car car, double delta)
     {
         if (!_tipStarted)

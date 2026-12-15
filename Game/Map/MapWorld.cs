@@ -90,6 +90,8 @@ public sealed class MapContext
                                 if (!_seen.Add(tileKey | (uint)packed)) continue;
                                 var road = tile.Roads[packed >> 12];
                                 int k = packed & 4095;
+                                // a street mapped along a pier: the deck carries it, not a bank of earth (D143)
+                                if (!road.IsRail && OnPier(tile, (road.X[k] + road.X[k + 1]) * 0.5f, (road.Z[k] + road.Z[k + 1]) * 0.5f)) continue;
                                 Segs.Add(new MapSeg
                                 {
                                     Ax = offX + road.X[k], Az = offZ + road.Z[k], Bx = offX + road.X[k + 1], Bz = offZ + road.Z[k + 1],
@@ -103,6 +105,7 @@ public sealed class MapContext
                             foreach (int ji in jc)
                             {
                                 if (!_seen.Add(tileKey | 0x40000000u | (uint)ji)) continue;
+                                if (OnPier(tile, tile.Junctions[ji].Cx, tile.Junctions[ji].Cz)) continue;
                                 Junctions.Add(new MapJunctionRef { J = tile.Junctions[ji], OffX = offX, OffZ = offZ });
                             }
                         if (withPoints && tile.BarrierCell(cx, cz) is { } brc)
@@ -117,6 +120,9 @@ public sealed class MapContext
                     }
             }
     }
+
+    private bool OnPier(MapTile tile, float tlx, float tlz)
+        => World.Piers.Count > 0 && !float.IsNaN(World.Piers.Deck(tile.OriginX + tlx, tile.OriginZ + tlz));
 
     private MapTile TileFor(float lx, float lz, out float tlx, out float tlz)
     {
@@ -347,13 +353,16 @@ public sealed class MapWorld
 {
     public readonly MapData Data;
 
-    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); }
+    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); Piers = new Piers(this, data.Directory, data.Name); }
 
     /// <summary>Which water is sea, river, big lake, forest lake or reedy pond (D139).</summary>
     public readonly World.Waters? Waters;
 
     /// <summary>The open sea's beaches (D142).</summary>
     public readonly World.Shores Shores;
+
+    /// <summary>Piers and jetties (D143).</summary>
+    public readonly Piers Piers;
     public static readonly float[] SandLut = Lut((MapLand.Sand, 1f));
 
     // Per land class: how wooded, how cultivated and how bare the ground is.
@@ -384,7 +393,12 @@ public sealed class MapWorld
         return c;
     }
 
-    public float Height(double x, double z) => Point(x, z).Height(0, 0, 0, out _);
+    /// <summary>What one stands on at a point: the ground, or a pier's deck over the water.</summary>
+    public float Height(double x, double z)
+    {
+        float deck = Piers.Deck(x, z);
+        return float.IsNaN(deck) ? Point(x, z).Height(0, 0, 0, out _) : deck;
+    }
     public float Ground(double x, double z) => Point(x, z).Ground(0, 0);
     public float Water(double x, double z) => Point(x, z).Water(0, 0);
     public byte LandAt(double x, double z) => Point(x, z).Land(0, 0);
