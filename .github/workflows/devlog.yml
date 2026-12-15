@@ -21,12 +21,27 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: https://badsadcode.github.io/BalticDrive/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: devlog
-      - id: deployment
+      # GitHub often can't find the artifact it has just been given ("No artifacts named github-pages were found"): KM 74
+      # to 76 never went out because of it. So: wait, and try again, twice.
+      - run: sleep 15
+      - id: try1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.try1.outcome == 'failure'
+        run: sleep 45
+      - id: try2
+        if: steps.try1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.try2.outcome == 'failure'
+        run: sleep 90
+      - id: try3
+        if: steps.try2.outcome == 'failure'
         uses: actions/deploy-pages@v4
