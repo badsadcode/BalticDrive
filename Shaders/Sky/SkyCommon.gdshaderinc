@@ -667,6 +667,7 @@ uniform int cloud_cost = 0;
 // inside shaded by its own thickness more gradually — translucent edges and wisps instead of a hard opaque skin.
 uniform int cloud_soft = 0;
 // Cloud shading (setting, D198): 0 = build 101; 1 = smooth (finer light march, softer light-to-shade).
+uniform float cloud_gain = 1.0;   // how bright the clouds are drawn on clear days (D144)
 uniform int cloud_shading = 0;
 // The march through the volume from t0 to t1 along dir (camera-relative): premultiplied light, opacity.
 vec4 cloud_march(vec3 dir, float t0, float t1, float jitter, int max_steps, float min_step, vec3 sun_dir, vec3 sun_col, float day, float mu, float storm) {
@@ -818,7 +819,7 @@ vec4 cloud_march(vec3 dir, float t0, float t1, float jitter, int max_steps, floa
 		trans *= ab;
 		if (trans < 0.015) break;
 	}
-	return vec4(light, 1.0 - trans);
+	return vec4(light * cloud_gain, 1.0 - trans);
 }
 
 vec4 volumetric(vec3 dir, vec3 sun_dir, vec3 sun_col, float day, float mu, float coverage, float storm) {

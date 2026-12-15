@@ -2350,3 +2350,14 @@ of them small jetties on lakes, and the game had none.
 * `--autotest=pier --start=-92440,392750`: 124 m along Sopot's pier by car, then out onto the deck.
 * Left: piers are drawn within 1 km; beyond that only the far street ribbon marks Sopot's. Big concrete terminals stay land.
 * Seen once, not from this: Godot's "Handle is not initialized" from Resource.Duplicate while the tree pictures bake.
+
+## D144 — Why the world looked pale (15 Dec; Tom: "Water is gorgeous. But why does the rest look so pale? It's bland")
+Measured on his screenshot (noon, broken cloud): 44 % of the cloud area pure white and cream; far trees 0.54 bright,
+near ones 0.33; trees and sky with about a fifth of full colour.
+* **Far trees, a bug, fixed:** Lumen's leaves carry their inner shade in the vertex colours and the crown's depth
+  (Canopy.gdshader); the bake of the far pictures left both out. Near and far forest now measure the same (0.31, 0.31).
+* **The look of clear days, Tom's to choose:** `--look=0` as before, `1` Clear, `2` Rich, `3` Deep: whites kept neutral
+  (the Cinematic grade tinted every highlight warm), contrast as an S-curve that can't clip, clouds drawn at 0.80, 0.74 or
+  0.66, thinner haze. Overcast and golden hours keep their own grades. The default stays 0 until he picks.
+* **Plain buildings:** the Noor buildings (D29) are still behind F7 / `--buildings=bb`; by default the towns are grey
+  boxes, a large part of "bland". Proposed as the default, Tom's call.

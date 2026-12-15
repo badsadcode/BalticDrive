@@ -12,7 +12,7 @@ namespace BalticDrive.Sky;
 /// </summary>
 public static class ColorGrading
 {
-    public static readonly string[] Names = { "Natural", "Cinematic", "Fantasy", "Dreamy", "Rustic", "Dark fantasy", "Vintage", "Vibrant", "Baltic" };
+    public static readonly string[] Names = { "Natural", "Cinematic", "Fantasy", "Dreamy", "Rustic", "Dark fantasy", "Vintage", "Vibrant", "Baltic", "Clear", "Rich", "Deep" };
 
     /// <summary>The grading controls of a preset.</summary>
     private readonly record struct Grade(
@@ -26,7 +26,8 @@ public static class ColorGrading
         float ShadowAmount,
         Color Highlights,
         float HighlightAmount,
-        float GreenShift);      // − pulls greens toward yellow-brown (rustic)
+        float GreenShift,       // − pulls greens toward yellow-brown (rustic)
+        bool Soft = false);     // contrast as an S-curve that keeps black and white where they are (D144)
 
     private static Grade For(int preset) => preset switch
     {
@@ -40,6 +41,10 @@ public static class ColorGrading
         // Baltic (D64, a proposal for Tom): grounded and a little cool, honest saturation, olive greens, soft neutral
         // highlights, slightly blue shadows; nothing glows
         8 => new(-.03f, .0f, .9f, 1.06f, .015f, 1.0f, new Color(.18f, .24f, .32f), .1f, new Color(.95f, .93f, .88f), .05f, -.18f),
+        // clear days (D144): whites stay white, the contrast can't burn the clouds out
+        9 => new(0, 0, 1.12f, 1.14f, 0, 1, new Color(.2f, .28f, .36f), .05f, Colors.White, 0, 0, true),                      // Clear
+        10 => new(0, 0, 1.30f, 1.26f, 0, 1, new Color(.16f, .28f, .38f), .07f, Colors.White, 0, 0, true),                    // Rich
+        11 => new(-.02f, 0, 1.14f, 1.36f, 0, 1, new Color(.14f, .24f, .36f), .12f, Colors.White, 0, -.06f, true),            // Deep
         _ => new(0, 0, 1, 1, 0, 1, Colors.Black, 0, Colors.White, 0, 0),
     };
 
@@ -124,7 +129,12 @@ public static class ColorGrading
         c += new Vector3(-g.GreenShift * excess * .6f, g.GreenShift * excess * .5f, 0);
         // Lift / gain, contrast around mid grey (an S-curve-ish linear slope).
         c = new Vector3(g.Lift, g.Lift, g.Lift) + c * (g.Gain - g.Lift);
-        c = (c - new Vector3(.45f, .45f, .45f)) * g.Contrast + new Vector3(.45f, .45f, .45f);
+        if (g.Soft)
+        {
+            float S(float x) { x = Math.Clamp(x, 0, 1); return x + 2 * (g.Contrast - 1) * x * (1 - x) * (2 * x - 1); }
+            c = new Vector3(S(c.X), S(c.Y), S(c.Z));
+        }
+        else c = (c - new Vector3(.45f, .45f, .45f)) * g.Contrast + new Vector3(.45f, .45f, .45f);
         // Saturation around the luma.
         float l = Luma(c);
         c = new Vector3(l, l, l) + (c - new Vector3(l, l, l)) * g.Saturation;

@@ -210,7 +210,7 @@ public partial class Atmosphere : Node3D
         Environment.AmbientLightSkyContribution = light.SkyShare;
         Environment.AmbientLightColor = light.ShadeTint;
         _adapted = Mathf.Lerp(_adapted, Exposure(light, el), 1 - Mathf.Exp(-dt / 1.5f));
-        Environment.TonemapExposure = BaseExposure * _adapted;
+        Environment.TonemapExposure = BaseExposure * _adapted * Mathf.Lerp(1f, _look.Exposure, Math.Max(0, 1 - Overcast - Golden));
         float daylight = Mathf.Clamp(el / 20, .08f, 1);
         float night = 1 - Mathf.SmoothStep(-10, 4, el);
         var (fog, scatter, nightFog) = Fog(el);
@@ -287,19 +287,35 @@ public partial class Atmosphere : Node3D
     {
         float hour = (float)Hour;
         float mist = Mathf.SmoothStep(4.5f, 6.5f, hour) * (1 - Mathf.SmoothStep(8f, 10.5f, hour)) * (0.4f + 0.6f * Overcast + 0.3f);
-        float haze = 1f + 1.3f * Overcast + 2.2f * mist;
+        float clearDay = Math.Max(0, 1 - Overcast - Golden);
+        float haze = Mathf.Lerp(1f, _look.Haze, clearDay) + 1.3f * Overcast + 2.2f * mist;
+        Environment.AdjustmentContrast = Mathf.Lerp(1.06f, _look.Contrast, clearDay);
+        float clouds = Mathf.Lerp(1f, _look.Clouds, clearDay);
+        _sky.SetShaderParameter("cloud_gain", clouds); _cloudsNear.SetShaderParameter("cloud_gain", clouds);
         if (!HazeFixed)
         {
             Environment.FogDensity = .00007f * haze;
-            Environment.FogAerialPerspective = Mathf.Min(1f, .26f * (1f + 0.6f * Overcast + 1.2f * mist));
+            Environment.FogAerialPerspective = Mathf.Min(1f, .26f * (Mathf.Lerp(1f, _look.Haze, clearDay) + 0.6f * Overcast + 1.2f * mist));
         }
         if (!SaturationFixed) Environment.AdjustmentSaturation = Mathf.Lerp(Mathf.Lerp(1.05f, 1.08f, Golden), 0.82f, Overcast);
         if (GradeFixed) return;
         if (Math.Abs(Overcast - _gradeOvercast) < 0.08f && Math.Abs(Golden - _gradeGolden) < 0.08f) return;
         _gradeOvercast = Overcast; _gradeGolden = Golden;
         float clear = Math.Max(0, 1 - Overcast - Golden);
-        Environment.AdjustmentColorCorrection = ColorGrading.Blend(new[] { (8, Overcast), (4, Golden), (1, clear) }, 0.7f);
+        Environment.AdjustmentColorCorrection = ColorGrading.Blend(new[] { (8, Overcast), (4, Golden), (_look.Grade, clear) }, Mathf.Lerp(0.7f, _look.Strength, clear));
     }
+
+    /// <summary>The look of clear days (D144): which grade, how bright the clouds and the picture, how much haze.</summary>
+    private readonly record struct DayLook(int Grade, float Clouds, float Exposure, float Haze, float Contrast, float Strength);
+    private static readonly DayLook[] Looks =
+    {
+        new(1, 1f, 1f, 1f, 1.06f, .7f),          // 0: as until D143
+        new(9, .80f, 1f, .75f, 1f, 1f),          // 1 Clear
+        new(10, .74f, .97f, .6f, 1f, 1f),        // 2 Rich
+        new(11, .66f, .88f, .6f, 1f, 1f),        // 3 Deep
+    };
+    private DayLook _look = Looks[0];
+    public int Look { set { _look = Looks[Math.Clamp(value, 0, Looks.Length - 1)]; _gradeOvercast = -1; } }
 
     /// <summary>Set by the look switches on the command line (--grade, --sat, --haze): they win over the mood.</summary>
     public bool GradeFixed, SaturationFixed, HazeFixed;

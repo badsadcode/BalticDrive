@@ -1527,6 +1527,7 @@ public partial class Main : Node3D
 		var env = _atmosphere.Environment;
 		var inv = System.Globalization.CultureInfo.InvariantCulture;
 		if (Args.TryGetValue("grade", out var g)) { env.AdjustmentColorCorrection = g == "0" ? null : Sky.ColorGrading.Lut(int.Parse(g), .6f); _atmosphere.GradeFixed = true; }
+		if (Args.TryGetValue("look", out var lk)) _atmosphere.Look = int.Parse(lk);
 		if (Args.TryGetValue("volfog", out var v)) env.VolumetricFogEnabled = v != "0";
 		if (Args.TryGetValue("haze", out var hz)) { _atmosphere.HazeFixed = true; env.FogDensity = .00007f * float.Parse(hz, inv); env.FogAerialPerspective = .26f * float.Parse(hz, inv); }
 		if (Args.TryGetValue("sat", out var st)) { env.AdjustmentSaturation = float.Parse(st, inv); _atmosphere.SaturationFixed = true; }

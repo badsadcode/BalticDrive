@@ -160,6 +160,12 @@ public sealed class TreeImpostors
                 texture = (m.GetShaderParameter("pixel_map").AsGodotObject() ?? m.GetShaderParameter("albedo_tex").AsGodotObject()) as Texture2D;
                 var t = m.GetShaderParameter("tint");
                 if (t.VariantType == Variant.Type.Color) tint = t.AsColor();
+                if (m.GetShaderParameter("pixel_map").AsGodotObject() != null)
+                {
+                    bake.SetShaderParameter("leaves", true);
+                    bake.SetShaderParameter("crown_centre", m.GetShaderParameter("crown_centre"));
+                    bake.SetShaderParameter("crown_radius", m.GetShaderParameter("crown_radius"));
+                }
                 break;
         }
         bake.SetShaderParameter("has_texture", texture != null);
