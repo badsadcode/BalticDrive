@@ -27,6 +27,7 @@ public sealed class TerrainTileData
     public Vector3[]? WaterVertices { get; init; }
     /// <summary>Per water vertex: R = depth / 20 m, G = kind (0.5 lake: Thornwake's water shader), B = plume.</summary>
     public Color[]? WaterColors { get; init; }
+    public Vector2[]? WaterUvs { get; init; }
     public int[]? WaterIndices { get; init; }
     /// <summary>Ground triangles for collision (level 0 only), 3 vertices each.</summary>
     public Vector3[]? CollisionFaces { get; init; }
@@ -164,24 +165,26 @@ public static class TerrainBuilder
             for (int t = 0; t < Cells * Cells * 6; t++) faces[t] = vertices[indices[t]];
         }
 
-        Vector3[]? wv = null; int[]? wi = null; Color[]? wc = null;
-        if (anyWater) BuildWater(water, vertices, spacing, out wv, out wi, out wc);
+        Vector3[]? wv = null; int[]? wi = null; Color[]? wc = null; Vector2[]? wu = null;
+        if (anyWater) BuildWater(world, x0, z0, water, vertices, spacing, out wv, out wi, out wc, out wu);
 
         return new TerrainTileData
         {
             Key = key, Vertices = vertices, Normals = normals, Colors = colors, Uv2 = uv2, Indices = indices.ToArray(),
-            WaterVertices = wv, WaterIndices = wi, WaterColors = wc, CollisionFaces = faces, BuildMs = watch.Elapsed.TotalMilliseconds,
+            WaterVertices = wv, WaterIndices = wi, WaterColors = wc, WaterUvs = wu, CollisionFaces = faces, BuildMs = watch.Elapsed.TotalMilliseconds,
         };
     }
 
     /// <summary>A water sheet over every cell with at least one wet corner; dry corners take the mean of the wet ones
     /// (the sheet runs a little way up the bank and disappears under the ground there).</summary>
-    private static void BuildWater(float[] level, Vector3[] ground, float spacing, out Vector3[]? vertices, out int[]? indices, out Color[]? colors)
+    private static void BuildWater(MapWorld world, double x0, double z0, float[] level, Vector3[] ground, float spacing,
+        out Vector3[]? vertices, out int[]? indices, out Color[]? colors, out Vector2[]? uvs)
     {
         var map = new int[Side * Side];
         Array.Fill(map, -1);
         var v = new List<Vector3>();
         var col = new List<Color>();
+        var uv = new List<Vector2>();
         var idx = new List<int>();
         Span<int> corner = stackalloc int[4];
         for (int j = 0; j < Cells; j++)
@@ -200,7 +203,20 @@ public static class TerrainBuilder
                     float y = float.IsNaN(level[c]) ? mean : level[c];
                     map[c] = v.Count;
                     v.Add(new Vector3(c % Side * spacing, y, c / Side * spacing));
-                    col.Add(new Color(Math.Clamp((y - ground[c].Y) / 20f, 0f, 1f), 0.5f, 0f, 1f));
+                    // what water it is (D139, Shaders/Water/Water.gdshader): depth, kind, tea, reed; fetch and alpine
+                    double wx = x0 + c % Side * spacing, wz = z0 + c / Side * spacing;
+                    bool open = world.Data.IsOpenSea((int)Math.Floor(wx / MapTile.Size), (int)Math.Floor(wz / MapTile.Size));
+                    var wt = world.Waters?.At(wx, wz, open) ?? new Waters.Water(Waters.Kind.Lake, 800, 0, 0.2f);
+                    float alpine = Mathf.SmoothStep(900f, 1200f, y);   // mountain tarns are clear whatever grows around them
+                    float kind = wt.Kind switch { Waters.Kind.Sea => 0f, Waters.Kind.River => 0.5f, _ => 1f };
+                    float across = wt.Across;
+                    if (y < 0.6f && world.Waters != null && (wt.Kind is Waters.Kind.River or Waters.Kind.Unknown || wt.Kind == Waters.Kind.Lake && across < 1000))
+                    {
+                        float s = world.Waters.Seaness(wx, wz, (px, pz) => world.Data.IsOpenSea((int)Math.Floor(px / MapTile.Size), (int)Math.Floor(pz / MapTile.Size)));
+                        if (s > 0) { kind = 0.5f * (1 - s); across = Math.Max(across, 600 * s); }
+                    }
+                    col.Add(new Color(Math.Clamp((y - ground[c].Y) / 20f, 0f, 1f), kind, wt.Tea * (1 - alpine), wt.Reed * (1 - alpine)));
+                    uv.Add(new Vector2(across, alpine));
                 }
                 idx.Add(map[corner[0]]); idx.Add(map[corner[1]]); idx.Add(map[corner[3]]);
                 idx.Add(map[corner[0]]); idx.Add(map[corner[3]]); idx.Add(map[corner[2]]);
@@ -208,5 +224,6 @@ public static class TerrainBuilder
         vertices = v.Count > 0 ? v.ToArray() : null;
         indices = v.Count > 0 ? idx.ToArray() : null;
         colors = v.Count > 0 ? col.ToArray() : null;
+        uvs = v.Count > 0 ? uv.ToArray() : null;
     }
 }

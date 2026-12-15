@@ -220,6 +220,7 @@ public partial class TerrainStreamer : Node3D
             Array.Fill(up, Vector3.Up);
             w[(int)Mesh.ArrayType.Normal] = up;
             if (data.WaterColors != null) w[(int)Mesh.ArrayType.Color] = data.WaterColors;
+            if (data.WaterUvs != null) w[(int)Mesh.ArrayType.TexUV] = data.WaterUvs;
             w[(int)Mesh.ArrayType.Index] = wi;
             var wm = new ArrayMesh();
             wm.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, w);

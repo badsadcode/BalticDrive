@@ -1,0 +1,225 @@
+// Baltic Drive's water (D139), written from scratch: the Baltic, lakes each in its own colour, rivers (still without
+// their current). Layers: waves (Waves.gdshaderinc) as geometry near and slopes everywhere; slopes too small for a pixel
+// become roughness, so the sun's path spreads and nothing sparkles; the engine's own sky and sun reflected, shores and
+// trees by a screen-space march; the body of the water lit by the sun (shadows lie on it), coloured by what it
+// absorbs and scatters; refraction of the bed; a thin lap line and whitecaps.
+// Vertex data: COLOR.r depth / 20 m, g kind (0 sea, 0.5 river, 1 lake), b tea, a reed; UV.x fetch (m), UV.y alpine 0..1.
+shader_type spatial;
+render_mode blend_mix, cull_back, depth_draw_never;
+#include "res://Shaders/Water/Waves.gdshaderinc"
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform int ssr_steps = 28;
+uniform float refraction = 0.04;
+uniform vec3 night_sky = vec3(0.0);   // the night sky's glow (linear): the engine's reflection map has no stars or moonlit clouds
+// Absorption (per metre) and scattered colour (linear) of each character.
+group_uniforms looks;
+uniform vec3 sea_absorb = vec3(0.50, 0.17, 0.22);
+uniform vec3 sea_scatter = vec3(0.016, 0.044, 0.044);
+uniform vec3 clear_absorb = vec3(0.42, 0.11, 0.10);
+uniform vec3 clear_scatter = vec3(0.006, 0.036, 0.042);
+uniform vec3 tea_absorb = vec3(0.55, 1.25, 2.8);
+uniform vec3 tea_scatter = vec3(0.020, 0.0105, 0.003);
+uniform vec3 reed_absorb = vec3(0.95, 0.60, 1.35);
+uniform vec3 reed_scatter = vec3(0.026, 0.034, 0.011);
+uniform vec3 river_absorb = vec3(0.85, 0.65, 1.05);
+uniform vec3 river_scatter = vec3(0.026, 0.032, 0.020);
+uniform vec3 alpine_absorb = vec3(0.45, 0.07, 0.11);
+uniform vec3 alpine_scatter = vec3(0.003, 0.040, 0.036);
+group_uniforms;
+global uniform vec2 world_offset;
+global uniform float caustic_light;
+
+varying vec2 flat_xz;      // the point before the waves moved it (scene metres)
+varying vec3 look;         // kind, tea, reed
+varying vec2 room;         // fetch, alpine
+varying float bed;         // depth at the vertex (m)
+varying float lift;        // wave height here (m)
+varying float white;       // foam, for light()
+
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+// The wind arrives in patches: ruffled water beside glassy water, drifting slowly (cat's paws).
+float gusts(vec2 world) {
+	float g = noise(world / 170.0 + TIME * 0.012) * 0.65 + noise(world / 47.0 - TIME * 0.03) * 0.35;
+	return mix(0.55, 1.3, smoothstep(0.25, 0.75, g));
+}
+
+// The sum's straight wave fronts bent a little, so they never weave a visible lattice.
+vec2 bent(vec2 scene) {
+	vec2 w = mod(scene + mod(world_offset, 4096.0), 4096.0);
+	vec2 far = vec2(noise(w / 150.0), noise(w / 150.0 + 31.7)) - 0.5, near = vec2(noise(w / 23.0 + 7.1), noise(w / 23.0 + 53.9)) - 0.5;
+	vec2 small = vec2(noise(w / 4.1 + 3.3), noise(w / 4.1 + 91.0)) - 0.5;
+	vec2 tiny = vec2(noise(w / 1.1 + 13.0), noise(w / 1.1 + 71.0)) - 0.5;
+	return scene + far * 22.0 + near * 3.4 + small * 0.9 + tiny * 0.28;
+}
+
+void vertex() {
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	flat_xz = world.xz;
+	look = COLOR.gba;
+	room = UV;
+	bed = COLOR.r * 20.0;
+	// the long waves move the surface itself; a wave needs a few vertices, and the mesh coarsens with distance
+	float spacing = max(2.0, length(world - CAMERA_POSITION_WORLD) / 24.0);
+	float kp = peak_k(water_wind, room.x);
+	vec3 move = vec3(0.0);
+	vec2 q = bent(world.xz);
+	for (int i = 0; i < WAVES; i++) {
+		float k = wave[i].z;
+		float fit = smoothstep(3.0, 6.0, 6.2832 / k / spacing);
+		if (fit <= 0.0) break;             // sorted long to short
+		float a = wave_steep(k, kp, water_wind) / k * fit * (1.0 - exp(-k * bed * 2.0));
+		float th = k * dot(wave[i].xy, q) + wave[i].w;
+		move.y += a * sin(th);
+		move.xz += wave[i].xy * a * cos(th) * 0.9;     // toward the crests: peaked tops, flat troughs
+	}
+	lift = move.y;
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(move, 0.0)).xyz;
+}
+
+// (the sky has depth 0: infinitely far, which would turn pixels into NaN and bloom into white blobs)
+vec3 view_at(vec2 uv, float raw, mat4 inv_proj) { vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, max(raw, 0.000002), 1.0); return v.xyz / v.w; }
+
+void fragment() {
+	float dist = length(VERTEX);
+	vec3 to_eye_w = normalize((INV_VIEW_MATRIX * vec4(-VERTEX, 0.0)).xyz);
+	float cos_eye = max(to_eye_w.y, 0.001);
+	vec2 world = mod(flat_xz + mod(world_offset, 4096.0), 4096.0);
+	float wind = water_wind * gusts(world);
+
+	// ---- slopes: what a pixel can still resolve bends the surface, the rest makes it rough
+	float foot = dist * 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y / sqrt(max(cos_eye, 0.02));
+	float kp = peak_k(water_wind, room.x);
+	vec2 slope = vec2(0.0);
+	vec2 q = bent(flat_xz);
+	float hidden = 0.0006 + 0.0011 * wind;             // ripples shorter than the sum's shortest
+	float squeeze = 0.0;                               // how far the surface is folding (whitecaps)
+	for (int i = 0; i < WAVES; i++) {
+		float k = wave[i].z;
+		float s = wave_steep(k, kp, k < 1.5 ? water_wind : wind);
+		float seen = 1.0 - smoothstep(0.6, 2.6, k * foot);
+		hidden += 0.5 * s * s * (1.0 - seen * seen);
+		if (seen <= 0.0) continue;
+		float th = k * dot(wave[i].xy, q) + wave[i].w;
+		slope += wave[i].xy * s * cos(th) * seen;
+		squeeze += s * sin(th) * seen;
+	}
+	// toward the horizon we see the sides of the waves that face us, not the average flat sea: without this, far water
+	// mirrors the palest sky above the horizon and goes white
+	vec2 eye_flat = normalize(to_eye_w.xz + 1e-5);
+	float lean = 0.25 * hidden / (cos_eye + 0.6 * sqrt(hidden) + 0.02);
+	vec3 n_world = normalize(vec3(-slope.x + eye_flat.x * lean, 1.0, -slope.y + eye_flat.y * lean));
+	if (dot(n_world, to_eye_w) < 0.03) n_world = normalize(n_world + to_eye_w * (0.03 - dot(n_world, to_eye_w)));
+	vec3 n = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
+	NORMAL = n;
+	float facing = clamp(dot(n, normalize(-VERTEX)), 0.0, 1.0);
+	float rough = sqrt(sqrt(hidden));
+	float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 5.0) / (1.0 + 10.0 * hidden);
+
+	// ---- what's behind the surface
+	vec3 behind = view_at(SCREEN_UV, texture(depth_tex, SCREEN_UV).r, INV_PROJECTION_MATRIX);
+	float straight = max(0.0, length(behind) - dist);
+	float edge_depth = straight * cos_eye;
+	vec2 bend = (VIEW_MATRIX * vec4(n_world.x, 0.0, n_world.z, 0.0)).xy * refraction * clamp(edge_depth * 2.0, 0.0, 1.0) / (1.0 + dist * 0.02);
+	vec2 ruv = clamp(SCREEN_UV + vec2(bend.x, -bend.y), vec2(0.001), vec2(0.999));
+	vec3 rb = view_at(ruv, texture(depth_tex, ruv).r, INV_PROJECTION_MATRIX);
+	if (rb.z > VERTEX.z) { ruv = SCREEN_UV; rb = behind; }
+	float path = max(0.0, length(rb) - dist);
+	float deep = path * cos_eye;
+	path = min(path * (1.0 + 0.9 * deep * deep), 300.0);                  // the map's beds stop at 3 m; real ones don't
+
+	// ---- the water's character
+	// clamped: at the edges of far triangles the interpolation overshoots, and a negative absorption over a long path
+	// is an infinite light
+	vec3 l = clamp(look, 0.0, 1.0);
+	float alpine = clamp(room.y, 0.0, 1.0);
+	float sea = 1.0 - smoothstep(0.1, 0.4, l.x), lake = smoothstep(0.6, 0.9, l.x), river = 1.0 - sea - lake;
+	vec3 absorb = sea_absorb * sea + clear_absorb * lake + river_absorb * river;
+	vec3 scatter = sea_scatter * sea + clear_scatter * lake + river_scatter * river;
+	absorb = mix(absorb, reed_absorb, l.z * lake); scatter = mix(scatter, reed_scatter, l.z * lake);
+	absorb = mix(absorb, tea_absorb, l.y * lake); scatter = mix(scatter, tea_scatter, l.y * lake);
+	absorb = mix(absorb, alpine_absorb, alpine * lake); scatter = mix(scatter, alpine_scatter, alpine * lake);
+	vec3 through = exp(-absorb * path);
+	vec3 bottom = textureLod(screen_tex, ruv, clamp(path * 0.35, 0.0, 3.0)).rgb;
+	// light through thin crests
+	float thin = smoothstep(0.05, 0.9, lift) * (sea + lake * 0.5);
+
+	// ---- reflections: shores and trees on screen; where nothing is hit, the engine's sky
+	vec3 ray_w = (INV_VIEW_MATRIX * vec4(reflect(normalize(VERTEX), n), 0.0)).xyz;
+	ray_w.y = max(ray_w.y, 0.015);                    // a ray off a steep wave would dive and "reflect" the bed
+	vec3 ray = normalize((VIEW_MATRIX * vec4(ray_w, 0.0)).xyz);
+	float surface_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	vec4 hit = vec4(0.0);
+	float stride = 0.4 + dist * 0.02;
+	vec3 at = VERTEX + ray * stride * (0.5 + 0.5 * hash(FRAGCOORD.xy));
+	for (int i = 0; i < ssr_steps; i++) {
+		at += ray * stride;
+		stride *= 1.22;
+		vec4 c = PROJECTION_MATRIX * vec4(at, 1.0);
+		if (c.w <= 0.0) break;
+		vec2 uv = c.xy / c.w * 0.5 + 0.5;
+		if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) break;
+		float raw = texture(depth_tex, uv).r;
+		if (raw <= 0.000001) continue;                // sky
+		vec3 there = view_at(uv, raw, INV_PROJECTION_MATRIX);
+		if ((INV_VIEW_MATRIX * vec4(there, 1.0)).y < surface_y + 0.05 + 0.003 * length(there)) continue;   // the bed seen through the water; far depths are coarse
+		float gap = there.z - at.z;
+		if (gap > 0.0 && gap < stride * 2.0 + 0.5) {
+			vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - uv);
+			hit = vec4(textureLod(screen_tex, uv, clamp((rough - 0.2) * 6.0, 0.0, 3.0)).rgb, e.x * e.y);
+			break;
+		}
+	}
+
+	// the sky itself, as drawn on screen (real clouds, stars); rougher water blurs past what the screen's mips can do
+	vec4 c = PROJECTION_MATRIX * vec4(ray, 0.0);
+	vec2 sky_uv = c.xy / max(c.w, 1e-4) * 0.5 + 0.5;
+	// each ripple mirrors a whole sweep of sky within a few pixels: blur by how fast it sweeps, or every cloud edge
+	// becomes a thin ring (taken here, outside the branch: derivatives need all four pixels)
+	float sweep = log2(max(length(fwidth(sky_uv) * VIEWPORT_SIZE), 1.0));
+	if (hit.a <= 0.0) {
+		vec2 uv = sky_uv;
+		uv.x = 1.0 - abs(1.0 - mod(uv.x, 2.0));       // past the sides: folded back; clouds are forgiving, a fade is not
+		if (c.w > 0.0 && uv.y > 0.0 && uv.y < 1.0 && texture(depth_tex, uv).r <= 0.000001) {
+			float e = smoothstep(0.0, 0.3, uv.y);              // (0 is the top of the screen)
+			vec3 s = textureLod(screen_tex, uv, clamp(max(rough * 8.0, sweep + 0.5), 0.0, 6.0)).rgb;
+			hit = vec4(min(s, vec3(1.5)), e * (1.0 - smoothstep(0.30, 0.50, rough)));   // the sun's own glitter comes from light()
+		}
+	}
+
+	// ---- foam: a thin lap line at the shore, whitecaps where a windy sea folds
+	vec2 fw = world + (vec2(noise(world * 0.9 + TIME * 0.1), noise(world * 0.9 + 17.0 - TIME * 0.1)) - 0.5) * 1.6;
+	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float lace = noise(turn * fw * 1.7) * 0.4 + noise(turn * turn * fw * 4.3 - TIME * 0.2) * 0.3 + noise(fw * 11.0) * 0.18 + noise(turn * fw * 27.0) * 0.12;
+	float lap = (1.0 - smoothstep(0.0, 0.10 + 0.25 * sea * smoothstep(2.0, 12.0, water_wind), edge_depth + (lace - 0.5) * 0.12)) * mix(0.35, 0.8, sea);
+	float cap = smoothstep(0.30, 0.62, squeeze + (lace - 0.5) * 0.35) * smoothstep(5.5, 13.0, wind) * smoothstep(60.0, 900.0, room.x);
+	float foam = clamp(max(lap * smoothstep(0.35, 0.6, lace), cap * smoothstep(0.38, 0.62, lace)), 0.0, 1.0) * 0.9;
+	// far off the caps are smaller than a pixel: only their share of white is left (Monahan)
+	foam = max(foam, clamp(3.8e-6 * pow(wind, 3.4) * 2.0, 0.0, 0.10) * smoothstep(100.0, 500.0, dist) * smoothstep(60.0, 900.0, room.x));
+
+	ALBEDO = mix(scatter * (1.0 - through) * (1.0 - fresnel), vec3(0.75, 0.78, 0.78), foam);
+	BACKLIGHT = vec3(0.004, 0.075, 0.060) * thin * thin * (1.0 - foam);
+	EMISSION = (bottom * through * (1.0 - fresnel) + mix(night_sky, hit.rgb, hit.a) * fresnel) * (1.0 - foam);
+	white = foam;
+	SPECULAR = 0.354 * sqrt(1.0 - hit.a) * (1.0 - foam);   // F0 0.02; Godot derives the grazing reflection from it too
+	ROUGHNESS = mix(clamp(rough, 0.04, 0.6), 0.9, foam);
+	METALLIC = 0.0;
+	ALPHA = smoothstep(0.0, 0.05, edge_depth);
+}
+
+// The sun (and moon, lamps): as the engine's, but the glitter does not depend on SPECULAR, which here only fades the
+// reflection map where the screen gave a better reflection.
+void light() {
+	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0), nv = max(dot(NORMAL, VIEW), 0.001);
+	vec3 h = normalize(LIGHT + VIEW);
+	float nh = clamp(dot(NORMAL, h), 0.0, 1.0), lh = clamp(dot(LIGHT, h), 0.0, 1.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (nl + BACKLIGHT * (1.0 - nl)) / PI;
+	float a = ROUGHNESS * ROUGHNESS, d = nh * nh * (a * a - 1.0) + 1.0;
+	float spread = a * a / (PI * d * d);
+	float shade = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 0.001);
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * nl * spread * shade * (0.02 + 0.98 * pow(1.0 - lh, 5.0)) * (1.0 - white) * SPECULAR_AMOUNT;
+}

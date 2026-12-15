@@ -320,6 +320,53 @@ public sealed class Tests
         return false;
     }
 
+    // --autotest=water (D139): the same water, hours and winds every time, so every change is compared like for like.
+    // name, world x, z, metres above the ground, yaw, pitch, hour, cloud cover, wind (m/s)
+    private static readonly (string Name, double X, double Z, float Above, float Yaw, float Pitch, double Hour, float Clouds, float Wind)[] WaterShots =
+    {
+        ("beach_noon", -90858, 360640, 6, 250, -8, 12, 0.3f, 6), ("beach_storm", -90858, 360640, 6, 250, -8, 13, 0.95f, 15),
+        ("sea_noon", -86000, 356000, 9, 0, -7, 12, 0.3f, 6), ("sea_calm_dawn", -86000, 356000, 9, 300, -5, 5.2, 0.35f, 1.5f),
+        ("sea_storm", -86000, 356000, 9, 0, -5, 14, 0.97f, 16), ("sea_sunset", -86000, 356000, 9, 60, -4, 19.3, 0.35f, 5),
+        ("sea_high", -77313, 375180, 500, 20, -14, 10.5, 0.4f, 7),
+        ("walne_noon", 199456, 443220, 7, 0, -7, 12, 0.35f, 4), ("walne_calm", 199456, 443220, 7, 0, -7, 6, 0.3f, 1),
+        ("wigry_high", 201016, 438709, 120, 0, -20, 10.5, 0.4f, 5), ("forest_lake", 205792, 443520, 8, 0, -8, 11, 0.3f, 3),
+        ("vistula", -23328, 605280, 9, 0, -8, 11, 0.4f, 4), ("morskie_oko", 5150, 979104, 60, 0, -15, 12, 0.2f, 3),
+        ("night", 199456, 443220, 7, 0, -5, 23.5, 0.3f, 3),
+    };
+    private int _waterShot = -1;
+    private double _waterT, _waterGpu;
+    private int _waterFrames;
+    private bool _waterPlaced;
+
+    /// <summary>--autotest=water [--only=name,name]: the fixed water views, with the GPU time of each.</summary>
+    private void WaterTest(double delta)
+    {
+        var only = Main.Args.TryGetValue("only", out var o) ? o.Split(',') : null;
+        var vp = _main.GetViewport().GetViewportRid();
+        if (_waterShot >= 0)
+        {
+            if (_settledFor < 1.0) { _waterT = 0; _waterGpu = 0; _waterFrames = 0; return; }
+            if (!_waterPlaced)   // again, now that the ground here is known
+            {
+                var w = WaterShots[_waterShot];
+                _main.Teleport(w.X, w.Z, w.Above, w.Yaw, w.Pitch);
+                _waterPlaced = true; _settledFor = 0; return;
+            }
+            _waterT += delta; _waterGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); _waterFrames++;
+            if (_waterT < 1.5) return;
+            Shot("water_" + WaterShots[_waterShot].Name);
+            Log.Info("Test", $"water: {WaterShots[_waterShot].Name}: GPU {_waterGpu / _waterFrames:0.0} ms");
+        }
+        else RenderingServer.ViewportSetMeasureRenderTime(vp, true);
+        do _waterShot++; while (_waterShot < WaterShots.Length && only != null && !only.Contains(WaterShots[_waterShot].Name));
+        if (_waterShot >= WaterShots.Length) { Log.Info("Test", "done"); _main.GetTree().Quit(); return; }
+        var s = WaterShots[_waterShot];
+        _main.Teleport(s.X, s.Z, s.Above, s.Yaw, s.Pitch);
+        var a = _main.Atmosphere;
+        a.Hour = s.Hour; a.WeatherDrift = false; a.Coverage = s.Clouds; a.FixedWaterWind = s.Wind;
+        _settledFor = 0; _waterT = 0; _waterGpu = 0; _waterFrames = 0; _waterPlaced = false;
+    }
+
     private double _treesT = -1;
     private bool _treesLook;
     private int _treesStep;
@@ -3070,6 +3117,7 @@ public sealed class Tests
         if (Main.Args.GetValueOrDefault("autotest", "") == "knockdown") { KnockdownTest(delta); return; }
         if (Main.Args.GetValueOrDefault("autotest", "") == "interior") { InteriorTest(delta); return; }
         if (Main.Args.GetValueOrDefault("autotest", "") == "roadscan") { if (_settledFor > 1) { RoadScan(); _main.GetTree().Quit(); } return; }
+        if (Main.Args.GetValueOrDefault("autotest", "") == "water") { if (_waterShot >= 0 || _settledFor > 1) WaterTest(delta); return; }
         if (_view < _views.Count && _views.Count > 0)
         {
             // --sandbox-menu: the settings menu open over the views, to photograph it (D103)

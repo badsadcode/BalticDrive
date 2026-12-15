@@ -27,11 +27,14 @@ between the big ones. We copy what makes them work, never their art:
 Kept engine-neutral in its maths and data (Baltic Drive 2 moves to NoorEngine), so the same water can serve River
 and later projects.
 
-## What we have (and why it starts from scratch)
-`Shaders/water.gdshader` came from Thornwake: refraction, absorption, caustics, SSR, foam, Gerstner waves. In
+## What we had (and why it started from scratch)
+The old `water.gdshader` came from Thornwake: refraction, absorption, caustics, SSR, foam, Gerstner waves. In
 Baltic Drive it never gets its wave uniforms (no waves at all), every water vertex says "lake", and the sky it
 reflects is two constant colours, which is why far water turns white. The water mesh is the terrain's own (2 m near,
 coarser far), too coarse and too tile-bound for real waves.
+
+**15 Dec: steps 1–3 done, 4 begun (D139).** Next: the fine mesh that follows the camera, bigger and choppier waves,
+foam that lingers.
 
 ## Steps (each ends with screenshots for Tom)
 1. **Look-dev views:** a self-test with fixed shots (a Baltic beach at Hel/Jastarnia, open sea, Walne, a forest

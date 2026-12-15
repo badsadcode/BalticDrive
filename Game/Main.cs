@@ -1460,6 +1460,7 @@ public partial class Main : Node3D
 			var (gx, gy, gz) = WorldOrigin.ToWorld(cam);
 			_grass.Update(gx, gz, (float)gy - _world.Height(gx, gz));
 		}
+		_atmosphere.Waters = _world?.Waters;
 		_atmosphere.Update(delta, GetViewport().GetCamera3D());
 		_camera.GroundHeight = _world.Height(fx, fz);
 		RenderingServer.GlobalShaderParameterSet("ocean_time", (float)(Time.GetTicksMsec() / 1000.0));
@@ -1517,6 +1518,7 @@ public partial class Main : Node3D
 		if (Args.TryGetValue("hour", out var h)) _atmosphere.Hour = double.Parse(h, System.Globalization.CultureInfo.InvariantCulture);
 		if (Args.TryGetValue("day", out var d)) _atmosphere.DayOfYear = double.Parse(d, System.Globalization.CultureInfo.InvariantCulture);
 		if (Args.TryGetValue("jump", out var jmp)) _atmosphere.AdvanceClock(double.Parse(jmp, System.Globalization.CultureInfo.InvariantCulture));
+		if (Args.TryGetValue("wind", out var wd)) _atmosphere.FixedWaterWind = float.Parse(wd, System.Globalization.CultureInfo.InvariantCulture);
 		if (Args.TryGetValue("clouds", out var c)) { _atmosphere.Coverage = float.Parse(c, System.Globalization.CultureInfo.InvariantCulture); _atmosphere.WeatherDrift = false; }
 		if (Args.GetValueOrDefault("mood", "1") == "0") _atmosphere.Mood = false;
 		AddChild(_atmosphere);

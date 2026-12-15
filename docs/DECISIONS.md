@@ -2255,3 +2255,27 @@ The rifle's bolt clip, BadGun's "Cycle", came in from the import looping: Godot'
 whose name ends in "cycle" or "loop" loop. So after every shot the bolt kept being worked until a reload replaced the
 clip. Weapons now sets every clip of a BadGun gun to play once when the gun is taken out. The shoot test logs the gun's
 clip state after the shot: Cycle ends at 0.67 s, Fire at 0.32 s, all three guns reload.
+
+## D139 — The water, from scratch: which water is which, waves from the wind, the real sky mirrored (15 Dec)
+Steps 1–3 of docs/WATER.md, and the start of 4. Thornwake's shader (two constant sky colours, one kind of water, no
+waves) is gone; `Shaders/Water/` replaces it.
+* **Fixed views:** `--autotest=water` (with `--fly`; `--only=name,name` for some): 14 places, hours, skies and winds,
+  with each one's GPU time, so every change is compared like for like.
+* **Which water is which:** `tools/osm_import/water_kinds.py` writes a sidecar, `map/poland.water` (6 MB, 64 m cells:
+  sea / river / lake, metres across, tea, reeds), from the same sources as the pack. A sidecar because a tile format
+  bump means days of rebuilding. Above 900–1200 m tea and reeds fade out (Morskie Oko). Harbours and river mouths at
+  sea level blend into the sea over a kilometre.
+* **Waves:** 28 sine waves from 70 m to 17 cm, each at its own deep-water speed, sized by wind and fetch (JONSWAP peak,
+  Cox–Munk slopes). The long ones move the mesh, all of them tilt the light. No FFT yet: this needs no compute, and the
+  same sum works in both shader stages. Phases are worked out on the CPU in doubles (the world is 700 km wide). Fronts
+  are bent by noise, or the sum weaves a lattice. What's too small for a pixel becomes roughness.
+* **Reflections:** shores and trees by a screen march; then the sky as drawn on screen, clouds and stars included; the
+  engine's sky map only for what's out of the picture (it has no night sky by design). Sky past the sides is folded
+  back: a fade to the map showed as dark edges. Blurred by how fast a ripple sweeps the sky, or cloud edges make rings.
+* **A wind over the water** of its own: light at night and dawn, fresher in the afternoon, strong under a closed sky
+  (`--wind=` fixes it). The trees keep theirs: their sway is time x wind, so a changing wind would make them race.
+* Traps: SPECULAR sets Godot's grazing reflection too (below about 0.35 the sea goes dark); interpolation overshoots at
+  far triangle edges, and a negative absorption over a long path is an infinite light (white blobs): clamp first.
+* Cost: the same as the old water within a millisecond in the comparable views (sea 7–10 ms a frame in all).
+* Left: light seams where tiles of different detail meet, grainy edges on tree reflections close to the shore, blobby
+  whitecaps. Steps 4 and 5 (a fine mesh that follows the camera, foam with memory, surf) are where they go away.

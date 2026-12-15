@@ -346,7 +346,10 @@ public sealed class MapWorld
 {
     public readonly MapData Data;
 
-    public MapWorld(MapData data) { Data = data; }
+    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); }
+
+    /// <summary>Which water is sea, river, big lake, forest lake or reedy pond (D139).</summary>
+    public readonly World.Waters? Waters;
 
     // Per land class: how wooded, how cultivated and how bare the ground is.
     public static readonly float[] ForestLut = Lut((MapLand.Forest, 1f), (MapLand.Residential, 0.13f), (MapLand.Park, 0.32f),

@@ -23,6 +23,8 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   zip, ODbL); the pack gets `poland.sea` (open-sea tiles). Heights are cached per tile in
   `data/work/poland2/heights_<dem>_tiles_v1`; the rebuild with the sea took 47 min. Close Godot editors while
   building: other games' tests pushed free RAM under the watchdog's floor twice.
+* Which water is which (D139): `python tools/osm_import/water_kinds.py` writes `map/poland.water`; run it again after a
+  rebuild and hard-link it into `dist/BalticDrive/map`.
 * Water plan: docs/WATER.md (Tom's choices: real Baltic, each lake its own, weather waves; lakes and sea first).
   Trees: docs/TREES.md (Lumen's Polish Landscapes pack, 41 plants; lineup with `--autotest=treelineup`).
 * Next (Tom, 29 Nov): BadCharacters for every character including the player, with look customization; then water
@@ -193,7 +195,7 @@ storks; per-car handling (`GameData/cars.json`), parked cars, trucks, wrecks you
     about kerb height and paving look first.
 * Sky (D23): Thornwake's volumetric sky, sun and light are in; weather, rain, mist, moon phases, forest rays and
   biome moods are not. Look switches for testing: --grade=N (0 off), --volfog=0, --haze=F, --sat=F.
-* Rivers use the lake water style; flow direction from OSM waterways is not fed to the shader yet.
+* Rivers have their own water colour (D139) but no current; flow direction from OSM waterways is not fed to the shader yet.
 * `MapRouter` / `MapRoute` / `Navigation` keep world positions as floats: fine within a region (6 cm at 700 km), must
   become doubles before routes cross the Baltic.
 * Junctions have their own surfaces (D11); roundabouts and slip roads have not been checked closely.

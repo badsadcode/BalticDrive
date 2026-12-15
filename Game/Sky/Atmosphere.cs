@@ -52,6 +52,13 @@ public partial class Atmosphere : Node3D
     private const float BaseExposure = .95f * 1.15f;   // natural look at exposure 1
     private Vector2 _windDir = new Vector2(0.75f, 0.45f).Normalized();
     private const float WindSpeed = 7f;                // m/s at the ground (clouds ride ~1.35× that)
+    /// <summary>The wind over the water (m/s, D139): light at night and dawn, fresher in the afternoon, strong under a
+    /// closed sky; eased over minutes. The trees and clouds keep <see cref="WindSpeed"/> for now (their swing is phased by
+    /// time x wind, so a wind that changes would make it race). <c>--wind</c> and the water test fix it.</summary>
+    public float WaterWind { get; private set; } = 5;
+    public float? FixedWaterWind;
+    public Vector2 WindDirection => _windDir;
+    public Waters? Waters;
     private double _cloudJump;                          // game seconds the clock jumped since the last frame
 
     /// <summary>Moves the clock by <paramref name="hours"/>; the clouds drift and change as if that time had passed.</summary>
@@ -134,7 +141,7 @@ public partial class Atmosphere : Node3D
         _shafts = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/Sky/SunShafts.gdshader"), RenderPriority = 100 };
         _shafts.SetShaderParameter("intensity", .6f);
         _shafts.SetShaderParameter("contrast", .15f);
-        // the water (one shared material): its sky fallback and sun follow the hour
+        // the water (one shared material): its waves follow the wind
         _water = GD.Load<Material>("res://Shaders/water.tres") as ShaderMaterial;
     }
 
@@ -184,6 +191,8 @@ public partial class Atmosphere : Node3D
             Coverage = (float)Math.Clamp(w, 0.08, 0.98);
         }
         Overcast = Mathf.SmoothStep(0.62f, 0.92f, Coverage);
+        float dayWind = 1.5f + 4f * Mathf.SmoothStep(6f, 14f, (float)Hour) * (1 - Mathf.SmoothStep(17f, 22f, (float)Hour)) + 9f * Overcast;
+        WaterWind = FixedWaterWind ?? Mathf.Lerp(WaterWind, dayWind, 1 - Mathf.Exp(-dt / 60f));
         Golden = (1 - Mathf.SmoothStep(5f, 22f, el)) * Mathf.SmoothStep(-1.5f, 3f, el) * (1 - Overcast);
         // under a closed sky the sun is a glow, the shade brighter and greyer
         if (Mood)
@@ -207,6 +216,7 @@ public partial class Atmosphere : Node3D
         var (fog, scatter, nightFog) = Fog(el);
         Environment.FogLightColor = (fog * Mathf.Clamp(daylight * 1.1f, 0, 1)).Lerp(nightFog, night * .85f);
         Environment.FogSunScatter = scatter;
+        if (_water != null) { var ng = nightFog.SrgbToLinear(); _water.SetShaderParameter("night_sky", new Vector3(ng.R, ng.G, ng.B) * night); }
         if (Mood) UpdateMood(el);
 
         var toSun = Sun.GlobalTransform.Basis.Z.Normalized();
@@ -225,19 +235,7 @@ public partial class Atmosphere : Node3D
         RenderingServer.GlobalShaderParameterSet("wind", new Vector4(_windDir.X, WindSpeed / 8, _windDir.Y, .3f));
         RenderingServer.GlobalShaderParameterSet("caustic_light", Mathf.SmoothStep(2, 30, el));
         _shafts.SetShaderParameter("sun_direction", toSun);
-        if (_water != null)
-        {
-            // Thornwake's UpdateWaterSky: the reflected sky darkens with the sun and warms its horizon at a low sun
-            float day = Mathf.Clamp(Mathf.Sin(Mathf.DegToRad(Mathf.Max(el, -4))) * 4 + .35f, .08f, 1);
-            var horizon = new Color(.68f, .75f, .78f);
-            horizon = horizon.Lerp(horizon * new Color(1.25f, .95f, .75f), (1 - Mathf.SmoothStep(3, 25, el)) * (1 - night));
-            var zenith = new Color(.29f, .45f, .62f);
-            float dark = Mathf.Lerp(1, .12f, night);   // (a moonless night: Thornwake's moon is not ported yet)
-            _water.SetShaderParameter("sky_horizon", horizon * day * dark);
-            _water.SetShaderParameter("sky_zenith", zenith * day * dark);
-            _water.SetShaderParameter("sun_direction", toSun);
-            _water.SetShaderParameter("sun_color", Sun.LightColor * Sun.LightEnergy);
-        }
+        if (_water != null && Waters != null) Waters.Update(_water, delta, _windDir, WaterWind);   // the waves follow the wind (D139)
         _shafts.SetShaderParameter("sun_color", Sun.LightColor);
 
         // clouds drift with the wind; layers on their own winds (high cirrus slow and veered, low scud fast). They run on
