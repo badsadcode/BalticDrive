@@ -131,6 +131,7 @@ public sealed class Rivers
         {
             var w = waters.At(x, z, false);
             if (w.Kind is Waters.Kind.Lake or Waters.Kind.Sea) return 0;
+            if (w.Kind == Waters.Kind.Unknown && _world.Streams.At(x, z, out _)) return 0;      // a brook: Streams knows better
             across = w.Across;
         }
         return Smooth(StonyFrom, StonyAll, At(x, z, across).Fall);
@@ -160,7 +161,7 @@ public sealed class Rivers
 
     private static float Smooth(float a, float b, float x) { x = Math.Clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
 
-    private static float Noise(double x, double z, int salt)
+    internal static float Noise(double x, double z, int salt)
     {
         double ix = Math.Floor(x), iz = Math.Floor(z);
         float u = (float)(x - ix), v = (float)(z - iz);

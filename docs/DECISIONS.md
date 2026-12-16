@@ -2428,3 +2428,17 @@ The map digs every river 3 m deep. No new data and no rebuild: the bed is shaped
 * Left: weirs and waterfalls, eddies behind bridge piers, the current pushing cars and people.
 * Seen on the way, older than this: streams (2 to 3 m) are narrower than the 8 m water grid, so in Poronin one is a muddy hollow
   with a few stones. They need a water ribbon of their own along the lines in `poland.flow`.
+
+## D148 — Small streams (16 Dec; Tom: "Small streams")
+Streams of 2 to 3 m fell through the 8 m water grid: a muddy hollow with a few puddles. Now each has a channel and its own water.
+* **Data:** `tools/osm_import/streams.py` writes a sidecar, `map/poland.streams` (55 MB, under 5 minutes): 248,965 waterways under
+  10 m wide, 122,048 km. Their water lies in the lowest ground within 5 m of the line, passes under road banks, and never runs uphill
+  (isotonic regression over the whole way); 3,051 drawn upstream are turned round. Packs untouched.
+* **Ground** (`Game/World/Streams.cs`): a channel 3 m wide or more (the ground's grid is 2 m) cut in after the roads are shaped, whose
+  verges reach 9 m and had filled in every brook beside one. Under a road the ground stays: a culvert.
+* **Water:** strips using the rivers' own shader, with their speed from the fall; beyond the finest ground (about 150 m) they lie on the
+  surface, and past some 500 m they aren't drawn. The old puddles are gone.
+* Steep ones (from 4 to 14 m a km) get cobbles and small boulders (D147); lowland ones silt, grass to the edge, reeds. Silt under water is dark: pale,
+  a brook looked like a path from above. No parked cars, wrecks or trees in them.
+* Cost: no frame over 25 ms gliding along five of them.
+* Left: no little bridges or culvert mouths; OSM's ditches and drains aren't in the data; tunnelled streams are left out.

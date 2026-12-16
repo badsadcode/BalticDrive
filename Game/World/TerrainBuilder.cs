@@ -35,12 +35,17 @@ public sealed class TerrainTileData
     /// <summary>Four per water vertex: the current east and south (m/s), the fall (m per m), spare (D146).</summary>
     public float[]? WaterFlow { get; init; }
     public int[]? WaterIndices { get; init; }
+    /// <summary>The strips of water along the streams (D148).</summary>
+    public StreamMesh? Streams { get; init; }
     /// <summary>Boulders and stones of a mountain river (D147).</summary>
     public RiverStones.Stones? Stones { get; init; }
     /// <summary>Ground triangles for collision (level 0 only), 3 vertices each.</summary>
     public Vector3[]? CollisionFaces { get; init; }
     public double BuildMs { get; init; }
 }
+
+/// <summary>Streams' water (D148), laid out as the water sheet is.</summary>
+public sealed record StreamMesh(Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, float[] Shore, float[] Flow, int[] Indices);
 
 /// <summary>
 /// Builds one LOD tile of the real ground: a 33×33 grid (from 2 m spacing at level 0 to 256 m at level 7) with skirts
@@ -76,6 +81,7 @@ public static class TerrainBuilder
         var sea = new float[Side * Side];      // the sea's surface at a beach
         Array.Fill(sea, Shores.SeaLevel);
         var stones = new float[Side * Side];
+        bool brooks = key.Level <= ShoreLevels && world.Streams.Any(x0, z0, size);
         bool stony = key.Level <= ShoreLevels && world.Rivers.AnyStony(x0, z0, size);
         var shore = key.Level <= ShoreLevels ? new Shores.Point[Side * Side] : null;
         bool anyWater = false;
@@ -85,6 +91,7 @@ public static class TerrainBuilder
         {
             ctx = _ctx;
             if (ctx == null || ctx.World != world) _ctx = ctx = new MapContext(world);
+            ctx.Channels = key.Level == 0;
             ctx.Reset(x0, z0, -spacing, -spacing, (float)size + spacing, (float)size + spacing, withPoints: false);
         }
 
@@ -119,6 +126,15 @@ public static class TerrainBuilder
                     paved[v] = tile.Empty ? 0f : tile.LandBlend(tlx, tlz, MapWorld.PavedLut);
                     color[v].B *= 1f - paved[v];   // no gravel verges beside roads in a car park (D57)
                     float wl = tile.WaterAt(tlx, tlz);
+                    Streams.Near brook = default;
+                    bool near = brooks && world.Streams.At(wx, wz, out brook);
+                    if (near && world.Streams.Puddle(wx, wz, wl))
+                    {
+                        wl = float.NaN;
+                        // mud no wider than the stream itself, instead of the land cover's smear
+                        color[v].A = key.Level > RoadLevels ? color[v].A : 1 - Mathf.SmoothStep(-0.1f, 0.4f + 0.5f * spacing, brook.Edge);
+                    }
+                    else if (near && float.IsNaN(wl) && key.Level <= RoadLevels) color[v].A = 1 - Mathf.SmoothStep(-0.1f, 0.4f + 0.5f * spacing, brook.Edge);
                     sand[v] = tile.Empty ? 0f : tile.LandBlend(tlx, tlz, MapWorld.SandLut);
                     if (shore != null && h[j * S + i] < 4f)
                     {
@@ -137,6 +153,11 @@ public static class TerrainBuilder
                     {
                         sea[v] = float.IsNaN(wl) ? h[j * S + i] : wl;
                         stones[v] = world.Rivers.Pebbles(wx, wz, h[j * S + i], wl);
+                    }
+                    if (near && float.IsNaN(wl) && key.Level <= RoadLevels && brook.Level > 3)
+                    {
+                        sea[v] = brook.Level;
+                        stones[v] = Streams.Stony(brook.Fall) * (1 - Mathf.SmoothStep(-0.1f, 0.5f + 0.5f * spacing, brook.Edge));
                     }
                     water[v] = wl;
                     if (!float.IsNaN(wl)) anyWater = true;
@@ -206,7 +227,7 @@ public static class TerrainBuilder
             for (int t = 0; t < Cells * Cells * 6; t++) faces[t] = vertices[indices[t]];
         }
         RiverStones.Stones? laid = null;
-        if (stony && anyWater && key.Level <= RiverStones.Levels)
+        if ((stony && anyWater || brooks) && key.Level <= RiverStones.Levels)
         {
             var bumps = faces != null ? new List<Vector3>(faces) : null;
             laid = RiverStones.Place(world, key, ctx!, bumps);
@@ -216,11 +237,60 @@ public static class TerrainBuilder
         Vector3[]? wv = null; int[]? wi = null; Color[]? wc = null; Vector2[]? wu = null; float[]? ws = null; float[]? wf = null;
         if (anyWater) BuildWater(world, x0, z0, water, vertices, spacing, shore, out wv, out wi, out wc, out wu, out ws, out wf, key.Level <= ShoreLevels);
 
+        var strips = brooks && key.Level <= RoadLevels ? BuildStreams(world, ctx!, key, vertices, spacing) : null;
+
         return new TerrainTileData
         {
-            Key = key, Vertices = vertices, Normals = normals, Colors = colors, Uv = uv, Uv2 = uv2, Indices = indices.ToArray(),
+            Streams = strips, Key = key, Vertices = vertices, Normals = normals, Colors = colors, Uv = uv, Uv2 = uv2, Indices = indices.ToArray(),
             WaterVertices = wv, WaterIndices = wi, WaterColors = wc, WaterUvs = wu, WaterShore = ws, WaterFlow = wf, CollisionFaces = faces, Stones = laid, BuildMs = watch.Elapsed.TotalMilliseconds,
         };
+    }
+
+    /// <summary>The streams' water in a tile (D148): strips in the channels of the finest ground; farther out, where the ground
+    /// is too coarse for a channel, lying on it.</summary>
+    private static StreamMesh? BuildStreams(MapWorld world, MapContext ctx, TileKey key, Vector3[] ground, float spacing)
+    {
+        var v = new List<Vector3>(); var col = new List<Color>(); var uv = new List<Vector2>();
+        var sh = new List<float>(); var fl = new List<float>(); var idx = new List<int>();
+        int last = -1, parts = key.Level == 0 ? 4 : 2;
+        bool lastDry = true;
+        float On(float x, float z)         // the drawn ground: the grid's own triangles
+        {
+            float fx = Math.Clamp(x / spacing, 0, Cells - 0.001f), fz = Math.Clamp(z / spacing, 0, Cells - 0.001f);
+            int i = (int)fx, j = (int)fz; float a = fx - i, b = fz - j;
+            float g00 = ground[j * Side + i].Y, g10 = ground[j * Side + i + 1].Y, g01 = ground[(j + 1) * Side + i].Y, g11 = ground[(j + 1) * Side + i + 1].Y;
+            if (((i + j) & 1) == 0) return a > b ? g00 + (g10 - g00) * a + (g11 - g10) * b : g00 + (g11 - g01) * a + (g01 - g00) * b;
+            return a + b < 1 ? g00 + (g10 - g00) * a + (g01 - g00) * b : g11 + (g01 - g11) * (1 - a) + (g10 - g11) * (1 - b);
+        }
+        world.Streams.Strips(key.MinX, key.MinZ, key.Size, key.Level switch { 0 => 1f, 1 => 3f, _ => 6f }, parts, row =>
+        {
+            var m = row[parts / 2];
+            var tile = world.Data.TileAt(m.X, m.Z);
+            float tx = (float)(m.X - tile.OriginX), tz = (float)(m.Z - tile.OriginZ), wl = tile.WaterAt(tx, tz);
+            // where it has run out into a river or a lake, that has its own water
+            bool drowned = !float.IsNaN(wl) && wl - tile.GroundAt(tx, tz) > 0.7f && !world.Streams.Puddle(m.X, m.Z, wl);
+            int first = v.Count;
+            foreach (var (wx, wz, n) in row)
+            {
+                float x = (float)(wx - key.MinX), z = (float)(wz - key.MinZ), y = n.Level, deep;
+                if (key.Level == 0) deep = y - ctx.Height(x, z, 0f, out _);
+                else { y = On(x, z) + 0.10f * key.Level; deep = 0.3f; }
+                v.Add(new Vector3(x, y, z));
+                col.Add(new Color(Math.Clamp(deep / 20f, 0f, 1f), 0.5f, 0, 0));
+                uv.Add(new Vector2(n.Half * 2, 0));
+                sh.Add(1000f); sh.Add(0f); sh.Add(0f); sh.Add(0f);
+                float run = Streams.Speed(n.Fall) * (1 - 0.6f * Mathf.SmoothStep(0.4f, 1.1f, n.Dist / n.Half));
+                fl.Add(n.DirX * run); fl.Add(n.DirZ * run); fl.Add(n.Fall); fl.Add(0f);
+            }
+            if (last >= 0 && !(drowned && lastDry))
+                for (int p = 0; p < parts; p++)
+                {
+                    int a = last + p, b = a + 1, c = first + p, d = c + 1;
+                    idx.Add(a); idx.Add(c); idx.Add(b); idx.Add(b); idx.Add(c); idx.Add(d);
+                }
+            last = first; lastDry = drowned;
+        }, () => last = -1);
+        return idx.Count == 0 ? null : new StreamMesh(v.ToArray(), col.ToArray(), uv.ToArray(), sh.ToArray(), fl.ToArray(), idx.ToArray());
     }
 
     /// <summary>Each 2 m cell of a level-0 tile's water in this many parts a side near the camera (D141).</summary>

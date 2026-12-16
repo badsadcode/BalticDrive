@@ -114,6 +114,8 @@ void fragment() {
 	// shore and bed: mud wherever the land cover says water (the carved bed and a little of the bank)
 	float shore = smoothstep(0.05, 0.6, COLOR.a + (n_fine - 0.5) * 0.3);
 	vec3 mud = vec3(0.085, 0.075, 0.055) * (0.8 + 0.4 * n_fine);
+	// under a brook's or a river's water the silt is dark; pale mud made a brook look like a path from above (D148)
+	mud = mix(mud, vec3(0.020, 0.022, 0.013) * (0.7 + 0.6 * n_fine), smoothstep(0.02, 0.16, sea_y - wpos.y) * step(3.0, sea_y));
 	col = mix(col, mud, shore);
 
 	// a mountain river's bed: cobbles with gravel between them, pale when dry, dark under water and just above it (D147)

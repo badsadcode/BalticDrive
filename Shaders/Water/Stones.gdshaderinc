@@ -8,8 +8,8 @@ uint stone_mix(uint h) {
 
 // Foam (share of the surface) from the boulders near a point: a pillow on the upstream side, two ragged lines trailing off
 // the shoulders, churned water between them. And how still the water lies in their lee (calm).
-// world: metres, wrapped at 4096; dir: downstream; deep: the water here (m).
-float stones_foam(vec2 world, vec2 dir, float speed, float deep, float stony, out float calm) {
+// world: metres, wrapped at 4096; dir: downstream; deep: the water here (m); across: how broad it is.
+float stones_foam(vec2 world, vec2 dir, float speed, float deep, float stony, float across, out float calm) {
 	calm = 0.0;
 	float foam = 0.0;
 	vec2 base = floor(world / 4.0);
@@ -20,7 +20,7 @@ float stones_foam(vec2 world, vec2 dir, float speed, float deep, float stony, ou
 			uint h = stone_mix(k.x | (k.y << 10u));
 			if ((h & 255u) >= 100u) continue;
 			float s = float((h >> 20u) & 255u) / 255.0;
-			float r = (0.35 + 1.10 * s * s * s) * (0.45 + 0.55 * stony);
+			float r = (0.35 + 1.10 * s * s * s) * (0.45 + 0.55 * stony) * clamp(across / 14.0, 0.35, 1.0);
 			float out_of = smoothstep(-0.22, 0.10, r * 0.75 - deep);       // does it come up to the surface?
 			if (out_of <= 0.0) continue;
 			vec2 at = c * 4.0 + 0.6 + vec2(float((h >> 8u) & 63u), float((h >> 14u) & 63u)) / 63.0 * 2.8;

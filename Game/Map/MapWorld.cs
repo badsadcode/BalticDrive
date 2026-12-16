@@ -225,11 +225,17 @@ public sealed class MapContext
         return tile.GroundAt(tlx, tlz);
     }
 
+    /// <summary>In a stream (D148) or within <paramref name="margin"/> m of one.</summary>
+    public bool InStream(float lx, float lz, float margin) => World.Streams.At(Ox + lx, Oz + lz, out var n) && n.Edge < margin;
+
+    /// <summary>Cut the streams' channels into the ground (D148). Off for ground drawn too coarsely to hold them.</summary>
+    public bool Channels = true;
+
     /// <summary>Water surface at a local point, or NaN when dry.</summary>
     public float Water(float lx, float lz)
     {
         var tile = TileFor(lx, lz, out float tlx, out float tlz);
-        return tile.WaterAt(tlx, tlz);
+        return World.Streams.Water(tile.OriginX + tlx, tile.OriginZ + tlz, tile.WaterAt(tlx, tlz));
     }
 
     /// <summary>
@@ -263,6 +269,10 @@ public sealed class MapContext
             dirt = MathF.Max(dirt, loose ? 1f - Smooth(-0.2f, 1.1f, edge) : 1f - Smooth(0.3f, 1.7f, edge));
             if (depress > 0f) h -= depress * (1f - Smooth(0.15f, 1.25f, edge));
         }
+        // a stream's channel (D148), after the roads: their verges reach 9 m and filled in every brook beside one. Under the road
+        // itself the ground stays: a culvert.
+        if (Channels && edge > 0.5f && !tile.Empty)
+            h = Lerp(h, World.Streams.Shape(tile.OriginX + tlx, tile.OriginZ + tlz, h, tile.WaterAt(tlx, tlz)), Smooth(0.5f, 1.4f, edge));
         return h;
     }
 
@@ -354,7 +364,7 @@ public sealed class MapWorld
 {
     public readonly MapData Data;
 
-    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); Piers = new Piers(this, data.Directory, data.Name); Rivers = new World.Rivers(this, data.Directory, data.Name); }
+    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); Piers = new Piers(this, data.Directory, data.Name); Rivers = new World.Rivers(this, data.Directory, data.Name); Streams = new World.Streams(this, data.Directory, data.Name); }
 
     /// <summary>Which water is sea, river, big lake, forest lake or reedy pond (D139).</summary>
     public readonly World.Waters? Waters;
@@ -364,6 +374,9 @@ public sealed class MapWorld
 
     /// <summary>Which way and how fast the rivers run (D146).</summary>
     public readonly World.Rivers Rivers;
+
+    /// <summary>Brooks and ditches, each with its own channel and water (D148).</summary>
+    public readonly World.Streams Streams;
 
     /// <summary>Piers and jetties (D143).</summary>
     public readonly Piers Piers;
@@ -403,7 +416,7 @@ public sealed class MapWorld
     {
         Data.Trim(x, z, keep);
         int tx = (int)Math.Floor(x / MapTile.Size), tz = (int)Math.Floor(z / MapTile.Size);
-        Shores.Trim(tx, tz, keep); Waters?.Trim(tx, tz, keep); Rivers.Trim(tx, tz, keep);
+        Shores.Trim(tx, tz, keep); Waters?.Trim(tx, tz, keep); Rivers.Trim(tx, tz, keep); Streams.Trim(tx, tz, keep);
     }
 
     /// <summary>What one stands on at a point: the ground, or a pier's deck over the water.</summary>

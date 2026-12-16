@@ -44,7 +44,8 @@ public static class RiverStones
     public static Stones? Place(MapWorld world, TileKey key, MapContext ctx, List<Vector3>? faces)
     {
         double x0 = key.MinX, z0 = key.MinZ, size = key.Size;
-        if (!world.Rivers.AnyStony(x0, z0, size)) return null;
+        bool river = world.Rivers.AnyStony(x0, z0, size), brooks = world.Streams.Any(x0, z0, size);
+        if (!river && !brooks) return null;
         var big = new List<float>[Shapes]; var small = new List<float>[Shapes];
         for (int s = 0; s < Shapes; s++) { big[s] = new(); small[s] = new(); }
 
@@ -55,10 +56,15 @@ public static class RiverStones
             for (int i = 0; i < n; i++)
             {
                 float mx = (i + 0.5f) * Square, mz = (j + 0.5f) * Square;
-                float stony = world.Rivers.StonyAt(x0 + mx, z0 + mz);
+                float stony = river ? world.Rivers.StonyAt(x0 + mx, z0 + mz) : 0, room = 1;
+                if (brooks && stony < 0.15f && world.Streams.At(x0 + mx, z0 + mz, out var nb) && nb.Edge < 3)
+                {
+                    stony = Streams.Stony(nb.Fall);
+                    room = Math.Clamp(nb.Half * 2 / 14, 0.35f, 1);      // (a brook's boulders are smaller: Stones.gdshaderinc too)
+                }
                 if (stony < 0.15f) continue;
                 if (Boulder(cx0 + i, cz0 + j, out float bx, out float bz, out float r, out uint h))
-                    Lay(i * Square + bx, j * Square + bz, r * (0.45f + 0.55f * stony), h, big, true);
+                    Lay(i * Square + bx, j * Square + bz, r * (0.45f + 0.55f * stony) * room, h, big, true);
                 if (key.Level > 0) continue;
                 for (int k = 0; k < 16; k++)      // small ones, one to a square metre at most
                 {
@@ -72,6 +78,7 @@ public static class RiverStones
         void Lay(float lx, float lz, float r, uint h, List<float>[] into, bool boulder)
         {
             float w = ctx.Water(lx, lz);
+            if (float.IsNaN(w) && brooks && world.Streams.At(x0 + lx, z0 + lz, out var nb) && nb.Edge < (boulder ? 0.4f : 1.2f)) w = nb.Level;
             if (float.IsNaN(w)) return;
             float g = ctx.Height(lx, lz, 0f, out _);
             if (g > w + (boulder ? 0.5f : 0.35f) || g < w - 2.2f) return;

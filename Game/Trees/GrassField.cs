@@ -155,7 +155,10 @@ public sealed partial class GrassField : Node3D
                 uint h = Hash.Of(i, j, (int)seed);
                 float jx = Hash.F01(h), jz = Hash.F01(h * 2654435761u + 1), keep = Hash.F01(h * 40503u + 7);
                 float lx = (i + jx) * Spacing, lz = (j + jz) * Spacing;
-                float dens = Density(ctx.Land(lx, lz));
+                byte land = ctx.Land(lx, lz);
+                float dens = Density(land);
+                // the land cover paints a stream some metres wide as water: grass grows down to the real one (D148)
+                if (land == MapLand.Water && world.Streams.At(ox + lx, oz + lz, out var brook) && brook.Edge > 0.35f) dens = 0.7f;
                 if (dens <= 0f || keep > dens) continue;
                 if (!float.IsNaN(ctx.Water(lx, lz)) || ctx.InBuilding(lx, lz, 0.2f)) continue;
                 float y = ctx.Height(lx, lz, 0.18f, out float dirt);

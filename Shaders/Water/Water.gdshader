@@ -136,8 +136,8 @@ void vertex() {
 	if (wild > 0.0) {
 		vec2 at = mod(world.xz + wrap, 4096.0);
 		float lie = 0.0;
-		stones_foam(at, flow.xy / max(speed, 0.001), speed, bed, smoothstep(0.0014, 0.0045, flow.z), lie);
-		move.y += standing(at, speed, wild).x * (1.0 - lie);
+		stones_foam(at, flow.xy / max(speed, 0.001), speed, bed, smoothstep(0.0014, 0.0045, flow.z), room.x, lie);
+		move.y += standing(at, speed, wild).x * (1.0 - lie) * smoothstep(2.0, 22.0, room.x);      // (low in a brook)
 	}
 	// a deep trough must not uncover the bed (the map's sea is only 3 m deep): troughs level off above it
 	float floor_y = -0.7 * bed;
@@ -169,7 +169,7 @@ void fragment() {
 	vec2 slide_a = vec2(0.0), slide_b = vec2(0.0);
 	// the boulders near by (D147): white water round them, still water behind
 	float stony = smoothstep(0.0014, 0.0045, flow.z) * running, calm = 0.0, broken = 0.0;
-	if (stony > 0.1 && dist < 260.0) broken = stones_foam(world, flow.xy / max(speed, 0.001), speed, bed, stony, calm) * (1.0 - smoothstep(160.0, 260.0, dist));
+	if (stony > 0.1 && dist < 260.0) broken = stones_foam(world, flow.xy / max(speed, 0.001), speed, bed, stony, room.x, calm) * (1.0 - smoothstep(160.0, 260.0, dist));
 	float first = 1.0;
 	if (running > 0.0) {
 		first = carried_by(flow.xy, world, slide_a, slide_b);
@@ -182,7 +182,7 @@ void fragment() {
 		r += current_ripples(world - slide_b, foot, other) * (1.0 - first);
 		slope += r * stir * 1.35;                        // (two half-faded copies are flatter than one whole one)
 		hidden += lost * stir * stir;
-		if (wild > 0.0) slope += standing(world, speed, wild).yz * (1.0 - calm);
+		if (wild > 0.0) slope += standing(world, speed, wild).yz * (1.0 - calm) * smoothstep(-6.0, 22.0, room.x);
 	}
 	for (int c = 0; c < 4; c++) {
 		// (the textures' own mipmaps and anisotropy average what is too small for a pixel; the averaged squares tell how
