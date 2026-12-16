@@ -1,5 +1,8 @@
 # The clans of Warsaw: first four cards
 
+> **Build the systems. Give people reasons to live. Let their stories happen.**
+> Noor, 17 Dec 2026
+
 **Status:** draft by Sage, 17 Dec 2026, for Tom and Noor to change, swap or throw out. Nothing here is canon yet.
 **Where they come from:** the Warsaw scenario of POPIÓŁ (BadFactions). Places are real, people are invented. No names of real
 gangs or real people.
@@ -144,6 +147,17 @@ Sage, on building the news: convoys, patrols and settlers already walk from camp
 Each camp would keep what it believes about you and how old that is. And people must say where they heard it ("a trader from Praga
 told us, a month ago"), or a stale rumour just looks like a bug. Today the engine does the opposite: a deed changes every clan's
 opinion at once, everywhere.
+
+Noor's third round, on rumours and quiet days:
+* **Rumours are about the world, not only the player:** an abandoned settlement, no medicine somewhere, a damaged bridge, a new community, a
+  quarrel between two clans. Always from something that really happened in the simulation, never made up at random.
+* **No automatic quest markers.** The player decides whether it's worth a look, and it may be out of date on arrival.
+* People may say **"I don't know."**, **"I haven't heard from them recently."** and **"That's not what I heard."**
+* **Ordinary days.** Gardening, mending things, visiting friends, sharing meals. "Peace gives conflict its significance."
+
+Sage, on building it: the engine already writes every event into the chronicle of the place where it happened, so a rumour can be a
+copy of an entry that travels, with who told it and when. "I haven't heard from them recently" is then simply true: no news newer than so
+many days. Leads found on paper are marked on the map today; keep that for what is written down, and leave hearsay unmarked.
 
 What the engine has (looked at `25deffa`; a round of work is under way): opinions per clan and per named person, kept apart; leaders who die
 are replaced; clans that collapse. Not yet: membership, contributions, clans that split, real negotiation.
