@@ -795,7 +795,8 @@ public sealed class Tests
         void Press(Vector2 p, bool down) => Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0 });
         _mouse.Enqueue(() => Move(from, false));
         _mouse.Enqueue(() => Press(from, true));
-        for (int i = 1; i <= 8; i++) { float k = i / 8f; _mouse.Enqueue(() => Move(from.Lerp(to, k), true)); }
+        int steps = Main.Args.ContainsKey("smooth") ? 24 : 8;      // --smooth: for a film
+        for (int i = 1; i <= steps; i++) { float k = Mathf.SmoothStep(0, 1, i / (float)steps); _mouse.Enqueue(() => Move(from.Lerp(to, k), true)); }
         if (turn) _mouse.Enqueue(() => { Input.ParseInputEvent(new InputEventKey { Keycode = Key.R, Pressed = true }); Input.ParseInputEvent(new InputEventKey { Keycode = Key.R, Pressed = false }); });
         _mouse.Enqueue(() => Move(to + new Vector2(1, 1), true));
         if (shot != null) { _mouse.Enqueue(() => { }); _mouse.Enqueue(() => Shot(shot)); }
@@ -825,7 +826,7 @@ public sealed class Tests
         double before = _aroundT;
         _aroundT += delta;
         bool At(double t) => before < t && _aroundT >= t;
-        if (_mouse.Count > 0 && (_mouseNext -= delta) <= 0) { _mouseNext = 0.06; _mouse.Dequeue()(); }
+        if (_mouse.Count > 0 && (_mouseNext -= delta) <= 0) { _mouseNext = Main.Args.ContainsKey("smooth") ? 0.02 : 0.06; _mouse.Dequeue()(); }
         var w = _main.Walker!; var pack = w.Body.Pack; var car = _main.Car!; var inv = _main.InventoryWindow!;
         var gens = _main.Generators!; var dropped = _main.Dropped!;
         string Say(Items.Inventory i) => string.Join(", ", i.Stacks.Select(s => $"{s.Count}x{s.Id.Split(':')[0]}@{s.X},{s.Y}{(s.Turned ? "t" : "")}"));
