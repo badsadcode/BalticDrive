@@ -15,6 +15,7 @@ the clan is like, and what it wants.
 
 * **Where:** the Citadel in Żoliborz, behind the old brick walls. A post at Plac Wilsona.
 * **Who:** former soldiers, police, two traffic wardens and one very strict tram inspector.
+* **In Noor's words:** "military discipline, bureaucracy and questionable taxation."
 * **The boss:** **Major Halina Borucka**, 54. She was in logistics, not combat, and that is why they are still alive: she knows
   to the gram what is in the stores. Never sits down. Has not laughed since spring, and people keep a list of who tried.
 * **Number two:** **Sergeant Kociuba**, 60, who shouts everything, including good morning.
@@ -104,11 +105,38 @@ Engine: `raiders`, `scavengers`; dens, about 70 and 40 people. Goal: revenge on 
 Nobody here is simply evil. The Dogs have a reason, and the Guard did leave them outside. That should be something you find
 out, not something we tell you.
 
+## Belonging, not unlocking (Noor's proposal, 17 Dec 2026)
+
+Can you join a clan, or only be liked by one? Noor: you can join, and it should mean much more than a friendly number.
+
+| | What you are to them |
+|---|---|
+| **Stranger** | They don't know you. Little trade, few doors. |
+| **Trusted outsider** | You traded, helped, kept promises. |
+| **Associate** | You work with them often, get jobs and some privileges, owe nothing. |
+| **Member** | You belong: protection, the shared stores, a bed. You're expected to contribute. |
+| **Leader** | Much later, if ever, and then their survival is your job. |
+
+* Joining is optional. A whole game as an independent traveller, on good terms with several clans, is just as good.
+* Clans don't exist for the player: they recruit, change leaders, move, negotiate, split and sometimes collapse by themselves.
+* Joining one doesn't make its enemies yours. People and clans feel about you separately; friends on both sides are the best quests
+  nobody wrote.
+* You join because you've grown attached to the people, not for a better rifle at level five.
+
+Sage's additions, to argue with:
+* Contributing is something you do, not a tax: a night on watch, a crate in the stores, a lift to the doctor.
+* Enemies can only hold it against you if they know. Wear the clan's armband and everybody does; keep it in your pocket and only
+  those who saw you. The survivor screen can dress you already.
+* You can leave. How you leave is remembered.
+
+What the engine has (looked at `25deffa`; a round of work is under way): opinions per clan and per named person, kept apart; leaders who die
+are replaced; clans that collapse. Not yet: membership, contributions, clans that split, real negotiation.
+
 ## For Tom and Noor to decide
 
 1. Are these the right four? POPIÓŁ also has the Brotherhood of the Filters (waterworks), the Order of the Mermaid, the Okęcie Crew and
    the Ursynów Republic. Its Infected stay out: no zombies in Baltic Drive.
 2. Names, faces, voices, bad habits. All of it is yours to change.
 3. How dark is the first night at the Citadel gate?
-4. Can the player join a clan, or only be liked by one?
+4. Can the player join a clan, or only be liked by one? Noor says join (above). Tom decides.
 5. Which one do you meet first? (Sage's guess: the Allotments. Somebody should be nice to you once.)
