@@ -21,7 +21,7 @@ public sealed class TerrainTileData
     public required Vector3[] Vertices { get; init; }
     public required Vector3[] Normals { get; init; }
     public required Color[] Colors { get; init; }
-    /// <summary>UV.x: the sea's surface (m) at a beach (D142).</summary>
+    /// <summary>UV.x: the sea's surface (m) at a beach (D142), or a stony river's; y: stones, 0..1 (D147).</summary>
     public required Vector2[] Uv { get; init; }
     /// <summary>UV2.x: paved ground 0..1 (D57), y: sand (D142).</summary>
     public required Vector2[] Uv2 { get; init; }
@@ -35,6 +35,8 @@ public sealed class TerrainTileData
     /// <summary>Four per water vertex: the current east and south (m/s), the fall (m per m), spare (D146).</summary>
     public float[]? WaterFlow { get; init; }
     public int[]? WaterIndices { get; init; }
+    /// <summary>Boulders and stones of a mountain river (D147).</summary>
+    public RiverStones.Stones? Stones { get; init; }
     /// <summary>Ground triangles for collision (level 0 only), 3 vertices each.</summary>
     public Vector3[]? CollisionFaces { get; init; }
     public double BuildMs { get; init; }
@@ -73,6 +75,8 @@ public static class TerrainBuilder
         var sand = new float[Side * Side];
         var sea = new float[Side * Side];      // the sea's surface at a beach
         Array.Fill(sea, Shores.SeaLevel);
+        var stones = new float[Side * Side];
+        bool stony = key.Level <= ShoreLevels && world.Rivers.AnyStony(x0, z0, size);
         var shore = key.Level <= ShoreLevels ? new Shores.Point[Side * Side] : null;
         bool anyWater = false;
 
@@ -98,6 +102,7 @@ public static class TerrainBuilder
                     float tlx = (float)(wx - tile.OriginX), tlz = (float)(wz - tile.OriginZ);
                     float g = tile.GroundAt(tlx, tlz);
                     if (g < 4f && key.Level <= ShoreLevels && !tile.Empty) g = world.Shores.Shape(wx, wz, g, tile.LandBlend(tlx, tlz, MapWorld.SandLut));
+                    if (stony && tile.Water != null) g = world.Rivers.Shape(wx, wz, g, tile.WaterAt(tlx, tlz));
                     h[j * S + i] = g;
                     dirt = inner && !tile.Empty ? tile.LandBlend(tlx, tlz, MapWorld.DirtLut) : 0f;
                 }
@@ -128,6 +133,11 @@ public static class TerrainBuilder
                             if (float.IsNaN(wl) && sp.Off > -16f) wl = sp.Level;
                         }
                     }
+                    if (stony && h[j * S + i] >= 4f)
+                    {
+                        sea[v] = float.IsNaN(wl) ? h[j * S + i] : wl;
+                        stones[v] = world.Rivers.Pebbles(wx, wz, h[j * S + i], wl);
+                    }
                     water[v] = wl;
                     if (!float.IsNaN(wl)) anyWater = true;
                 }
@@ -149,7 +159,7 @@ public static class TerrainBuilder
                 normals[v] = new Vector3(-dx, 2f * spacing, -dz).Normalized();
                 colors[v] = color[v];
                 uv2[v] = new Vector2(paved[v], sand[v]);
-                uv[v] = new Vector2(sea[v], 0f);
+                uv[v] = new Vector2(sea[v], stones[v]);
             }
         var edge = new int[skirt];
         for (int k = 0; k < Side; k++)
@@ -195,6 +205,13 @@ public static class TerrainBuilder
             faces = new Vector3[Cells * Cells * 6];
             for (int t = 0; t < Cells * Cells * 6; t++) faces[t] = vertices[indices[t]];
         }
+        RiverStones.Stones? laid = null;
+        if (stony && anyWater && key.Level <= RiverStones.Levels)
+        {
+            var bumps = faces != null ? new List<Vector3>(faces) : null;
+            laid = RiverStones.Place(world, key, ctx!, bumps);
+            faces = bumps?.ToArray();
+        }
 
         Vector3[]? wv = null; int[]? wi = null; Color[]? wc = null; Vector2[]? wu = null; float[]? ws = null; float[]? wf = null;
         if (anyWater) BuildWater(world, x0, z0, water, vertices, spacing, shore, out wv, out wi, out wc, out wu, out ws, out wf, key.Level <= ShoreLevels);
@@ -202,7 +219,7 @@ public static class TerrainBuilder
         return new TerrainTileData
         {
             Key = key, Vertices = vertices, Normals = normals, Colors = colors, Uv = uv, Uv2 = uv2, Indices = indices.ToArray(),
-            WaterVertices = wv, WaterIndices = wi, WaterColors = wc, WaterUvs = wu, WaterShore = ws, WaterFlow = wf, CollisionFaces = faces, BuildMs = watch.Elapsed.TotalMilliseconds,
+            WaterVertices = wv, WaterIndices = wi, WaterColors = wc, WaterUvs = wu, WaterShore = ws, WaterFlow = wf, CollisionFaces = faces, Stones = laid, BuildMs = watch.Elapsed.TotalMilliseconds,
         };
     }
 
@@ -296,7 +313,7 @@ public static class TerrainBuilder
                     // the current (D146): the full one mid-river, slower over the shallows by the banks, none in lakes and sea
                     float river = near ? 1 - MathF.Min(1, MathF.Abs(kind - 0.5f) * 2.5f) : 0;
                     var run = river > 0.02f ? world.Rivers.At(wx, wz, across) : default;
-                    river *= 0.35f + 0.65f * Mathf.SmoothStep(0.1f, 1.6f, y - ground[c].Y);
+                    river *= 0.35f + 0.65f * Mathf.SmoothStep(0.05f, Mathf.Lerp(1.6f, 0.4f, Mathf.SmoothStep(0.0014f, 0.0045f, run.Fall)), y - ground[c].Y);
                     fl.Add(run.X * river); fl.Add(run.Z * river); fl.Add(run.Fall); fl.Add(0f);
                     if (shore != null && shore[c].Beach)
                     {

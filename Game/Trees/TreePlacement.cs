@@ -185,6 +185,7 @@ public static class TreePlacement
                     if (sc.Kind == Layer.Shore)
                     {
                         if (!Shore(tile, tlx, tlz, land, out shallow)) continue;
+                        if (world.Rivers.StonyAt(wx, wz) > 0.25f) continue;       // no reeds in a mountain river (D147)
                     }
                     else if (sc.Kind == Layer.Alpine)
                     {

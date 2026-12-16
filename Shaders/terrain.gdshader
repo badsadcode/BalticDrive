@@ -9,6 +9,8 @@ render_mode cull_back, diffuse_burley;
 #include "res://Shaders/common.gdshaderinc"
 
 global uniform float wetness;
+uniform sampler2D riverbed_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // alpha: height (D147)
+uniform sampler2D riverbed_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform float surf_reach;   // how high the surf wets the beach (m), D142
 
 varying vec3 wpos;
@@ -16,6 +18,8 @@ varying vec3 wnrm;
 varying float paved_m;   // UV2.x: paved ground (car parks, yards), D57
 varying float sea_y;     // UV.x: the sea's surface at a beach (m), D142
 varying float sand_m;    // UV2.y: sand (D142)
+varying float stone_m;   // UV.y: a mountain river's stones (D147); UV.x is the river's surface there
+varying vec2 stone_p;    // world x/z, exact enough for pebbles (wraps at 4096 m)
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -43,6 +47,8 @@ void vertex() {
 	paved_m = UV2.x;
 	sand_m = UV2.y;
 	sea_y = UV.x;
+	stone_m = UV.y;
+	stone_p = wpos.xz - world_offset + mod(world_offset, 4096.0);
 }
 
 void fragment() {
@@ -110,7 +116,27 @@ void fragment() {
 	vec3 mud = vec3(0.085, 0.075, 0.055) * (0.8 + 0.4 * n_fine);
 	col = mix(col, mud, shore);
 
+	// a mountain river's bed: cobbles with gravel between them, pale when dry, dark under water and just above it (D147)
+	float stones = smoothstep(0.25, 0.6, stone_m + (n_fine - 0.5) * 0.3) * (1.0 - pave_m);
+	float river_wet = 0.0;
+	if (stones > 0.0) {
+		// the texture (4 m) twice, the second turned and a little larger, whichever stones lie higher: no pattern to be seen.
+		// (turned by 3:4:5 and 5.12 m wide, so that it too fits the 4096 m the coordinates wrap at)
+		vec2 ua = stone_p / 4.0, ub = vec2(stone_p.x * 0.8 + stone_p.y * 0.6, -stone_p.x * 0.6 + stone_p.y * 0.8) / 5.12 + 0.37;
+		vec4 a = texture(riverbed_albedo, ua), b = texture(riverbed_albedo, ub);
+		float m = clamp((b.a - a.a) * 3.0 + (vnoise(stone_p * 0.45) - 0.5) * 5.0 + 0.5, 0.0, 1.0);
+		vec3 bed = mix(a.rgb, b.rgb, m) * (0.82 + 0.36 * n_mid);
+		vec2 ta = texture(riverbed_normal, ua).xy * 2.0 - 1.0, tb = texture(riverbed_normal, ub).xy * 2.0 - 1.0;      // x right, y up the picture
+		ta.y = -ta.y; tb.y = -tb.y;
+		vec2 tilt = mix(ta, vec2(tb.x * 0.8 - tb.y * 0.6, tb.x * 0.6 + tb.y * 0.8), m) * stones;
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 1.2);
+		col = mix(col, bed, stones);
+		river_wet = stones * (1.0 - smoothstep(0.03, 0.12, wpos.y - sea_y + (n_fine - 0.5) * 0.08));
+		shore *= 1.0 - stones;
+	}
+
 	float wet = max(wetness, shore * 0.8);
+	wet = max(wet, river_wet * 0.75);
 	// the sea keeps the foot of the beach wet, with a ragged edge where the last big wave gave up
 	float soaked = sand * (1.0 - smoothstep(0.55, 1.1, (wpos.y - sea_y) / max(surf_reach, 0.04) + (n_mid - 0.5) * 0.5 + (n_fine - 0.5) * 0.15)) * step(wpos.y, 1.6);
 	// (clamped: on distant tiles a few pixels came out invalid — NaN or out of range — and the tone mapper and colour

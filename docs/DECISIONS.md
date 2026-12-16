@@ -2411,3 +2411,18 @@ Step 6 of docs/WATER.md, with our River project's recipe.
   waiting test says what it waits for.
 * Left: every riverbed is 3 m deep (the Bialka should show its stones); eddies behind piers and bends; waterfalls and weirs;
   boats and cars don't feel the current.
+
+## D147 — Mountain rivers get shallow, stony beds (16 Dec; Tom: "Stony riverbeds", "we need better texture for this")
+The map digs every river 3 m deep. No new data and no rebuild: the bed is shaped when the ground is built.
+* **Where:** where a river falls more than 1.4 m a km, fully from 4.5 (`Rivers.StonyAt`). The Vistula at Kazimierz (0.8)
+  keeps its silt, the Dunajec is nearly all stones, the Bialka all. Never lakes or the sea.
+* **The bed** (`Rivers.Shape`): knee deep in a small river, about a metre in a broad one, with pools, riffles, and gravel banks
+  where there is room. The same sum for the ground, collision and everything that asks for the height. No reeds there.
+* **The texture:** first worked out in the shader (cells): crazy paving, Tom and Sage agreed. Now
+  `tools/textures/riverbed.py` drops some 23,000 rounded stones into a pile and looks at it from above: seamless 4 m, ours, no
+  licence to track. Laid twice, the second turned by 3:4:5 and 5.12 m wide (so both still fit the 4096 m wrap).
+* **Boulders** (`RiverStones`): low-poly, worn round, on the bed within some 500 m; those over 45 cm stop a car. Where they lie
+  follows from a hash of their 4 m square. `Shaders/Water/Stones.gdshaderinc` does the same sum, so the water breaks round each one
+  and lies still behind it without being told. **Change one, change both.**
+* Cost: none that shows (Bialka 18.3 to 18.9 ms with, 18.6 to 20.6 without; same day, same view).
+* Left: weirs and waterfalls, eddies behind bridge piers, the current pushing cars and people.

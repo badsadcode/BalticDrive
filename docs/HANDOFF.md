@@ -27,7 +27,7 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   rebuild and hard-link it into `dist/BalticDrive/map`.
 * Piers (D143): `python tools/osm_import/piers.py data/source/poland-261121.osm.pbf map` writes `map/poland.piers`; run it
   again for a newer extract and hard-link it into `dist/BalticDrive/map`.
-* **Next (16 Dec):** rivers flow (D146: `tools/osm_import/rivers.py` writes `map/poland.flow`, hard-link it into `dist`); now the vicinity inventory with drag and drop, then BadFactions.
+* **Next (16 Dec):** rivers flow (D146: `tools/osm_import/rivers.py` writes `map/poland.flow`, hard-link it into `dist`) over stony beds in the mountains (D147); now the vicinity inventory with drag and drop, then BadFactions.
 * **Godot 4.8 (out 10 Dec 2026), not now (Tom), but worth a branch after the rivers.** Needs .NET 10 (this PC has the SDK; BadBuilding.Core can
   stay net8.0, a .NET 10 game may use it). For us: raycasts into reused results (wheels, bandits), faster removal of many
   nodes (streaming), contact shadows, multi-bounce AO. Texture streaming: only for specially imported textures, and

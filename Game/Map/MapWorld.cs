@@ -242,6 +242,7 @@ public sealed class MapContext
         var tile = TileFor(lx, lz, out float tlx, out float tlz);
         float h = tile.GroundAt(tlx, tlz);
         if (h < 4f && !tile.Empty) h = World.Shores.Shape(tile.OriginX + tlx, tile.OriginZ + tlz, h, tile.LandBlend(tlx, tlz, MapWorld.SandLut));
+        if (tile.Water != null) h = World.Rivers.Shape(tile.OriginX + tlx, tile.OriginZ + tlz, h, tile.WaterAt(tlx, tlz));      // (D147)
         dirt = tile.Empty ? 0f : tile.LandBlend(tlx, tlz, MapWorld.DirtLut);
         float edge = NearestGroundRoad(lx, lz, out float roadY, out var road);
         if (Junctions.Count > 0)

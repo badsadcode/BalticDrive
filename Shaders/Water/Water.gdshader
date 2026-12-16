@@ -53,6 +53,7 @@ float wrapped(vec2 p, float cells) {
 }
 #include "res://Shaders/Water/Surf.gdshaderinc"
 #include "res://Shaders/Water/Current.gdshaderinc"
+#include "res://Shaders/Water/Stones.gdshaderinc"
 // Where the first sample of the wave tiles gives way to the second: patches about 60 m wide, so no tile repeats.
 vec2 patches(vec2 world) {
 	float m = smoothstep(0.3, 0.7, wrapped(world / 64.0, 64.0) * 0.7 + wrapped(world / 16.0 + 9.0, 256.0) * 0.3) * 1.5708;
@@ -132,7 +133,12 @@ void vertex() {
 	move.y += roll;
 	// a rapid's standing waves, near the camera only (the mesh is too coarse beyond)
 	float speed = length(flow.xy), wild = rapid(speed, flow.z) * (1.0 - smoothstep(28.0, 44.0, max(away.x, away.y))) * smoothstep(0.05, 0.4, bed);
-	if (wild > 0.0) move.y += standing(mod(world.xz + wrap, 4096.0), speed, wild).x;
+	if (wild > 0.0) {
+		vec2 at = mod(world.xz + wrap, 4096.0);
+		float lie = 0.0;
+		stones_foam(at, flow.xy / max(speed, 0.001), speed, bed, smoothstep(0.0014, 0.0045, flow.z), lie);
+		move.y += standing(at, speed, wild).x * (1.0 - lie);
+	}
 	// a deep trough must not uncover the bed (the map's sea is only 3 m deep): troughs level off above it
 	float floor_y = -0.7 * bed;
 	if (bed > 0.1 && move.y < floor_y * 0.5) move.y = floor_y * (1.0 - 0.5 * exp(1.0 - 2.0 * move.y / floor_y));
@@ -161,19 +167,22 @@ void fragment() {
 	float speed = length(flow.xy), wild = rapid(speed, flow.z), running = smoothstep(0.03, 0.12, speed);
 	float foot = dist * 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y / max(cos_eye, 0.05);    // a pixel on the water (m)
 	vec2 slide_a = vec2(0.0), slide_b = vec2(0.0);
+	// the boulders near by (D147): white water round them, still water behind
+	float stony = smoothstep(0.0014, 0.0045, flow.z) * running, calm = 0.0, broken = 0.0;
+	if (stony > 0.1 && dist < 260.0) broken = stones_foam(world, flow.xy / max(speed, 0.001), speed, bed, stony, calm) * (1.0 - smoothstep(160.0, 260.0, dist));
 	float first = 1.0;
 	if (running > 0.0) {
 		first = carried_by(flow.xy, world, slide_a, slide_b);
 		// boils: smooth domes welling up among the rippled water, drifting with it
 		float boil = wrapped((world - slide_a) / 8.0, 512.0) * first + wrapped((world - slide_b) / 8.0, 512.0) * (1.0 - first);
-		float stir = running * mix(0.25, 1.35, smoothstep(0.30, 0.62, boil)) * (0.35 + 0.65 * smoothstep(0.15, 1.4, speed)) * (1.0 + 1.1 * wild);
+		float stir = running * mix(0.25, 1.35, smoothstep(0.30, 0.62, boil)) * (0.35 + 0.65 * smoothstep(0.15, 1.4, speed)) * (1.0 + 1.1 * wild) * (1.0 - 0.6 * calm);
 		float lost = 0.0;
 		vec2 r = current_ripples(world - slide_a, foot, lost) * first;
 		float other = 0.0;
 		r += current_ripples(world - slide_b, foot, other) * (1.0 - first);
 		slope += r * stir * 1.35;                        // (two half-faded copies are flatter than one whole one)
 		hidden += lost * stir * stir;
-		if (wild > 0.0) slope += standing(world, speed, wild).yz;
+		if (wild > 0.0) slope += standing(world, speed, wild).yz * (1.0 - calm);
 	}
 	for (int c = 0; c < 4; c++) {
 		// (the textures' own mipmaps and anisotropy average what is too small for a pixel; the averaged squares tell how
@@ -237,7 +246,7 @@ void fragment() {
 	vec3 scatter = sea_scatter * sea + clear_scatter * lake + river_scatter * river;
 	// where a river falls steeply it comes off the mountains: clear and cold, not the lowlands' silt
 	float brisk = river * smoothstep(0.002, 0.008, flow.z);
-	absorb = mix(absorb, vec3(0.50, 0.14, 0.17), brisk); scatter = mix(scatter, vec3(0.009, 0.034, 0.033), brisk);
+	absorb = mix(absorb, vec3(0.50, 0.17, 0.21), brisk); scatter = mix(scatter, vec3(0.010, 0.029, 0.026), brisk);
 	absorb = mix(absorb, reed_absorb, l.z * lake); scatter = mix(scatter, reed_scatter, l.z * lake);
 	absorb = mix(absorb, tea_absorb, l.y * lake); scatter = mix(scatter, tea_scatter, l.y * lake);
 	absorb = mix(absorb, alpine_absorb, alpine * lake); scatter = mix(scatter, alpine_scatter, alpine * lake);
@@ -320,6 +329,7 @@ void fragment() {
 		float crest = standing(world, speed, wild).x / max(0.055 * speed * speed, 0.01);      // about -0.5 .. 0.5
 		// how much of the surface is white here: the waves' tops and some stretches, never the whole river
 		float cover = wild * clamp(0.16 + 0.8 * crest + 0.9 * (wrapped(world / 8.0 + 3.0, 512.0) - 0.45), 0.0, 0.66);
+		cover = max(cover * (1.0 - 0.5 * calm), broken * 0.95);
 		// (each copy's foam by itself, then the mix: mixing the patterns first thinned the foam at every change-over)
 		cap = max(cap, river_foam(pa, world, cover, foot) * first + river_foam(pb, world, cover, foot) * (1.0 - first));
 	}

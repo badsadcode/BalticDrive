@@ -283,6 +283,7 @@ public partial class TerrainStreamer : Node3D
             root.AddChild(node);
             if (key.Level == 0) _nearWater[key] = new NearWater(data, node);
         }
+        if (data.Stones != null) RiverStones.Show(root, data.Stones);
         if (data.CollisionFaces != null) _pendingCollision[key] = new PendingCollisionTile(root, data.CollisionFaces);
         return root;
     }

@@ -28,7 +28,7 @@ public sealed class Rivers
     private const int Cells = 32;
     private const float Tile = MapTile.Size, Cell = Tile / Cells, Pad = 100;
 
-    private sealed record Field(List<Line> Lines, List<(int Line, int Seg)>?[] Grid);
+    private sealed record Field(List<Line> Lines, List<(int Line, int Seg)>?[] Grid) { public float Steepest; }
 
     private readonly MapWorld _world;
     private readonly Dictionary<(int, int), (int Offset, int Length)> _index = new();
@@ -101,6 +101,75 @@ public sealed class Rivers
         return new Current(sx / l * v, sz / l * v, sf / sum);
     }
 
+    // ---- stony beds (D147) ------------------------------------------------------------------------------------------------
+
+    private const float StonyFrom = 0.0014f, StonyAll = 0.0045f;       // metres down per metre along
+
+    private Field? FieldAt(double x, double z, out int tx, out int tz)
+    {
+        tx = (int)Math.Floor(x / Tile); tz = (int)Math.Floor(z / Tile);
+        return _fields.GetOrAdd((tx, tz), k => new Lazy<Field?>(() => Load(k.Item1, k.Item2))).Value;
+    }
+
+    /// <summary>Any river falling steeply enough for stones in the map tiles under this square.</summary>
+    public bool AnyStony(double x, double z, double size)
+    {
+        for (double pz = z; pz < z + size; pz += Tile)
+            for (double px = x; px < x + size; px += Tile)
+                if (FieldAt(px, pz, out _, out _)?.Steepest > StonyFrom) return true;
+        return false;
+    }
+
+    /// <summary>How stony the river here is, 0 (silt) .. 1 (a mountain river), from its fall; 0 in lakes and the sea.</summary>
+    public float StonyAt(double x, double z) => Stony(x, z, out _);
+
+    private float Stony(double x, double z, out float across)
+    {
+        across = 8;
+        if (!(FieldAt(x, z, out _, out _)?.Steepest > StonyFrom)) return 0;
+        if (_world.Waters is { } waters)
+        {
+            var w = waters.At(x, z, false);
+            if (w.Kind is Waters.Kind.Lake or Waters.Kind.Sea) return 0;
+            across = w.Across;
+        }
+        return Smooth(StonyFrom, StonyAll, At(x, z, across).Fall);
+    }
+
+    /// <summary>The ground with a mountain river's bed: the map digs every river down to 3 m. A steep one is shallow: knee
+    /// deep when small, to the chest when broad, with pools and riffles, and gravel banks where there's room for them.
+    /// <paramref name="water"/>: the surface here (NaN: none).</summary>
+    public float Shape(double x, double z, float ground, float water)
+    {
+        float d = water - ground;
+        if (!(d > 0.1f)) return ground;                 // (NaN too)
+        float stony = Stony(x, z, out float across);
+        if (stony <= 0) return ground;
+        float broad = Math.Clamp((across - 10) / 70, 0, 1);
+        float pools = Noise(x / 38, z / 38, 1), bars = Noise(x / 27, z / 27, 2) * 0.7f + Noise(x / 9, z / 9, 3) * 0.3f;
+        float most = (0.42f + 0.45f * broad) * (0.55f + 1.2f * pools * pools);
+        float bed = most * (1 - MathF.Exp(-d / most));
+        bed -= Smooth(0.60f, 0.78f, bars) * (most + 0.28f) * Math.Clamp((across - 16) / 25, 0, 1) * Smooth(0.2f, 1.2f, d);
+        bed += (Noise(x / 3.1, z / 3.1, 4) - 0.5f) * 0.22f * Smooth(0.2f, 0.8f, d);
+        return water - (d + (bed - d) * stony);
+    }
+
+    /// <summary>How far the stones cover the ground at a point: the bed, and the bank a little above the water.</summary>
+    public float Pebbles(double x, double z, float ground, float water)
+        => float.IsNaN(water) || ground > water + 0.9f ? 0 : Stony(x, z, out _) * (1 - Smooth(0.25f, 0.9f, ground - water));
+
+    private static float Smooth(float a, float b, float x) { x = Math.Clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+
+    private static float Noise(double x, double z, int salt)
+    {
+        double ix = Math.Floor(x), iz = Math.Floor(z);
+        float u = (float)(x - ix), v = (float)(z - iz);
+        u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+        float H(int i, int j) => (Core.Hash.Of((int)ix + i, (int)iz + j, 1470 + salt) & 0xffff) / 65535f;
+        float a = H(0, 0), b = H(1, 0), c = H(0, 1), d = H(1, 1);
+        return a + (b - a) * u + (c - a + (a - b - c + d) * u) * v;
+    }
+
     private static void Ring(Field f, int cx, int cz, int r, float narrowest, float px, float pz, Action<Line, int, float, float> each)
     {
         for (int j = cz - r; j <= cz + r; j++)
@@ -136,6 +205,7 @@ public sealed class Rivers
             for (int k = 0; k < n; k++) { l.X[k] = r.ReadInt16() * 0.1f; l.Z[k] = r.ReadInt16() * 0.1f; }
             Pace(l, tx * (double)Tile, tz * (double)Tile);
             field.Lines.Add(l);
+            foreach (float f in l.Fall) field.Steepest = MathF.Max(field.Steepest, f);
             for (int k = 0; k + 1 < n; k++)
             {
                 int x0 = Math.Clamp((int)MathF.Floor(MathF.Min(l.X[k], l.X[k + 1]) / Cell), 0, Cells - 1), x1 = Math.Clamp((int)MathF.Floor(MathF.Max(l.X[k], l.X[k + 1]) / Cell), 0, Cells - 1);
