@@ -2426,3 +2426,5 @@ The map digs every river 3 m deep. No new data and no rebuild: the bed is shaped
   and lies still behind it without being told. **Change one, change both.**
 * Cost: none that shows (Bialka 18.3 to 18.9 ms with, 18.6 to 20.6 without; same day, same view).
 * Left: weirs and waterfalls, eddies behind bridge piers, the current pushing cars and people.
+* Seen on the way, older than this: streams (2 to 3 m) are narrower than the 8 m water grid, so in Poronin one is a muddy hollow
+  with a few stones. They need a water ribbon of their own along the lines in `poland.flow`.
