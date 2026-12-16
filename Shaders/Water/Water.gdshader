@@ -37,6 +37,7 @@ varying vec2 room;         // fetch, alpine
 varying float bed;         // depth at the vertex (m)
 varying float lift;        // wave height here (m)
 varying vec4 shore;        // Surf.gdshaderinc
+varying vec4 flow;         // Current.gdshaderinc
 varying float white;       // foam, for light()
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -51,6 +52,7 @@ float wrapped(vec2 p, float cells) {
 	return mix(mix(hash(a), hash(vec2(b.x, a.y)), u.x), mix(hash(vec2(a.x, b.y)), hash(b), u.x), u.y);
 }
 #include "res://Shaders/Water/Surf.gdshaderinc"
+#include "res://Shaders/Water/Current.gdshaderinc"
 // Where the first sample of the wave tiles gives way to the second: patches about 60 m wide, so no tile repeats.
 vec2 patches(vec2 world) {
 	float m = smoothstep(0.3, 0.7, wrapped(world / 64.0, 64.0) * 0.7 + wrapped(world / 16.0 + 9.0, 256.0) * 0.3) * 1.5708;
@@ -98,6 +100,7 @@ void vertex() {
 	room = UV;
 	bed = COLOR.r * 20.0;
 	shore = CUSTOM0;
+	flow = CUSTOM1;
 	if (shore.w > 0.05) bed = mix(bed, surf_depth(shore.x), smoothstep(0.05, 0.25, shore.w) * step(shore.x, 100.0));
 	vec2 wrap = mod(world_offset, 4096.0), unused;
 	vec2 away = abs(world.xz - CAMERA_POSITION_WORLD.xz);
@@ -127,6 +130,9 @@ void vertex() {
 	}
 	vec3 move = m * wave_share(room.x, bed).xyz;
 	move.y += roll;
+	// a rapid's standing waves, near the camera only (the mesh is too coarse beyond)
+	float speed = length(flow.xy), wild = rapid(speed, flow.z) * (1.0 - smoothstep(28.0, 44.0, max(away.x, away.y))) * smoothstep(0.05, 0.4, bed);
+	if (wild > 0.0) move.y += standing(mod(world.xz + wrap, 4096.0), speed, wild).x;
 	// a deep trough must not uncover the bed (the map's sea is only 3 m deep): troughs level off above it
 	float floor_y = -0.7 * bed;
 	if (bed > 0.1 && move.y < floor_y * 0.5) move.y = floor_y * (1.0 - 0.5 * exp(1.0 - 2.0 * move.y / floor_y));
@@ -151,13 +157,38 @@ void fragment() {
 	vec2 slope = vec2(0.0);
 	float hidden = 0.0004 + 0.0007 * wind * min(share.w * 2.0, 1.0);   // ripples shorter than the shortest wave
 	float folds = 0.0;                                 // foam born where the surface folds, lingering
+	// running water: everything small on it travels with the current
+	float speed = length(flow.xy), wild = rapid(speed, flow.z), running = smoothstep(0.03, 0.12, speed);
+	float foot = dist * 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y / max(cos_eye, 0.05);    // a pixel on the water (m)
+	vec2 slide_a = vec2(0.0), slide_b = vec2(0.0);
+	float first = 1.0;
+	if (running > 0.0) {
+		first = carried_by(flow.xy, world, slide_a, slide_b);
+		// boils: smooth domes welling up among the rippled water, drifting with it
+		float boil = wrapped((world - slide_a) / 8.0, 512.0) * first + wrapped((world - slide_b) / 8.0, 512.0) * (1.0 - first);
+		float stir = running * mix(0.25, 1.35, smoothstep(0.30, 0.62, boil)) * (0.35 + 0.65 * smoothstep(0.15, 1.4, speed)) * (1.0 + 1.1 * wild);
+		float lost = 0.0;
+		vec2 r = current_ripples(world - slide_a, foot, lost) * first;
+		float other = 0.0;
+		r += current_ripples(world - slide_b, foot, other) * (1.0 - first);
+		slope += r * stir * 1.35;                        // (two half-faded copies are flatter than one whole one)
+		hidden += lost * stir * stir;
+		if (wild > 0.0) slope += standing(world, speed, wild).yz;
+	}
 	for (int c = 0; c < 4; c++) {
 		// (the textures' own mipmaps and anisotropy average what is too small for a pixel; the averaged squares tell how
 		// much slope went missing, and that becomes roughness)
 		vec4 a = texture(wave_slope, vec3(wave_uv1(flat_xz, c), float(c)));
 		vec4 b = texture(wave_slope, vec3(wave_uv2(flat_xz, c), float(c)));
+		if (running > 0.0 && c >= 2) {                   // the wind's small waves are carried too
+			vec2 dx = dFdx(flat_xz), dy = dFdy(flat_xz);
+			vec2 pa = flat_xz - slide_a, pb = flat_xz - slide_b;
+			float g = 1.0 / wave_tile[c];
+			a = textureGrad(wave_slope, vec3(wave_uv1(pa, c), float(c)), dx * g, dy * g);
+			b = textureGrad(wave_slope, vec3(wave_uv1(pb, c), float(c)), dx * g, dy * g);
+		}
 		float w = share[c] * (c < 2 ? 1.0 : (c == 2 ? mix(1.0, gust, 0.75) : gust));
-		vec2 s = (a.xy * mask.x + wave_unturn(b.xy) * mask.y) * w;
+		vec2 s = running > 0.0 && c >= 2 ? (a.xy * first + b.xy * (1.0 - first)) * 1.25 * w : (a.xy * mask.x + wave_unturn(b.xy) * mask.y) * w;
 		slope += s;
 		hidden += 0.5 * max(0.0, (a.z - dot(a.xy, a.xy)) * mask.x * mask.x + (b.z - dot(b.xy, b.xy)) * mask.y * mask.y) * w * w;
 		if (c < 3) folds = max(folds, (texture(wave_move, vec3(wave_uv1(flat_xz, c), float(c))).a * mask.x
@@ -167,7 +198,6 @@ void fragment() {
 	vec2 breakers = vec2(0.0);
 	if (shore.w > 0.02 && shore.x < 118.0) {
 		vec2 unused;
-		float foot = dist * 2.0 / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y / max(cos_eye, 0.05);    // a pixel on the water (m)
 		float e = clamp(foot * 0.7, 0.3, 6.0);
 		float rise = (surf(world, shore.x + e, shore.w, unused) - surf(world, shore.x - e, shore.w, unused)) / (2.0 * e);
 		slope += shore.yz * clamp(rise, -1.2, 1.2);
@@ -205,6 +235,9 @@ void fragment() {
 	float sea = 1.0 - smoothstep(0.1, 0.4, l.x), lake = smoothstep(0.6, 0.9, l.x), river = 1.0 - sea - lake;
 	vec3 absorb = sea_absorb * sea + clear_absorb * lake + river_absorb * river;
 	vec3 scatter = sea_scatter * sea + clear_scatter * lake + river_scatter * river;
+	// where a river falls steeply it comes off the mountains: clear and cold, not the lowlands' silt
+	float brisk = river * smoothstep(0.002, 0.008, flow.z);
+	absorb = mix(absorb, vec3(0.50, 0.14, 0.17), brisk); scatter = mix(scatter, vec3(0.009, 0.034, 0.033), brisk);
 	absorb = mix(absorb, reed_absorb, l.z * lake); scatter = mix(scatter, reed_scatter, l.z * lake);
 	absorb = mix(absorb, tea_absorb, l.y * lake); scatter = mix(scatter, tea_scatter, l.y * lake);
 	absorb = mix(absorb, alpine_absorb, alpine * lake); scatter = mix(scatter, alpine_scatter, alpine * lake);
@@ -252,7 +285,7 @@ void fragment() {
 				float rm = texture(depth_tex, um).r;
 				if (rm > 0.000001 && view_at(um, rm, INV_PROJECTION_MATRIX).z > mid.z) { at = mid; uv = um; } else back = mid;
 			}
-			vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - uv);
+			vec2 e = vec2(1.0, smoothstep(0.0, 0.08, uv.y) * smoothstep(0.0, 0.05, 1.0 - uv.y));      // (the sides fold over, below)
 			hit = vec4(textureLod(screen_tex, uv, clamp(max((rough - 0.2) * 6.0, sweep - 1.0), 0.0, 4.0)).rgb, e.x * e.y);
 			break;
 		}
@@ -266,6 +299,10 @@ void fragment() {
 			float e = smoothstep(0.0, 0.3, uv.y);              // (0 is the top of the screen)
 			vec3 s = textureLod(screen_tex, uv, clamp(max(rough * 8.0, sweep + 0.5), 0.0, 6.0)).rgb;
 			hit = vec4(min(s, vec3(1.5)), e * (1.0 - smoothstep(0.30, 0.50, rough)));   // the sun's own glitter comes from light()
+		} else if (far.w > 0.0 && uv.y > 0.0 && uv.y < 1.0 && (sky_uv.x < 0.0 || sky_uv.x > 1.0)) {
+			// out at the side, and folded back there is a bank: take it for the bank that stands out of the picture. The bright
+			// sky instead drew pale strips down both edges of every wooded river.
+			hit = vec4(min(textureLod(screen_tex, uv, 2.5).rgb, vec3(1.0)), 0.9);
 		}
 	}
 
@@ -273,10 +310,19 @@ void fragment() {
 	vec2 fw = world + (vec2(noise(world * 0.9 + TIME * 0.1), noise(world * 0.9 + 17.0 - TIME * 0.1)) - 0.5) * 0.7;
 	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	float lace = noise(turn * fw * 1.7) * 0.4 + noise(turn * turn * fw * 4.3 - TIME * 0.2) * 0.3 + noise(fw * 11.0) * 0.18 + noise(turn * fw * 27.0) * 0.12;
-	float lap = (1.0 - smoothstep(0.0, 0.10 + 0.25 * sea * smoothstep(2.0, 12.0, water_wind), edge_depth + (lace - 0.5) * 0.12)) * mix(0.35, 0.8, sea);
+	float lap = (1.0 - smoothstep(0.0, 0.10 + 0.25 * sea * smoothstep(2.0, 12.0, water_wind), edge_depth + (lace - 0.5) * 0.12)) * mix(0.35, 0.8, sea) * (1.0 - 0.75 * river);      // (a river's edge drew a chalk line)
 	float cap = smoothstep(0.0, 0.35, folds - (1.0 - lace) * 0.75 + 0.2) * smoothstep(0.02, 0.2, folds);   // solid when young, lace as it dies
 	cap = max(cap, smoothstep(0.0, 0.35, breakers.x - (1.0 - lace) * 0.75 + 0.1));
 	cap = max(cap, 0.7 * smoothstep(0.0, 0.4, breakers.y - (1.0 - lace) * 1.05 + 0.22) * smoothstep(0.03, 0.2, breakers.y));
+	if (running > 0.0) {
+		// white water over the steep stretches, and a few small clots on any river: the eye follows them downstream
+		vec2 pa = world - slide_a, pb = world - slide_b;
+		float crest = standing(world, speed, wild).x / max(0.055 * speed * speed, 0.01);      // about -0.5 .. 0.5
+		// how much of the surface is white here: the waves' tops and some stretches, never the whole river
+		float cover = wild * clamp(0.16 + 0.8 * crest + 0.9 * (wrapped(world / 8.0 + 3.0, 512.0) - 0.45), 0.0, 0.66);
+		// (each copy's foam by itself, then the mix: mixing the patterns first thinned the foam at every change-over)
+		cap = max(cap, river_foam(pa, pa, cover, foot) * first + river_foam(pb, pb + APART, cover, foot) * (1.0 - first));
+	}
 	float foam = clamp(max(lap * smoothstep(0.35, 0.6, lace), cap), 0.0, 1.0) * 0.9;
 	// far off the caps are smaller than a pixel: only their share of white is left (Monahan)
 	foam = max(foam, clamp(3.8e-6 * pow(wind, 3.4) * 2.0, 0.0, 0.10) * smoothstep(100.0, 500.0, dist) * smoothstep(60.0, 900.0, room.x));

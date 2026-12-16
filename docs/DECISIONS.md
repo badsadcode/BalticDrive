@@ -2389,3 +2389,23 @@ Windows had logged the exported game dying since 3 December. Two causes, neither
 * Left as they are: query objects and the like passed as arguments have the same gap in theory, for a far shorter moment.
 * `--hop=2 --quitafter=1200`: jumps from city to city every two seconds. Finds in minutes what takes hours of play. Exit
   codes tell the truth only from PowerShell (`Start-Process -PassThru`, `.ExitCode`); Git Bash shows 127.
+
+## D146 — The rivers flow (16 Dec; Tom: "Yes, let's make the rivers flow")
+Step 6 of docs/WATER.md, with our River project's recipe.
+* **Which way:** OpenStreetMap draws waterways downstream, and the importer had kept their order without using it.
+  `tools/osm_import/rivers.py` writes a sidecar, `map/poland.flow` (32 MB): 263,275 rivers, streams and canals.
+* **How fast:** `Game/World/Rivers.cs` works it out from the water's own fall over some 300 m. The survey wobbles, so the
+  first 15 cm count for nothing, and only a clear rise means a line was drawn upstream. Comes out at about 0.7 m/s for the
+  Vistula in Warsaw, 2 for the Dunajec, 3 for the Bialka. Broad rivers ignore the ditches that reach their banks. Slower over
+  the shallows by the banks, still in lakes and the sea.
+* **The look** (`Shaders/Water/Current.gdshaderinc`, no textures): ripples, the wind's small waves, boils and foam are drawn
+  twice, each copy sliding downstream for 2.6 s while the other fades in. Waves in a rapid stand still over the bed. White
+  water and clear green water where a river falls more than 3 to 12 m a km; small clots of foam elsewhere.
+* Foam is worked out for each copy and then mixed. Mixing the patterns first thinned it at every change-over: it pulsed.
+* Reflections that leave the screen sideways fold back onto the bank, not the sky (pale strips beside wooded rivers).
+* Cost: 0.2 to 0.8 ms a frame, measured with the current off and on.
+* **Not a hang after all:** two test drives timed out that day. The far buildings went up one piece a frame, some 1,300
+  round a city: 20 s at 60 fps, over two minutes at the 10 fps of a covered window. Now 2.5 ms' worth a frame, and a
+  waiting test says what it waits for.
+* Left: every riverbed is 3 m deep (the Bialka should show its stones); eddies behind piers and bends; waterfalls and weirs;
+  boats and cars don't feel the current.

@@ -63,7 +63,7 @@ public sealed class Tests
     private readonly string _shots;
     private readonly List<string[]> _views = new();
     private int _view = -1;
-    private double _settledFor, _elapsed;
+    private double _settledFor, _elapsed, _unsettled, _nextMoan = 20;
     private int _frames;
     private bool _fly;
     private double _flown, _speed;
@@ -336,6 +336,9 @@ public sealed class Tests
         ("surf_calm", -90858, 360662, 2.0f, 265, -6, 9, 0.3f, 2.5f), ("surf_breeze", -90858, 360662, 2.0f, 265, -6, 13, 0.35f, 8),
         ("surf_storm", -90858, 360662, 2.0f, 265, -6, 14, 0.95f, 16), ("surf_above", -90858, 360670, 45, 270, -22, 12, 0.35f, 10),
         ("surf_sunset", -90858, 360662, 2.0f, 60, -5, 19.2, 0.35f, 6),
+        ("river_vistula", 135094, 738970, 5, 115, -10, 11, 0.35f, 3), ("river_dunajec", 30074, 957195, 4, 307, -12, 11, 0.3f, 2),
+        ("river_bialka", 7913, 957290, 3, 344, -14, 12, 0.3f, 2), ("river_krutynia", 94272, 476981, 3, 191, -12, 10, 0.3f, 1.5f),
+        ("river_jurgow", 10740, 965818, 2.5f, 304, -14, 12, 0.3f, 2), ("river_gorge", 31995, 955881, 3, 346, -12, 12, 0.3f, 2), ("river_warsaw", 71469, 639538, 60, 31, -22, 11, 0.35f, 4),
         ("night", 199456, 443220, 7, 0, -5, 23.5, 0.3f, 3),
     };
     private int _waterShot = -1;
@@ -356,7 +359,14 @@ public sealed class Tests
             if (!_waterPlaced)   // again, now that the ground here is known
             {
                 var w = WaterShots[_waterShot];
-                _main.Teleport(w.X, w.Z, w.Above, w.Yaw, w.Pitch);
+                // (heights count from the water where there is any, not from its bed)
+                float bed = _main.World!.Height(w.X, w.Z), surface = _main.World.Water(w.X, w.Z);
+                if (w.Name.StartsWith("river"))
+                {
+                    var cur = _main.World.Rivers.At(w.X, w.Z, 60);
+                    Log.Info("Test", $"water: {w.Name}: runs {MathF.Sqrt(cur.X * cur.X + cur.Z * cur.Z):0.00} m/s, falls {cur.Fall * 1000:0.0} m a km, bed {bed:0.0}, surface {surface:0.0}");
+                }
+                _main.Teleport(w.X, w.Z, w.Above + (w.Name.StartsWith("river") && surface > bed ? surface - bed : 0), w.Yaw, w.Pitch);
                 _waterPlaced = true; _settledFor = 0; return;
             }
             _waterT += delta; _waterGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); _waterFrames++;
@@ -3137,6 +3147,14 @@ public sealed class Tests
         _frames++;
         if (_elapsed > 600) { Log.Error("Test", "timed out"); _main.GetTree().Quit(2); return; }
         _settledFor = Settled ? _settledFor + delta : 0;
+        // a test that waits too long says what for (16 Dec: two drives hung and left no trace)
+        _unsettled = Settled ? 0 : _unsettled + delta;
+        if (_unsettled > _nextMoan)
+        {
+            _nextMoan = _unsettled + 20;
+            Log.Info("Test", $"still waiting after {_unsettled:0} s at {Engine.GetFramesPerSecond()} fps: terrain {_main.Terrain.Missing} missing, {_main.Terrain.Pending} building, collision {_main.Terrain.PendingCollision}; cells {_main.Content.Pending} building; far buildings {_main.Content.Far?.Pending ?? 0} to come");
+        }
+        if (Settled) _nextMoan = 20;
 
         if (Main.Args.GetValueOrDefault("autotest", "") == "grassbench") { GrassBench(delta); return; }
         if (Main.Args.GetValueOrDefault("autotest", "") == "farbench") { FarBench(delta); return; }

@@ -35,7 +35,8 @@ coarser far), too coarse and too tile-bound for real waves.
 
 **15 Dec: steps 1–3 done (D139); 4 done: FFT waves, gusts and lingering foam (D140), a fine
 seamless mesh near the camera (D141); 5 done for the open sea: surf, run-up, wet sand
-(D142).** Next: rivers (6).
+(D142).** 6 done too: rivers run (D146).
+Left: shallow stony beds in the mountains, weirs, eddies.
 
 ## Steps (each ends with screenshots for Tom)
 1. **Look-dev views:** a self-test with fixed shots (a Baltic beach at Hel/Jastarnia, open sea, Walne, a forest

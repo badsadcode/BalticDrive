@@ -203,7 +203,7 @@ public partial class TerrainStreamer : Node3D
         public readonly TerrainTileData Data = data;
         public readonly MeshInstance3D Coarse = coarse;
         public MeshInstance3D? Fine;
-        public Task<(Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, float[] Shore, int[] Indices)>? Job;
+        public Task<(Vector3[] Vertices, Color[] Colors, Vector2[] Uvs, float[] Shore, float[] Flow, int[] Indices)>? Job;
     }
     private readonly Dictionary<TileKey, NearWater> _nearWater = new();
 
@@ -223,7 +223,7 @@ public partial class TerrainStreamer : Node3D
                 if (w.Job.IsFaulted) { Log.Error("Terrain", w.Job.Exception?.ToString() ?? "fine water failed"); _nearWater.Remove(key); continue; }
                 var f = w.Job.Result;
                 w.Job = null;
-                w.Fine = WaterNode("WaterFine", f.Vertices, f.Colors, f.Uvs, f.Shore, f.Indices, (float)(TerrainBuilder.BaseTile / TerrainBuilder.Cells / TerrainBuilder.FineParts), (float)TerrainBuilder.BaseTile);
+                w.Fine = WaterNode("WaterFine", f.Vertices, f.Colors, f.Uvs, f.Shore, f.Flow, f.Indices, (float)(TerrainBuilder.BaseTile / TerrainBuilder.Cells / TerrainBuilder.FineParts), (float)TerrainBuilder.BaseTile);
                 w.Coarse.GetParent().AddChild(w.Fine);
                 w.Coarse.Visible = false;
                 committed = true;
@@ -233,7 +233,7 @@ public partial class TerrainStreamer : Node3D
         }
     }
 
-    private MeshInstance3D WaterNode(string name, Vector3[] v, Color[] c, Vector2[] uv, float[] shore, int[] idx, float spacing, float border)
+    private MeshInstance3D WaterNode(string name, Vector3[] v, Color[] c, Vector2[] uv, float[] shore, float[] flow, int[] idx, float spacing, float border)
     {
         var up = new Vector3[v.Length];
         Array.Fill(up, Vector3.Up);
@@ -247,9 +247,10 @@ public partial class TerrainStreamer : Node3D
         w[(int)Mesh.ArrayType.TexUV] = uv;
         w[(int)Mesh.ArrayType.TexUV2] = mesh2;
         w[(int)Mesh.ArrayType.Custom0] = shore;
+        w[(int)Mesh.ArrayType.Custom1] = flow;
         w[(int)Mesh.ArrayType.Index] = idx;
         var m = new ArrayMesh();
-        MeshArrays.Add(m, w, (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
+        MeshArrays.Add(m, w, (Mesh.ArrayFormat)(((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift) | ((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift)));
         // (the waves lift the flat sheet out of its own bounds)
         return new MeshInstance3D { Name = name, Mesh = m, MaterialOverride = _water, ExtraCullMargin = 8, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
@@ -278,7 +279,7 @@ public partial class TerrainStreamer : Node3D
         {
             // where this level may first meet the next coarser one
             float border = key.Level >= Levels - 1 ? 1e9f : (float)(Math.Clamp(Detail, 1, 4) * key.Size * 2);
-            var node = WaterNode("Water", wv, data.WaterColors!, data.WaterUvs!, data.WaterShore!, wi, (float)(key.Size / TerrainBuilder.Cells), border);
+            var node = WaterNode("Water", wv, data.WaterColors!, data.WaterUvs!, data.WaterShore!, data.WaterFlow!, wi, (float)(key.Size / TerrainBuilder.Cells), border);
             root.AddChild(node);
             if (key.Level == 0) _nearWater[key] = new NearWater(data, node);
         }

@@ -32,7 +32,8 @@ public sealed class MapFarBuildings
     private readonly Dictionary<long, Node3D?> _tiles = new();
     private readonly HashSet<long> _pending = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<(long Key, int Tx, int Tz, MeshData[] Parts, int Count)> _done = new();
-    /// <summary>Pieces of tiles waiting for their upload: one a frame (a whole tile at once was a 50–60 ms hitch).</summary>
+    /// <summary>Pieces of tiles waiting for their upload: 2.5 ms' worth a frame (a whole tile at once was a 50–60 ms hitch;
+    /// one piece a frame took 20 s for a city, and over two minutes at a covered window's 10 fps, D146).</summary>
     private readonly Queue<(Node3D Node, MeshData Mesh)> _uploads = new();
     private const int Split = 4;   // a tile is uploaded as 4 × 4 pieces of 512 m
     private readonly List<long> _remove = new();
@@ -67,12 +68,12 @@ public sealed class MapFarBuildings
             }
             _tiles[d.Key] = node;
         }
-        while (_uploads.Count > 0)
+        var spent = System.Diagnostics.Stopwatch.StartNew();
+        while (_uploads.Count > 0 && spent.Elapsed.TotalMilliseconds < 2.5)
         {
             var (node, mesh) = _uploads.Dequeue();
             if (!GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion()) continue;   // its tile went meanwhile
             node.AddChild(new MeshInstance3D { Mesh = mesh.ToMesh(_material), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-            break;
         }
         // nearest tiles first
         for (int ring = 0; ring <= Radius; ring++)

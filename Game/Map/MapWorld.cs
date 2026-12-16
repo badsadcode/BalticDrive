@@ -353,13 +353,16 @@ public sealed class MapWorld
 {
     public readonly MapData Data;
 
-    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); Piers = new Piers(this, data.Directory, data.Name); }
+    public MapWorld(MapData data) { Data = data; Waters = new World.Waters(data.Directory, data.Name); Shores = new World.Shores(this); Piers = new Piers(this, data.Directory, data.Name); Rivers = new World.Rivers(this, data.Directory, data.Name); }
 
     /// <summary>Which water is sea, river, big lake, forest lake or reedy pond (D139).</summary>
     public readonly World.Waters? Waters;
 
     /// <summary>The open sea's beaches (D142).</summary>
     public readonly World.Shores Shores;
+
+    /// <summary>Which way and how fast the rivers run (D146).</summary>
+    public readonly World.Rivers Rivers;
 
     /// <summary>Piers and jetties (D143).</summary>
     public readonly Piers Piers;
@@ -399,7 +402,7 @@ public sealed class MapWorld
     {
         Data.Trim(x, z, keep);
         int tx = (int)Math.Floor(x / MapTile.Size), tz = (int)Math.Floor(z / MapTile.Size);
-        Shores.Trim(tx, tz, keep); Waters?.Trim(tx, tz, keep);
+        Shores.Trim(tx, tz, keep); Waters?.Trim(tx, tz, keep); Rivers.Trim(tx, tz, keep);
     }
 
     /// <summary>What one stands on at a point: the ground, or a pier's deck over the water.</summary>
