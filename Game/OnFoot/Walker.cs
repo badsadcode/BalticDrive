@@ -457,6 +457,7 @@ public partial class Walker : CharacterBody3D, IHittable
         bool walk = Autopilot == null && Input.IsKeyPressed(Key.Alt);
         float top = Crouching ? CrouchSpeed : walk ? WalkSpeed : sprint && move.Y > 0.3f ? SprintSpeed : RunSpeed;
         if (Burden > 0) top = MathF.Min(top, 2.1f);
+        else top *= 1 - 0.25f * Mathf.SmoothStep(0.6f, 1f, Body.Pack.Weight / Survival.MaxCarry);      // a full pack slows you down (D149)
         // camera-relative: forward is where the camera looks
         var fwd = new Vector3(-MathF.Sin(Yaw), 0, -MathF.Cos(Yaw));
         var right = new Vector3(-fwd.Z, 0, fwd.X);

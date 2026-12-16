@@ -19,7 +19,7 @@ public sealed partial class Survival : Node
     private readonly Walker _w;
     public float Health = 100, Hunger = 85, Thirst = 80;   // hunger and thirst: 100 = full, 0 = starving / parched
     /// <summary>What you carry (D89): real items, as much as the weight allows.</summary>
-    public readonly Inventory Pack = new(MaxCarry);
+    public readonly Inventory Pack = new Inventory(MaxCarry).Grid(10, 7);      // squares (D149)
     public const float MaxCarry = 15f;
 
     // the old counters (D46), now views onto the pack: what there is to eat, to drink, to heal with. Setting one (the
@@ -185,7 +185,7 @@ public sealed partial class Survival : Node
         var got = new List<ItemStack>();
         foreach (var it in items)
         {
-            int n = Pack.Add(it);   // keeping its age (D115)
+            int n = Pack.Add(it, squeeze: false);   // keeping its age (D115)
             if (n > 0) got.Add(new ItemStack(it.Id, n));
             if (n < it.Count) full = true;
         }

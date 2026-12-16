@@ -2442,3 +2442,25 @@ Streams of 2 to 3 m fell through the 8 m water grid: a muddy hollow with a few p
   a brook looked like a path from above. No parked cars, wrecks or trees in them.
 * Cost: no frame over 25 ms gliding along five of them.
 * Left: no little bridges or culvert mouths; OSM's ditches and drains aren't in the data; tunnelled streams are left out.
+
+## D149 — The inventory shows what's around you, in squares (16 Dec)
+Tom, 29 Nov: "I am not able to put the generator in the vehicle", "be able to see the vicinity of the character", drag and drop like
+Project Zomboid, DayZ or Arma, and "Both, weight and grid". The idea, not their layout or art.
+* **One window, three columns.** Around you: the container you opened on top, then every boot, crate and cupboard in reach (the same
+  room, 1.6 m), then the ground (2 m). You: the rucksack, your arms when something big is about, a card for what you've picked.
+  The notebook stays open beside them (under 1520 px wide it steps aside). At the wheel: only the boot.
+* **Squares** of about 12 cm: every item has a `size` in items.json, and `stack` now means how many share one place. Rucksack 10 x 7
+  and 15 kg; boots by car (`boot_grid` in cars.json: 6 x 4 the small classic, 9 x 6 a sedan, 12 x 24 a lorry); cupboards by kind, always
+  big enough for what was rolled in them. What you craft or fill is never lost: without a free square it lies on red ones under the bag.
+* **Moving:** drag to any square of any grid (green fits, red doesn't), R turns it, Ctrl takes one, double-click sends it across, right-click
+  one of it, E takes all. Where things lie is saved.
+* **Things on the ground** (`World/Dropped.cs`, `user://dropped.json`): what you put down stays there, shown as its picture turned to you
+  with a small shadow; stand-ins until there are models.
+* **Generators** are things you can load: 38 kg and their petrol, 5 x 4 squares, only in your arms, a boot, a crate or on the ground. F at
+  a boot loads the one you carry. Two small cars can't take the weight. One put away is switched off; a can beside it stays behind.
+* A pack over 9 kg slows you, down to three quarters at 15 kg.
+* The window keeps one height: a card that grew moved everything, and things slid from under the pointer (a self-test with a real
+  mouse found it: `--autotest=around`).
+* Gone: the old list window (`--ui=classic`) and reading a book "with the pack open alone".
+* Pictures for plank, boards, barrel, hose and generator are rendered (`--autotest=itempics`) until there are painted ones.
+* Left: the supply crates and your own body after dying are still emptied into the pack with F, not shown in the window.

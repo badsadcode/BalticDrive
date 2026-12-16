@@ -15,7 +15,7 @@ namespace BalticDrive.Vehicle;
 /// </summary>
 public sealed record CarSpec(string Id, string Name, float Mass, float Power, float TopKmh, string Drive,
     float GripFront, float GripRear, float Steer, float Brakes, float Suspension, float DampCompression, float DampRebound,
-    float ComY, float AntiRoll, string Engine, float Tank = 50, float Consumption = 8, float Boot = 60)
+    float ComY, float AntiRoll, string Engine, float Tank = 50, float Consumption = 8, float Boot = 60, int BootCols = 9, int BootRows = 6)
 {
     public const string DataPath = "res://GameData/cars.json";
     public float TopSpeed => TopKmh / 3.6f;
@@ -70,7 +70,8 @@ public sealed record CarSpec(string Id, string Name, float Mass, float Power, fl
                     F("mass", Fallback.Mass), F("power", Fallback.Power), F("top_kmh", Fallback.TopKmh),
                     c.TryGetProperty("drive", out var dv) ? dv.GetString()! : "front", gf, gr, F("steer", Fallback.Steer), F("brakes", Fallback.Brakes),
                     F("suspension", Fallback.Suspension), dc, dr, F("com_y", 0), F("antiroll", 1),
-                    c.TryGetProperty("engine", out var e) ? e.GetString()! : "front", F("tank", 50), F("consumption", 8), F("boot", 60));
+                    c.TryGetProperty("engine", out var e) ? e.GetString()! : "front", F("tank", 50), F("consumption", 8), F("boot", 60),
+                    c.TryGetProperty("boot_grid", out var bg) ? bg[0].GetInt32() : 9, c.TryGetProperty("boot_grid", out bg) ? bg[1].GetInt32() : 6);
                 var models = new List<string>();
                 if (c.TryGetProperty("models", out var ms)) foreach (var m in ms.EnumerateArray()) models.Add(m.GetString()!);
                 _all.Add((models.ToArray(), spec));

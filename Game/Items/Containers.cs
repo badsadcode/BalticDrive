@@ -45,7 +45,8 @@ public static class Containers
             string path = ProjectSettings.GlobalizePath(FilePath);
             var all = File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, List<object[]>>>>(File.ReadAllText(path)) ?? new() : new();
             if (_map == Main.SaveWorld) all.Remove("mazowsze");
-            all[_map] = _open.ToDictionary(kv => kv.Key, kv => kv.Value.Stacks.Select(s => s.Made >= 0 ? new object[] { s.Id, s.Count, s.Made } : new object[] { s.Id, s.Count }).ToList());
+            all[_map] = _open.ToDictionary(kv => kv.Key, kv => kv.Value.Stacks.Select(s => s.X >= 0 ? new object[] { s.Id, s.Count, s.Made, s.X, s.Y, s.Turned ? 1 : 0 }      // where it lies too (D149)
+                : s.Made >= 0 ? new object[] { s.Id, s.Count, s.Made } : new object[] { s.Id, s.Count }).ToList());
             File.WriteAllText(path, JsonSerializer.Serialize(all));
         }
         catch (Exception ex) { Log.Error("Containers", ex.Message); }
@@ -66,7 +67,9 @@ public static class Containers
             foreach (var (id, stacks) in mine)
             {
                 var inv = new Inventory();
-                foreach (var s in stacks) inv.Add(s[0].GetString()!, s[1].GetInt32(), s.Length > 2 ? s[2].GetDouble() : double.NaN);
+                foreach (var s in stacks)
+                    if (s.Length > 5) inv.Restore(new ItemStack(s[0].GetString()!, s[1].GetInt32(), s[2].GetDouble(), s[3].GetInt32(), s[4].GetInt32(), s[5].GetInt32() != 0));
+                    else inv.Add(s[0].GetString()!, s[1].GetInt32(), s.Length > 2 ? s[2].GetDouble() : double.NaN);
                 _open[id] = inv;
             }
         }
@@ -75,6 +78,13 @@ public static class Containers
 
     /// <summary>Self-tests: forget every searched container on a map.</summary>
     public static void Forget(string map) { Load(map); _open!.Clear(); Save(); }
+
+    /// <summary>How much room a piece of furniture has, squares wide and deep (D149); what was found in it always fits.</summary>
+    public static (int Cols, int Rows) Room(string furnitureKind) => furnitureKind switch
+    {
+        "nightstand" => (4, 3), "wardrobe" => (10, 8), "desk" => (6, 4), "bookshelf" => (10, 5), "tv_unit" => (8, 3), "fridge" => (6, 8),
+        "counter" => (12, 4), "basin" => (6, 3), "shoe_cabinet" => (6, 4), "shelves" => (10, 6), _ => (8, 5),
+    };
 
     /// <summary>"the wardrobe": how a prompt names a piece of furniture.</summary>
     public static string Label(string furnitureKind) => Core.Lang.Pl ? furnitureKind switch

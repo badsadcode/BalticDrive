@@ -35,6 +35,8 @@ public sealed partial class Generators : Node3D
         public double X, Z;
         public float Yaw, Fuel;
         public bool On, Touched;
+        /// <summary>In a boot or a crate (D149), not standing anywhere.</summary>
+        public bool Stowed;
         /// <summary>Play-clock seconds (D127): when its fuel was last counted, when it was last started and stopped (-1: never).</summary>
         public double At = -1, OnSince = -1, OffAt = -1;
         /// <summary>A can of petrol stands beside it, to take (D109).</summary>
@@ -63,6 +65,7 @@ public sealed partial class Generators : Node3D
     {
         _world = world; _map = map; Name = "Generators";
         Load();
+        Items.ItemDb.MadeUp = id => FromItem(id) is { } g ? Def(g) : null;
     }
 
     public override void _Ready() => WorldOrigin.Shifted += OnShifted;
@@ -177,7 +180,7 @@ public sealed partial class Generators : Node3D
                 foreach (var g in Spots(cx, cz, freq)) if (!_saved.ContainsKey(g.Id)) list.Add(g);
                 // touched ones standing in this square now
                 foreach (var g in _saved.Values)
-                    if (g != Carried && (long)Math.Floor(g.X / Cell) == cx && (long)Math.Floor(g.Z / Cell) == cz) { CatchUp(g); list.Add(g); }
+                    if (g != Carried && !g.Stowed && (long)Math.Floor(g.X / Cell) == cx && (long)Math.Floor(g.Z / Cell) == cz) { CatchUp(g); list.Add(g); }
                 foreach (var g in list) Build(g);
                 _cells[(cx, cz)] = list;
                 made++;
@@ -338,6 +341,53 @@ public sealed partial class Generators : Node3D
         list.Add(g);
         Remember(g);
         Log.Info("Power", $"{g.Id}: put down at {x:0.0},{z:0.0}");
+    }
+
+    // ---- as a thing you can load (D149) --------------------------------------------------------------------------------
+
+    public static string ItemId(Gen g) => "generator:" + g.Id;
+    public static bool IsItem(string id) => id.StartsWith("generator:");
+
+    /// <summary>The generator an item is, standing, carried or stowed.</summary>
+    public Gen? FromItem(string id) => !IsItem(id) ? null
+        : _saved.TryGetValue(id["generator:".Length..], out var g) ? g : Live.FirstOrDefault(x => x.Id == id["generator:".Length..]);
+
+    /// <summary>It as an item: 38 kg and its petrol, five squares by four.</summary>
+    private static Items.ItemDef Def(Gen g) => new(ItemId(g), Core.Lang.T("gen.item", g.Fuel.ToString("0.0")), Core.Lang.T("gen.item", g.Fuel.ToString("0.0")), "tool",
+        38 + g.Fuel * 0.75f, 1, 0, 0, 0, Array.Empty<string>(), null, Array.Empty<string>(), Core.Lang.T("gen.item_note"), W: 5, H: 4, Big: true);
+
+    /// <summary>Those standing within <paramref name="r"/> m.</summary>
+    public IEnumerable<Gen> Around(Vector3 at, float r) => _cells.Values.SelectMany(l => l).Where(g => g.Node != null && g.Node.GlobalPosition.DistanceTo(at) < r);
+
+    /// <summary>Into a boot or a crate: off, and gone from the world until it's taken out. True when a can stood by it, which stays behind.</summary>
+    public bool Stow(Gen g)
+    {
+        if (g.On) { SetOn(g, false); g.OffAt = WorldClock.Seconds; }
+        foreach (var list in _cells.Values) list.Remove(g);
+        if (Carried == g) Carried = null;
+        g.Node?.QueueFree(); g.Node = null; g.Fx = null; g.CanNode = null;
+        bool can = g.Can;
+        g.Can = false; g.Stowed = true; g.Touched = true;
+        Remember(g); Save();
+        Log.Info("Power", $"{g.Id}: stowed");
+        return can;
+    }
+
+    /// <summary>Up into your arms, from the ground or out of a boot.</summary>
+    public void Lift(Gen g)
+    {
+        if (Carried != null) return;
+        if (g.Stowed) { g.Stowed = false; Build(g); }
+        PickUp(g);
+        Save();
+    }
+
+    /// <summary>Down in front of you, out of a boot or your arms.</summary>
+    public void SetDown(Gen g, Vector3 at, float yaw)
+    {
+        if (Carried != g) { if (Carried != null) return; Lift(g); }
+        PutDown(at, yaw);
+        Save();
     }
 
     /// <summary>Self-tests: a generator put down right there.</summary>

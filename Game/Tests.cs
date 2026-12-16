@@ -727,6 +727,165 @@ public sealed class Tests
         return true;
     }
 
+    /// <summary>--autotest=itempics: pictures for the items that have none (D149), rendered from simple shapes and Tom's generator into
+    /// <c>Assets/UI/icons/items</c>. Run from the editor build after adding such an item.</summary>
+    private async void ItemPictures()
+    {
+        StandardMaterial3D M(float r, float g, float b, float metal = 0) => new() { AlbedoColor = new Color(r, g, b), Roughness = 0.75f, Metallic = metal };
+        Node3D Parts(params (Mesh Mesh, Vector3 At, Vector3 Turn, Material Mat)[] parts)
+        {
+            var n = new Node3D();
+            foreach (var (mesh, at, turn, mat) in parts) n.AddChild(new MeshInstance3D { Mesh = mesh, Position = at, RotationDegrees = turn, MaterialOverride = mat });
+            return n;
+        }
+        var board = new BoxMesh { Size = new Vector3(0.22f, 2.2f, 0.07f) };
+        var wood = M(.62f, .45f, .27f); var wood2 = M(.52f, .36f, .21f); var blue = M(.12f, .30f, .62f); var rubber = M(.10f, .10f, .11f);
+        var drum = new CylinderMesh { TopRadius = .42f, BottomRadius = .42f, Height = 1.1f, RadialSegments = 28 }; var ring = new TorusMesh { InnerRadius = .41f, OuterRadius = .465f, Rings = 32 };
+        TorusMesh Coil(float r) => new() { InnerRadius = r - .035f, OuterRadius = r + .035f, Rings = 40 };
+        var gen = GD.Load<PackedScene>(Power.Generators.ModelPath).Instantiate<Node3D>(); gen.RotationDegrees = new Vector3(0, 25, 0);
+        var all = new (string Id, Node3D Model, float Pitch)[]
+        {
+            ("plank", Parts((board, Vector3.Zero, new Vector3(0, 18, 0), wood)), -5),
+            ("barricade_boards", Parts((board, new Vector3(-.24f, 0, 0), Vector3.Zero, wood), (board, new Vector3(0, .05f, 0), Vector3.Zero, wood2), (board, new Vector3(.24f, -.03f, 0), Vector3.Zero, wood),
+                (new BoxMesh { Size = new Vector3(.74f, .16f, .05f) }, new Vector3(0, .6f, .06f), Vector3.Zero, wood2), (new BoxMesh { Size = new Vector3(.74f, .16f, .05f) }, new Vector3(0, -.6f, .06f), Vector3.Zero, wood2)), -5),
+            ("plastic_barrel", Parts((drum, Vector3.Zero, Vector3.Zero, blue), (ring, new Vector3(0, .2f, 0), Vector3.Zero, blue), (ring, new Vector3(0, -.2f, 0), Vector3.Zero, blue), (ring, new Vector3(0, .53f, 0), Vector3.Zero, rubber)), -24),
+            ("siphon_hose", Parts((Coil(.40f), Vector3.Zero, Vector3.Zero, rubber), (Coil(.36f), new Vector3(0, .06f, .02f), new Vector3(4, 0, 3), M(.16f, .16f, .17f)), (Coil(.42f), new Vector3(.01f, .12f, 0), new Vector3(-3, 0, 4), rubber)), -52),
+            ("generator", gen, -22),
+        };
+        foreach (var (id, model, pitch) in all)
+        {
+            var vp = new SubViewport { Size = new Vector2I(512, 512), TransparentBg = true, OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, Msaa3D = Viewport.Msaa.Msaa8X };
+            _main.AddChild(vp);
+            vp.AddChild(model);
+            var box = new Aabb(); bool any = false;
+            foreach (var mi in model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) { var b = mi.GlobalTransform * mi.GetAabb(); box = any ? box.Merge(b) : b; any = true; }
+            var cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = box.Size.Length() * 1.02f, Near = 0.01f, Far = 30 };
+            vp.AddChild(cam);
+            var back = new Basis(Vector3.Right, Mathf.DegToRad(pitch)) * Vector3.Back;
+            cam.LookAtFromPosition(box.GetCenter() + back * 8, box.GetCenter());
+            vp.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-50, -35, 0), LightEnergy = 1.6f, ShadowEnabled = true });
+            vp.AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0, 0, 0, 0), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(.75f, .8f, .9f), AmbientLightEnergy = .75f } });
+            for (int i = 0; i < 8; i++) await _main.ToSignal(_main.GetTree(), SceneTree.SignalName.ProcessFrame);
+            var img = vp.GetTexture().GetImage();
+            var used = img.GetUsedRect();
+            int side = Math.Max(used.Size.X, used.Size.Y) + 16;
+            var square = Image.CreateEmpty(side, side, false, img.GetFormat());
+            square.BlitRect(img, used, (new Vector2I(side, side) - used.Size) / 2);
+            square.Resize(256, 256, Image.Interpolation.Lanczos);
+            square.SavePng(ProjectSettings.GlobalizePath($"res://Assets/UI/icons/items/{id}.png"));
+            Log.Info("Test", $"itempics: {id}: {used.Size}");
+            vp.QueueFree();
+        }
+        Log.Info("Test", "done"); _main.GetTree().Quit(0);
+    }
+    private bool _itemPics, _itemPicsOn;
+
+    private double _aroundT = -1;
+    private bool _aroundTest;
+    private string? _aroundBackup;
+    private readonly Queue<Action> _mouse = new();
+    private double _mouseNext;
+    private Vector2 _mouseAt;
+
+    /// <summary>A drag with the mouse as a player does it: press, move in steps, R on the way if <paramref name="turn"/>, let go.</summary>
+    private void DragMouse(Vector2 from, Vector2 to, bool turn = false, string? shot = null)
+    {
+        void Send(InputEvent e, Vector2 p) { Input.ParseInputEvent(e); _mouseAt = p; }
+        void Move(Vector2 p, bool down) => Send(new InputEventMouseMotion { Position = p, GlobalPosition = p, Relative = p - _mouseAt, ButtonMask = down ? MouseButtonMask.Left : 0 }, p);
+        void Press(Vector2 p, bool down) => Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0 });
+        _mouse.Enqueue(() => Move(from, false));
+        _mouse.Enqueue(() => Press(from, true));
+        for (int i = 1; i <= 8; i++) { float k = i / 8f; _mouse.Enqueue(() => Move(from.Lerp(to, k), true)); }
+        if (turn) _mouse.Enqueue(() => { Input.ParseInputEvent(new InputEventKey { Keycode = Key.R, Pressed = true }); Input.ParseInputEvent(new InputEventKey { Keycode = Key.R, Pressed = false }); });
+        _mouse.Enqueue(() => Move(to + new Vector2(1, 1), true));
+        if (shot != null) { _mouse.Enqueue(() => { }); _mouse.Enqueue(() => Shot(shot)); }
+        _mouse.Enqueue(() => Press(to, false));
+    }
+
+    /// <summary>--autotest=around (D149): behind the car with a generator beside you, F opens the window on the boot, the ground and
+    /// your pack; things dragged with a real mouse (pack to ground, a plank turned with R, petrol into the boot, the generator into
+    /// your arms and the boot); what the world made of it; the generator lifted out, carried, and loaded with F. The player's
+    /// containers file is put back; nothing else is written.</summary>
+    private bool AroundTest(double delta)
+    {
+        string file = ProjectSettings.GlobalizePath("user://containers.json");
+        if (_aroundT < 0)
+        {
+            if (_settledFor < 2.0 || _main.Car == null || _main.Generators == null || _main.Dropped == null) return true;
+            _aroundT = 0;
+            string keep = file + ".selftest";
+            if (System.IO.File.Exists(keep)) System.IO.File.Copy(keep, file, true);
+            _aroundBackup = System.IO.File.Exists(file) ? System.IO.File.ReadAllText(file) : null;
+            if (_aroundBackup != null) System.IO.File.WriteAllText(keep, _aroundBackup);
+            Items.Containers.Forget(Main.SaveWorld);
+            _main.Generators.Frozen = true; _main.Dropped.Frozen = true;
+            _main.ToggleOnFoot();
+            return true;
+        }
+        double before = _aroundT;
+        _aroundT += delta;
+        bool At(double t) => before < t && _aroundT >= t;
+        if (_mouse.Count > 0 && (_mouseNext -= delta) <= 0) { _mouseNext = 0.06; _mouse.Dequeue()(); }
+        var w = _main.Walker!; var pack = w.Body.Pack; var car = _main.Car!; var inv = _main.InventoryWindow!;
+        var gens = _main.Generators!; var dropped = _main.Dropped!;
+        string Say(Items.Inventory i) => string.Join(", ", i.Stacks.Select(s => $"{s.Count}x{s.Id.Split(':')[0]}@{s.X},{s.Y}{(s.Turned ? "t" : "")}"));
+        void State(string what) => Log.Info("Test", $"around: {what}: pack [{Say(pack)}] {pack.Weight:0.0} kg; boot [{Say(_main.Boot(car))}] {_main.Boot(car).Weight:0.0} kg; on the ground {dropped.Around(w.GlobalPosition, 3).Count} things; "
+            + $"generator {(gens.Carried != null ? "in your arms" : gens.Around(w.GlobalPosition, 4).Any() ? "standing" : "not here")}; burden {w.Burden}");
+        Vector2 Mid(UI.ItemGrid g, string id)
+        {
+            int i = g.Inv.Stacks.FindIndex(s => s.Id.StartsWith(id));
+            if (i < 0) { Log.Error("Test", $"around: no {id} to drag"); return Vector2.Zero; }
+            var s = g.Inv.Stacks[i]; var (sw, sh) = Items.Inventory.Size(s);
+            return g.OnScreen(s.X + sw / 2f, s.Y + sh / 2f);
+        }
+        if (At(1))
+        {
+            var b = car.ToGlobal(car.BootAnchor);
+            var out_ = ((b - car.GlobalPosition) with { Y = 0 }).Normalized();
+            w.GlobalPosition = b + out_ * 0.75f - Vector3.Up * (b.Y - car.GlobalPosition.Y);
+            w.SetView(true); w.Face(b);
+            gens.PlaceHere(w.GlobalPosition + out_.Cross(Vector3.Up) * 1.5f, w.Yaw, 4.0f);
+            pack.Stacks.Clear();
+            foreach (var (id, n) in new[] { ("water", 2), ("beans", 4), ("plank", 2), ("petrol_can", 1), ("bandage", 3), ("kielbasa", 2), ("axe", 1), ("book_kuchnia_podlaska", 1), ("rag", 6) }) pack.Add(id, n);
+            State("start");
+        }
+        if (At(2)) { Log.Info("Test", $"around: \"{_main.PromptText}\""); PressF(); }
+        if (At(2.6)) { Log.Info("Test", $"around: open {inv.IsOpen}: {string.Join(", ", inv.Around.Select(p => p.Title))}"); Shot("around_open"); }
+        if (At(3)) DragMouse(Mid(inv.GridOf("pack")!, "beans"), inv.GridOf("ground")!.OnScreen(8.5f, 2.5f));
+        if (At(4.5)) State("beans dragged to the ground");
+        if (At(4.6)) DragMouse(Mid(inv.GridOf("pack")!, "plank"), inv.GridOf("boot")!.OnScreen(4f, 4.5f), turn: true, shot: "around_drag");
+        if (At(6.5)) State("planks turned and dragged into the boot");
+        if (At(6.6)) DragMouse(Mid(inv.GridOf("pack")!, "petrol_can"), Mid(inv.GridOf("boot")!, "plank"), shot: "around_no");
+        if (At(8.3)) State("petrol dropped on the planks (must be refused)");
+        if (At(8.4)) DragMouse(Mid(inv.GridOf("ground")!, "generator"), inv.GridOf("pack")!.OnScreen(4, 3));
+        if (At(9.9)) State("generator dragged to the pack (must be refused)");
+        if (At(10)) DragMouse(Mid(inv.GridOf("ground")!, "generator"), inv.GridOf("arms")!.OnScreen(2.5f, 2));
+        if (At(11.5)) { State("generator dragged into your arms"); Shot("around_arms"); }
+        if (At(11.7)) DragMouse(Mid(inv.GridOf("arms")!, "generator"), inv.GridOf("boot")!.OnScreen(2.5f, 2));
+        if (At(13.2)) { State("generator dragged into the boot"); Shot("around_loaded"); }
+        if (At(13.4))
+            foreach (var id in new[] { "axe", "water", "petrol_can", "kielbasa", "rag" })
+                pack.Send(pack.Stacks.FindIndex(s => s.Id == id), 1, inv.GridOf("ground")!.Inv);
+        if (At(13.5)) { inv.Close(); Log.Info("Test", $"around: closed: car mass {car.Mass:0} kg (empty {car.Spec.Mass:0})"); }
+        if (At(13.65)) Log.Info("Test", $"around: heights over the ground: {string.Join(", ", dropped.Around(w.GlobalPosition, 3).Select(t => $"{t.Id} {t.Y - _main.World!.Height(t.X, t.Z):0.00}"))}; you {WorldOrigin.ToWorld(w.GlobalPosition).Item2 - _main.World!.Height(WorldOrigin.ToWorld(w.GlobalPosition).Item1, WorldOrigin.ToWorld(w.GlobalPosition).Item3):0.00}");
+        if (At(13.7) && dropped.Around(w.GlobalPosition, 3).LastOrDefault()?.Node is { } lying) w.Face(lying.GlobalPosition + Vector3.Up * 0.3f);
+        if (At(14.2)) { Shot("around_ground"); w.Face(car.ToGlobal(car.BootAnchor)); }
+        if (At(14.5)) PressF();
+        if (At(15)) { int i = _main.Boot(car).Stacks.FindIndex(s => s.Id.StartsWith("generator")); inv.SendAcross(inv.GridOf("boot")!, i, 1); State("double-clicked out of the boot"); inv.Close(); }
+        if (At(15.6)) { Log.Info("Test", $"around: carrying: \"{_main.PromptText}\""); Shot("around_carry"); PressF(); }
+        if (At(16.2)) { State("loaded with F"); PressF(); }
+        if (At(16.8)) { inv.TakeAll(inv.Around.First(p => p.Key == "ground")); State("took all from the ground"); inv.Tidy(pack); Shot("around_tidy"); }
+        if (At(17.4)) inv.Close();
+        if (At(18))
+        {
+            if (_aroundBackup != null) System.IO.File.WriteAllText(file, _aroundBackup); else if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
+            if (System.IO.File.Exists(file + ".selftest")) System.IO.File.Delete(file + ".selftest");
+            Log.Info("Test", "around: over (containers file put back)");
+            return false;
+        }
+        return true;
+    }
+
     private double _bootT = -1;
     private bool _boot;
     private string? _bootBackup;
@@ -1127,7 +1286,8 @@ public sealed class Tests
             inv.Close();
             var box = new Items.Inventory();
             foreach (var (id, n) in new[] { ("sauerkraut", 1), ("prunes", 2), ("tea", 1), ("saucepan", 1), ("jam", 1) }) box.Add(id, n);
-            inv.Open(pack, box, "the kitchen cupboards", OnFoot.Survival.Usable, (id, st) => { }, () => { });
+            var cupboard = new UI.Place("test", "the kitchen cupboards", box.Grid(12, 4), null);
+            inv.Open(pack, null, new List<UI.Place> { cupboard }, cupboard, OnFoot.Survival.Usable, (id, st) => { }, () => { }, () => { });
         }
         if (At(4)) Shot("ui_container");
         if (At(4.4)) { inv.Close(); return false; }
@@ -1519,7 +1679,7 @@ public sealed class Tests
             var spot = FindAhead(px, pz, 600, (x, z) =>
             {
                 if (!float.IsNaN(world.Water(x, z)) || world.InBuilding(x, z, 0.5f)) return null;
-                return !float.IsNaN(world.Water(x + 1.2, z)) ? (x + 1.2, z) : null;
+                return world.Height(x, z) - world.Water(x + 1.2, z) < 1.2 ? (x + 1.2, z) : null;      // (no high bank: out of reach)
             });
             if (spot is { } s) { StandAt(s.X, s.Z, s.Tx + 3, s.Tz); Log.Info("Test", $"heat: water at {s.Tx:0.0},{s.Tz:0.0}"); }
             else Log.Info("Test", "heat: no water within 600 m");
@@ -1746,6 +1906,8 @@ public sealed class Tests
         _fuel = Main.Args.GetValueOrDefault("autotest", "").Contains("fuel");
         _pumps = Main.Args.GetValueOrDefault("autotest", "").Contains("pumps");
         _boot = Main.Args.GetValueOrDefault("autotest", "").Contains("boot");
+        _itemPics = Main.Args.GetValueOrDefault("autotest", "") == "itempics";
+        _aroundTest = Main.Args.GetValueOrDefault("autotest", "").Contains("around");
         _fridge = Main.Args.GetValueOrDefault("autotest", "").Contains("fridge");
         _build = Main.Args.GetValueOrDefault("autotest", "") == "build";
         _people = Main.Args.GetValueOrDefault("autotest", "") == "people";
@@ -3432,6 +3594,13 @@ public sealed class Tests
         {
             if (FridgeTest(delta)) return;
             _fridge = false;
+            Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
+        }
+        if (_itemPics) { if (!_itemPicsOn) { _itemPicsOn = true; ItemPictures(); } return; }
+        if (_aroundTest)
+        {
+            if (AroundTest(delta)) return;
+            _aroundTest = false;
             Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
         }
         if (_boot)

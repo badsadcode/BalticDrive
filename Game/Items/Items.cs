@@ -7,9 +7,11 @@ using BalticDrive.Core;
 
 namespace BalticDrive.Items;
 
-/// <summary>One kind of item (D89), from <c>GameData/items.json</c>.</summary>
+/// <summary>One kind of item (D89), from <c>GameData/items.json</c>. <paramref name="W"/>, <paramref name="H"/>: the squares it takes
+/// up in a bag or a boot (D149). <paramref name="Big"/>: carried in your arms, never in a bag or a cupboard (a generator).</summary>
 public sealed record ItemDef(string Id, string Name, string Plural, string Category, float Weight, int Stack,
-    float Food, float Drink, float Heal, string[] Tags, string? Leaves, string[] Teaches, string Note = "", float Fresh = 0, float Stale = 0)
+    float Food, float Drink, float Heal, string[] Tags, string? Leaves, string[] Teaches, string Note = "", float Fresh = 0, float Stale = 0,
+    int W = 1, int H = 1, bool Big = false)
 {
     public string Count(int n) => n == 1 ? Name : Core.Lang.Pl ? $"{n} × {Name}" : $"{n} {Plural}";   // Polish: no plural forms needed (D119)
     /// <summary>Does it answer to a recipe's need (D107): its own id, or "tag:x" when it has tag x.</summary>
@@ -17,8 +19,10 @@ public sealed record ItemDef(string Id, string Name, string Plural, string Categ
 }
 
 /// <summary>A pile of one item. <paramref name="Made"/>: when it was made, in <see cref="Core.WorldClock"/> seconds, for food
-/// that goes off (D115); -1 for things that don't.</summary>
-public readonly record struct ItemStack(string Id, int Count, double Made = -1);
+/// that goes off (D115); -1 for things that don't. <paramref name="X"/>, <paramref name="Y"/>: its top left square in a container with a
+/// grid (D149; -1: not laid out), <paramref name="Turned"/>: lying on its side. <paramref name="Tag"/>: which thing on the ground it is
+/// (<see cref="World.Dropped"/>), 0 for anything else.</summary>
+public readonly record struct ItemStack(string Id, int Count, double Made = -1, int X = -1, int Y = -1, bool Turned = false, int Tag = 0);
 
 /// <summary>
 /// Everything you can carry (D89, Tom: "the items data-driven game with crafting recipes"): the definitions are data,
@@ -36,7 +40,9 @@ public static class ItemDb
     /// <summary>The language changed (D119): names are read again.</summary>
     public static void Reload() { _defs = null; _tagNames.Clear(); }
 
-    public static ItemDef? Get(string id) => All.TryGetValue(id, out var d) ? d : Evolved.Is(id) ? Evolved.Def(id) : null;   // a pot of an evolved dish is made up from its id (D114, D116)
+    public static ItemDef? Get(string id) => All.TryGetValue(id, out var d) ? d : Evolved.Is(id) ? Evolved.Def(id) : MadeUp?.Invoke(id);   // a pot of an evolved dish is made up from its id (D114, D116)
+    /// <summary>Items that aren't in the data because each is one of a kind: a generator with its petrol (D149).</summary>
+    public static Func<string, ItemDef?>? MadeUp;
     public static ItemDef Def(string id) => Get(id) ?? throw new KeyError($"no item '{id}' in {ItemsPath}");
 
     /// <summary>How a recipe's need reads (D107): an item's name, or a tag's ("something to hold water").</summary>
@@ -68,7 +74,8 @@ public static class ItemDb
                     e.TryGetProperty("tags", out var tg) ? tg.EnumerateArray().Select(t => t.GetString()!).ToArray() : Array.Empty<string>(),
                     e.TryGetProperty("leaves", out var lv) ? lv.GetString() : null,
                     e.TryGetProperty("teaches", out var te) ? te.EnumerateArray().Select(t => t.GetString()!).ToArray() : Array.Empty<string>(),
-                    "", F("fresh"), F("stale"));
+                    "", F("fresh"), F("stale"),
+                    e.TryGetProperty("size", out var sz) ? sz[0].GetInt32() : 1, e.TryGetProperty("size", out sz) ? sz[1].GetInt32() : 1);
             }
             if (doc.RootElement.TryGetProperty(Core.Lang.Pl ? "tags_pl" : "tags", out var tags) || doc.RootElement.TryGetProperty("tags", out tags))
                 foreach (var t in tags.EnumerateObject()) _tagNames[t.Name] = t.Value.GetString()!;
@@ -83,7 +90,8 @@ public static class ItemDb
 /// <summary>
 /// A list of items with a weight limit (D89): the player's pack, a wardrobe, a fridge. Stacks merge by id; a stack
 /// holds at most its item's <see cref="ItemDef.Stack"/> (more go into a new stack). Food that goes off (D115) merges
-/// only with food made about the same time, and the oldest is used first; moving keeps when it was made.
+/// only with food made about the same time, and the oldest is used first; moving keeps when it was made. With a grid (D149, Tom:
+/// "Both, weight and grid") each pile also takes up squares.
 /// </summary>
 public sealed class Inventory
 {
@@ -122,41 +130,192 @@ public sealed class Inventory
         return used;
     }
 
-    /// <summary>How many of an item still fit by weight.</summary>
-    public int Room(string id)
+    // ---- the grid (D149): what lies where ------------------------------------------------------------------------------
+
+    /// <summary>Squares wide and deep; 0 wide: no grid, only weight counts.</summary>
+    public int Cols, Rows;
+    /// <summary>Holds big things too (a car's boot, a crate, the ground, your arms).</summary>
+    public bool TakesBig;
+
+    /// <summary>Gives it a grid and lays out whatever isn't yet. <paramref name="grow"/>: it's as deep as what's in it needs.</summary>
+    public Inventory Grid(int cols, int rows, bool big = false, bool grow = false)
+    {
+        Cols = cols; Rows = rows; TakesBig = big;
+        for (int i = 0; i < Stacks.Count; i++)
+        {
+            var s = Stacks[i];
+            var (w, h) = Size(s);
+            if (s.X >= 0 && Free(s.X, s.Y, w, h, 999, i)) continue;
+            Stacks[i] = s with { X = -1 };
+            var (x, y, t) = Spot(s.Id, 999) ?? (0, Deep, false);
+            Stacks[i] = s with { X = x, Y = y, Turned = t };
+        }
+        if (grow) Rows = Math.Max(Rows, Deep);
+        return this;
+    }
+
+    /// <summary>The rows in use: more than <see cref="Rows"/> when something was forced in (what you craft always lands in your pack).</summary>
+    public int Deep => Stacks.Count == 0 ? 0 : Stacks.Max(s => s.X < 0 ? 0 : s.Y + Size(s).H);
+
+    /// <summary>The squares a pile covers as it lies.</summary>
+    public static (int W, int H) Size(ItemStack s) => Size(s.Id, s.Turned);
+    public static (int W, int H) Size(string id, bool turned) => ItemDb.Get(id) is not { } d ? (1, 1) : turned ? (d.H, d.W) : (d.W, d.H);
+
+    /// <summary>Is that rectangle inside the grid and empty (but for pile <paramref name="but"/>).</summary>
+    public bool Free(int x, int y, int w, int h, int rows, int but = -1)
+    {
+        if (x < 0 || y < 0 || x + w > Cols || y + h > rows) return false;
+        return At(x, y, w, h, but) < 0;
+    }
+
+    /// <summary>The first pile that rectangle touches, or -1.</summary>
+    public int At(int x, int y, int w = 1, int h = 1, int but = -1)
+    {
+        for (int i = 0; i < Stacks.Count; i++)
+        {
+            if (i == but || Stacks[i].X < 0) continue;
+            var (sw, sh) = Size(Stacks[i]);
+            if (x < Stacks[i].X + sw && Stacks[i].X < x + w && y < Stacks[i].Y + sh && Stacks[i].Y < y + h) return i;
+        }
+        return -1;
+    }
+
+    /// <summary>The first place an item fits, upright if it can; null: nowhere in that many rows.</summary>
+    private (int X, int Y, bool Turned)? Spot(string id, int rows)
+    {
+        foreach (bool turned in new[] { false, true })
+        {
+            var (w, h) = Size(id, turned);
+            if (turned && w == h) break;
+            for (int y = 0; y + h <= rows; y++)
+            {
+                for (int x = 0; x + w <= Cols; x++) if (Free(x, y, w, h, rows)) return (x, y, turned);
+                if (y > Deep) break;      // (all empty from here on)
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Laid out afresh, the big things first.</summary>
+    public void Arrange()
+    {
+        var all = Stacks.OrderByDescending(s => Size(s) is var (w, h) ? w * h : 0).ThenBy(s => s.Id).ThenBy(s => s.Made).ToList();
+        Stacks.Clear();
+        foreach (var s in all)
+        {
+            var (x, y, t) = Spot(s.Id, Rows) ?? Spot(s.Id, 999) ?? (0, Deep, false);
+            Stacks.Add(s with { X = x, Y = y, Turned = t });
+        }
+        Changed?.Invoke();
+    }
+
+    private bool Merges(ItemStack a, string id, double made, ItemDef d) =>
+        a.Id == id && a.Count < d.Stack && (!Freshness.Perishable(d) || Math.Abs(a.Made - made) <= Freshness.MergeSeconds);      // different ages stay apart
+
+    private int RoomByWeight(ItemDef d) => MaxWeight == float.MaxValue || d.Weight <= 0 ? int.MaxValue
+        : Math.Max(0, (int)MathF.Floor((MaxWeight - Weight) / d.Weight + 1e-4f));
+
+    /// <summary>How many of an item still fit, by weight and in the grid (counted up to <paramref name="most"/>).</summary>
+    public int Room(string id, int most = 60)
     {
         var d = ItemDb.Get(id);
-        if (d == null) return 0;
-        if (MaxWeight == float.MaxValue || d.Weight <= 0) return int.MaxValue;
-        return Math.Max(0, (int)MathF.Floor((MaxWeight - Weight) / d.Weight + 1e-4f));
+        if (d == null || Cols > 0 && d.Big && !TakesBig) return 0;
+        int n = RoomByWeight(d);
+        if (Cols == 0 || n == 0) return n;
+        n = Math.Min(n, most);
+        int fit = Stacks.Where(s => s.Id == id).Sum(s => Math.Max(0, d.Stack - s.Count));
+        // try it on a copy
+        var trial = new Inventory { Cols = Cols, Rows = Rows };
+        trial.Stacks.AddRange(Stacks);
+        while (fit < n && trial.Spot(id, Rows) is { } p) { trial.Stacks.Add(new ItemStack(id, 1, -1, p.X, p.Y, p.Turned)); fit += Math.Max(1, d.Stack); }
+        return Math.Min(n, fit);
     }
 
     /// <summary>Adds up to <paramref name="n"/>; returns how many went in. <paramref name="made"/>: when food was made
-    /// (default: now); things that don't go off ignore it.</summary>
-    public int Add(string id, int n, double made = double.NaN)
+    /// (default: now); things that don't go off ignore it. Weight always counts; with no square free it still goes in, on
+    /// top of the rest (what you've just made or filled isn't lost), unless <paramref name="squeeze"/> is false.</summary>
+    public int Add(string id, int n, double made = double.NaN, bool squeeze = true)
     {
         var d = ItemDb.Get(id);
-        if (d == null || n <= 0) return 0;
+        if (d == null || n <= 0 || Cols > 0 && d.Big && !TakesBig) return 0;
         bool perishable = Freshness.Perishable(d);
         if (!perishable) made = -1;
         else if (double.IsNaN(made) || made < 0) made = Core.WorldClock.Seconds;
-        int take = Math.Min(n, Room(id)), left = take;
+        int take = Math.Min(n, RoomByWeight(d)), left = take;
         for (int i = 0; i < Stacks.Count && left > 0; i++)
         {
             var st = Stacks[i];
-            if (st.Id != id || st.Count >= d.Stack) continue;
-            if (perishable && Math.Abs(st.Made - made) > Freshness.MergeSeconds) continue;   // different ages stay apart
+            if (!Merges(st, id, made, d)) continue;
             int add = Math.Min(left, d.Stack - st.Count);
             Stacks[i] = st with { Count = st.Count + add, Made = perishable ? Math.Min(st.Made, made) : -1 };
             left -= add;
         }
-        while (left > 0) { int add = Math.Min(left, Math.Max(1, d.Stack)); Stacks.Add(new ItemStack(id, add, made)); left -= add; }
-        if (take > 0) Changed?.Invoke();
-        return take;
+        while (left > 0)
+        {
+            int add = Math.Min(left, Math.Max(1, d.Stack));
+            var s = new ItemStack(id, add, made);
+            if (Cols > 0)
+            {
+                if ((Spot(id, Rows) ?? (squeeze ? Spot(id, 999) ?? (0, Deep, false) : null)) is not { } p) break;
+                s = s with { X = p.X, Y = p.Y, Turned = p.Turned };
+            }
+            Stacks.Add(s); left -= add;
+        }
+        if (take > left) Changed?.Invoke();
+        return take - left;
     }
 
+    /// <summary>Puts a pile (or <paramref name="n"/> of it) on a certain square of <paramref name="to"/> (which may be this same
+    /// inventory), or on top of a pile of the same there. Returns how many moved; with none, <paramref name="why"/> is the reason.</summary>
+    public int Put(int index, int n, Inventory to, int x, int y, bool turned, out string why)
+    {
+        why = "";
+        if (index < 0 || index >= Stacks.Count) return 0;
+        var s = Stacks[index];
+        if (ItemDb.Get(s.Id) is not { } d) return 0;
+        n = Math.Clamp(n, 1, s.Count);
+        if (to != this)
+        {
+            if (d.Big && !to.TakesBig) { why = "big"; return 0; }
+            n = Math.Min(n, to.RoomByWeight(d));
+            if (n == 0) { why = "heavy"; return 0; }
+        }
+        bool whole = n == s.Count;
+        var (w, h) = Size(s.Id, turned);
+        int under = to.At(x, y, w, h, to == this && whole ? index : -1);
+        if (under >= 0)
+        {
+            if (to == this && under == index || !Merges(to.Stacks[under], s.Id, s.Made, d)) { why = "full"; return 0; }
+            var o = to.Stacks[under];
+            n = Math.Min(n, d.Stack - o.Count);
+            to.Stacks[under] = o with { Count = o.Count + n, Made = o.Made < 0 ? -1 : Math.Min(o.Made, s.Made) };
+        }
+        else
+        {
+            if (!to.Free(x, y, w, h, to.Rows, to == this && whole ? index : -1)) { why = "full"; return 0; }
+            if (to == this && whole) { Stacks[index] = s with { X = x, Y = y, Turned = turned }; Changed?.Invoke(); return n; }
+            to.Stacks.Add(new ItemStack(s.Id, n, s.Made, x, y, turned));
+        }
+        TakeAt(index, n);
+        if (to != this) to.Changed?.Invoke();
+        return n;
+    }
+
+    /// <summary>Moves a pile (or some of it) to wherever there's room in another inventory.</summary>
+    public int Send(int index, int n, Inventory to)
+    {
+        if (index < 0 || index >= Stacks.Count) return 0;
+        var s = Stacks[index];
+        int k = to.Add(s.Id, Math.Min(n, s.Count), s.Made < 0 ? double.NaN : s.Made, squeeze: false);
+        if (k > 0) TakeAt(index, k);
+        return k;
+    }
+
+    /// <summary>A saved pile, back where it lay.</summary>
+    public void Restore(ItemStack s) { if ((ItemDb.Get(s.Id) != null || s.Id.Contains(':')) && s.Count > 0) Stacks.Add(s); }
+
     /// <summary>Adds a stack as it is (keeping its age).</summary>
-    public int Add(ItemStack s) => Add(s.Id, s.Count, s.Made < 0 ? double.NaN : s.Made);
+    public int Add(ItemStack s, bool squeeze = true) => Add(s.Id, s.Count, s.Made < 0 ? double.NaN : s.Made, squeeze);
 
     private void TakeAt(int i, int k)
     {
@@ -211,7 +370,7 @@ public sealed class Inventory
                 if (Stacks[j].Id == id && (stage == null || Freshness.Stage(Stacks[j]) == stage) && (i < 0 || Stacks[j].Made < Stacks[i].Made)) i = j;
             if (i < 0) break;
             var st = Stacks[i];
-            int k = to.Add(st.Id, Math.Min(n - moved, st.Count), st.Made < 0 ? double.NaN : st.Made);
+            int k = to.Add(st.Id, Math.Min(n - moved, st.Count), st.Made < 0 ? double.NaN : st.Made, squeeze: false);
             if (k == 0) break;
             TakeAt(i, k);
             moved += k;

@@ -6,14 +6,6 @@ using BalticDrive.Items;
 
 namespace BalticDrive.UI;
 
-/// <summary>The crafting side of the inventory window (both the old list and the notebook are one).</summary>
-public interface ICraftColumn
-{
-    void Fill(Inventory pack);
-    void ShowProgress(Recipe r, float k, float t);
-    void ScrollToEnd();
-}
-
 /// <summary>
 /// Crafting as "zeszyt w kratkę" (D117, Tom's pick "A + B"): a survivor's squared school notebook with a red margin,
 /// written in Caveat (OFL) in ink. Polish headings (Tom: "Polish headings only"), the recipes as the game names them.
@@ -21,7 +13,7 @@ public interface ICraftColumn
 /// can make; recipes you haven't learnt at the end, with the book they're in. Same crafting underneath: the Make
 /// button starts the timed craft (D107), the bar shows it.
 /// </summary>
-public partial class NotebookColumn : PanelContainer, ICraftColumn
+public partial class NotebookColumn : PanelContainer
 {
     private readonly InventoryScreen _screen;
     private readonly VBoxContainer _rows;
@@ -71,7 +63,7 @@ public partial class NotebookColumn : PanelContainer, ICraftColumn
     public NotebookColumn(InventoryScreen screen)
     {
         _screen = screen;
-        CustomMinimumSize = new Vector2(560, 560);
+        CustomMinimumSize = new Vector2(500, 560);
         // the painted page (D118, Codex's set); else squared paper drawn here
         _page = Skin.Box("icons/notebook/page_left.png", 6, 0);
         if (_page != null) AddThemeStyleboxOverride("panel", _page);

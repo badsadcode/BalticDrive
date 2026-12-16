@@ -168,7 +168,7 @@ public sealed partial class Built : Node3D
     {
         var inv = Items.Containers.Get(_map, "built:" + p.Id, "none", null);
         inv.MaxWeight = PieceDef.Get(p.Def)?.Holds ?? 50;
-        return inv;
+        return inv.Grid(10, 6, big: true);
     }
 
     /// <summary>A bullet hit a barricade: it gives way after its hits.</summary>

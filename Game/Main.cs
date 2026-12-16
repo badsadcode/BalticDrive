@@ -375,39 +375,10 @@ public partial class Main : Node3D
 	}
 	public UI.InventoryScreen? InventoryWindow => _inventory;
 	private Items.ContainerSpot? _spot;
-	private Func<OnFoot.Walker, (Vector2, bool)>? _parkedAutopilot;
 
-	/// <summary>Opens the inventory window (D89): on a container if one is given, else on your pack alone. The walker
-	/// stands still while it's open.</summary>
-	public void OpenInventory(Items.ContainerSpot? spot)
-	{
-		if (_walker == null || _inventory == null || _inventory.IsOpen) return;
-		Items.Inventory? other = spot == null ? null : Items.Containers.Get(SaveWorld, spot.Id, spot.LootKind, spot.Room);
-		// a fridge (D127): the food inside kept cold for as long as a generator ran near it since it was last shut
-		Action? shut = null;
-		if (spot is { FurnitureKind: "fridge" } fr && other != null && _generators != null)
-		{
-			var (fx, _, fz) = WorldOrigin.ToWorld(fr.At);
-			double cold = Power.Fridges.Chill(SaveWorld, fr.Id, other, _generators.RunsNear(fx, fz, Power.Fridges.Reach));
-			if (cold >= 60) ShowNote(Core.Lang.T("n.fridge_kept", (cold / 60).ToString("0")), 4);
-			shut = () => Power.Fridges.Shut(SaveWorld, fr.Id);
-		}
-		OpenInventoryOn(other, spot == null ? "" : Items.Containers.Label(spot.FurnitureKind), shut);
-		Core.Log.Info("Items", spot == null ? $"pack: {Items.Inventory.Say(_walker.Body.Pack.Stacks)}" : $"{spot.FurnitureKind} ({spot.LootKind}, {spot.Room}): {Items.Inventory.Say(other!.Stacks)}");
-	}
-
-	/// <summary>The inventory window on your pack and another inventory (a container, a car's boot), or the pack alone.</summary>
-	private void OpenInventoryOn(Items.Inventory? other, string title, Action? closed = null)
-	{
-		if (_walker == null || _inventory == null || _inventory.IsOpen) return;
-		_parkedAutopilot = _walker.Autopilot;
-		_walker.Autopilot = _ => (Vector2.Zero, false);
-		var w = _walker;
-		_inventory.Health = () => w.Body.Health;
-		_inventory.Note = s => w.Body.Say(s);
-		_inventory.Open(w.Body.Pack, other, title, BalticDrive.OnFoot.Survival.Usable, (id, stage) => w.Body.UseItem(id, stage),
-			() => { w.Autopilot = _parkedAutopilot; _parkedAutopilot = null; closed?.Invoke(); });
-	}
+	/// <summary>Opens the inventory window (D89, D149): with a container you opened on top, or on your pack and what's around you. The
+	/// walker stands still while it's open.</summary>
+	public void OpenInventory(Items.ContainerSpot? spot) => OpenInventoryAround(spot == null ? null : CupboardPlace(spot));
 
 	// ---- the boot (D125): a car's boot and back seat, kept like any container ----
 	/// <summary>Within this of the boot's lid, F opens it.</summary>
@@ -420,7 +391,7 @@ public partial class Main : Node3D
 	{
 		var inv = Items.Containers.Get(SaveWorld, c.BootId, c.BootId == "car:own" ? "none" : "boot", null);
 		inv.MaxWeight = c.Spec.Boot;
-		return inv;
+		return inv.Grid(c.Spec.BootCols, c.Spec.BootRows, big: true);
 	}
 
 	/// <summary>The car whose boot you stand at, or null.</summary>
@@ -439,13 +410,8 @@ public partial class Main : Node3D
 		return best;
 	}
 
-	/// <summary>Opens a car's boot beside your pack; closing it puts the load's weight on the car.</summary>
-	public void OpenBoot(Vehicle.Car c)
-	{
-		var inv = Boot(c);
-		OpenInventoryOn(inv, Core.Lang.T("boot.title"), () => { if (IsInstanceValid(c)) c.Mass = c.Spec.Mass + inv.Weight; Items.Containers.Save(); });
-		Core.Log.Info("Items", $"boot of {c.Name} ({c.BootId}, {inv.Weight:0.0} of {inv.MaxWeight:0} kg): {Items.Inventory.Say(inv.Stacks)}");
-	}
+	/// <summary>Opens a car's boot beside your pack; closing it puts the load's weight on the car. From the driver's seat, only that.</summary>
+	public void OpenBoot(Vehicle.Car c) => OpenInventoryAround(BootPlace(c), onlyThat: !OnFoot);
 
 	private float _downTime = -1;
 	private string _downCause = "";
@@ -648,6 +614,7 @@ public partial class Main : Node3D
 			_interiors = new World.Interiors(this); AddChild(_interiors);   // walk into blocks of flats (D81)
 			_wrecks = new Vehicle.WreckField(_world); AddChild(_wrecks);   // cars to strip (D69)
 			_parked = new Vehicle.ParkedCars(_world, _wrecks); AddChild(_parked);   // car parks and kerbs (D100)
+			_dropped = new Dropped(SaveWorld); AddChild(_dropped);   // things lying on the ground (D149)
 			_generators = new Power.Generators(_world, SaveWorld); AddChild(_generators);   // portable generators (D109)
 			// a can pours into the car in the workshop, else a generator in reach, else a car beside you (D123)
 			BalticDrive.OnFoot.Survival.PourFuel = litres =>
@@ -753,6 +720,7 @@ public partial class Main : Node3D
 		if (genAt is { } va) _villageWells?.Update(va, now);
 		if (genAt is { } sa) _stations?.Update(sa, now);
 		if (genAt is { } ba) _built?.Update(ba, now);
+		if (genAt is { } da) _dropped?.Update(da, now);
 		if (_generators?.Carried != null && _walker != null && (PlayerDown || !on)) { _generators.PutDown(_walker.GlobalPosition, _walker.Yaw); _walker.Burden = 0; }   // dropped when you fall or get in a car
 		if (_generators != null && _safehouse is { } sh)
 		{
@@ -765,7 +733,8 @@ public partial class Main : Node3D
 		{
 			_genHere = null;
 			_prompt!.Visible = true;
-			_prompt.Text = Core.Lang.T("p.carrying");
+			_bootHere = BootInReach();
+			_prompt.Text = Core.Lang.T(_bootHere != null ? "p.carrying_boot" : "p.carrying");
 			_bars.QueueRedraw();
 			return;
 		}
@@ -873,8 +842,16 @@ public partial class Main : Node3D
 			return;
 		}
 		_prompt!.Visible = c != null;
-		if (c != null) _prompt.Text = c.Key.StartsWith("drop:") ? Core.Lang.T("p.body") : c.Key.StartsWith("death:") ? Core.Lang.T("p.your_things") : c.Keep ? Core.Lang.T("p.stash") : Core.Lang.T("p.crate") + (string.IsNullOrEmpty(c.Place) ? "" : $" ({c.Place})");
-		else if (!WoodAndWater(now)) UpdateClaim(now, (float)GetProcessDeltaTime());
+		if (c != null) _prompt.Text = c.Key.StartsWith("drop:") ? Core.Lang.T("p.body") : c.Key.StartsWith("death:") ? Core.Lang.T("p.your_things") : c.Keep ? Core.Lang.T("p.stash") : Core.Lang.T("p.cache") + (string.IsNullOrEmpty(c.Place) ? "" : $" ({c.Place})");
+		else if (!WoodAndWater(now))
+		{
+			UpdateClaim(now, (float)GetProcessDeltaTime());
+			if (!_prompt.Visible && _dropped?.Around(_walker.GlobalPosition, GroundReach) is { Count: > 0 } lying)      // (D149)
+			{
+				_prompt.Visible = true;
+				_prompt.Text = Core.Lang.T("p.lying", Items.Inventory.Say(lying.Take(3).Select(t => new Items.ItemStack(t.Id, t.Count))) + (lying.Count > 3 ? "…" : ""));
+			}
+		}
 		_bars.QueueRedraw();
 	}
 	/// <summary>Outdoors, nothing else in reach (D111): water at your feet to fill a bottle from, or a tree to chop.
@@ -1110,6 +1087,7 @@ public partial class Main : Node3D
 					else ShowNote(Power.Stations.Prompt(pump, null, 0), 4);
 					GetViewport().SetInputAsHandled(); return;
 				}
+				if (OnFoot && _generators?.Carried != null && _bootHere != null && IsInstanceValid(_bootHere)) { LoadCarried(_bootHere); GetViewport().SetInputAsHandled(); return; }   // D149
 				if (OnFoot && _bootHere != null && IsInstanceValid(_bootHere)) { OpenBoot(_bootHere); GetViewport().SetInputAsHandled(); return; }   // D125
 				if (TryOpenCache()) { GetViewport().SetInputAsHandled(); return; }
 				// generators (D109): put down what you carry; by one, a tap starts or stops it and a hold lifts it
@@ -1342,7 +1320,7 @@ public partial class Main : Node3D
 		switch (d.Kind)
 		{
 			case "crate":
-				OpenInventoryOn(_built!.Crate(p), d.Name, () => Items.Containers.Save());
+				OpenInventoryAround(CratePlace(p, d));
 				break;
 			case "collector":
 				if (Build.Built.Bottles(p) == 0) ShowNote(Core.Lang.T("p.collector_empty"), 3);

@@ -432,6 +432,29 @@ public partial class Interiors : Node
         return best;
     }
 
+    /// <summary>Every searchable piece in the room you're in within <paramref name="reach"/> m, whichever way you look, the nearest
+    /// first (D149: the inventory window shows them all).</summary>
+    public List<Items.ContainerSpot> ContainersNear(Vector3 at, float reach)
+    {
+        var res = new List<(Items.ContainerSpot Spot, float D)>();
+        if (Inside is not { } l) return new();
+        var m = l.Model;
+        var p = l.ToBuilding(at);
+        var (u, v) = m.Frame.Local(new NVec2(p.X, p.Z));
+        int storey = m.StoreyAt(p.Y + 0.3f);
+        foreach (var f in m.Furniture)
+        {
+            if (m.StoreyAt(f.Floor + 0.1f) != storey || Room != null && f.Room != Room.Id) continue;
+            if (m.Markers.FirstOrDefault(k => k.Id == f.Id + ".loot") is not { } marker) continue;
+            float du = MathF.Max(0, MathF.Max(f.Min.X - u, u - f.Max.X)), dv = MathF.Max(0, MathF.Max(f.Min.Y - v, v - f.Max.Y));
+            float d = MathF.Sqrt(du * du + dv * dv);
+            if (d > reach) continue;
+            var c = l.ToScene(m.Frame.P((f.Min.X + f.Max.X) * 0.5f, f.Floor + 0.5f, (f.Min.Y + f.Max.Y) * 0.5f));
+            res.Add((new Items.ContainerSpot(marker.Id, marker.Kind["loot_".Length..], f.Kind, m.Rooms.FirstOrDefault(r => r.Id == f.Room)?.Kind, c), d));
+        }
+        return res.OrderBy(r => r.D).Select(r => r.Spot).ToList();
+    }
+
     /// <summary>For F9 dumps and the HUD: where you are.</summary>
     public string Describe()
     {
