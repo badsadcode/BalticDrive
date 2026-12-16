@@ -129,6 +129,22 @@ Sage's additions, to argue with:
   those who saw you. The survivor screen can dress you already.
 * You can leave. How you leave is remembered.
 
+Noor's second round:
+* **Leader** waits: a future possibility. Being an ordinary member is already a great deal of game.
+* **Contributing is never a daily quest list or a subscription.** They notice what you do unasked: mend their generator and it counts; bring
+  medicine for someone ill and that person remembers.
+* **News travels with people, not by magic.** They tell each other when they meet. A rumour can spread, go stale, or be wrong: back after
+  two months, half of Warsaw still thinks you belong to a clan you left. Reputation and reality needn't agree.
+* **How you leave matters.** Going off to see Poland isn't abandoning friends in a crisis, and leaving over an unbearable new leader needn't
+  cost you your friends there.
+* **Clans can split in peace:** two communities out of one, with family, friends and trade still between them.
+* None of it needs the player. "We are inhabitants of this world, not the reason it exists."
+
+Sage, on building the news: convoys, patrols and settlers already walk from camp to camp in the simulation, so they are the ones to carry it.
+Each camp would keep what it believes about you and how old that is. And people must say where they heard it ("a trader from Praga
+told us, a month ago"), or a stale rumour just looks like a bug. Today the engine does the opposite: a deed changes every clan's
+opinion at once, everywhere.
+
 What the engine has (looked at `25deffa`; a round of work is under way): opinions per clan and per named person, kept apart; leaders who die
 are replaced; clans that collapse. Not yet: membership, contributions, clans that split, real negotiation.
 
