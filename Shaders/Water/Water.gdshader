@@ -321,7 +321,7 @@ void fragment() {
 		// how much of the surface is white here: the waves' tops and some stretches, never the whole river
 		float cover = wild * clamp(0.16 + 0.8 * crest + 0.9 * (wrapped(world / 8.0 + 3.0, 512.0) - 0.45), 0.0, 0.66);
 		// (each copy's foam by itself, then the mix: mixing the patterns first thinned the foam at every change-over)
-		cap = max(cap, river_foam(pa, pa, cover, foot) * first + river_foam(pb, pb + APART, cover, foot) * (1.0 - first));
+		cap = max(cap, river_foam(pa, world, cover, foot) * first + river_foam(pb, world, cover, foot) * (1.0 - first));
 	}
 	float foam = clamp(max(lap * smoothstep(0.35, 0.6, lace), cap), 0.0, 1.0) * 0.9;
 	// far off the caps are smaller than a pixel: only their share of white is left (Monahan)

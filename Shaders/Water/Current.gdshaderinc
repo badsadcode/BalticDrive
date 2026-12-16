@@ -3,7 +3,9 @@
 // each copy sliding downstream for a while and fading out as the other fades in, so it travels for ever without
 // stretching; what stands still over the bed (waves in a rapid) doesn't slide.
 const float CARRY = 2.6;            // seconds a copy travels
-const vec2 APART = vec2(37.0, 11.0);   // the second copy looks elsewhere in the pattern
+// Each time a copy starts again (unseen: its weight is 0 then) it looks elsewhere in the pattern, or the same foam would
+// come back every CARRY seconds.
+vec2 elsewhere(float turn) { return 97.0 * fract(turn * vec2(0.7548777, 0.5698403)); }
 
 // Value noise with its slope: x height 0..1, yz its rise per unit of p. Repeats every `cells`.
 vec3 noise_slope(vec2 p, float cells) {
@@ -19,7 +21,7 @@ float carried_by(vec2 run, vec2 world, out vec2 a, out vec2 b) {
 	vec2 go = run * min(1.0, 2.2 / max(v, 0.01));       // textures never race: they would smear
 	float t = TIME / CARRY + wrapped(world / 32.0 + 5.0, 128.0);       // (not everywhere at the same moment, or the whole river pulses)
 	float p = fract(t), q = fract(t + 0.5);
-	a = go * (p - 0.5) * CARRY; b = go * (q - 0.5) * CARRY + APART;
+	a = go * (p - 0.5) * CARRY + elsewhere(floor(t)); b = go * (q - 0.5) * CARRY + elsewhere(floor(t + 0.5) + 0.37);
 	return 1.0 - abs(2.0 * p - 1.0);
 }
 // 0 a quiet river .. 1 white water.
@@ -27,9 +29,9 @@ float rapid(float v, float fall) { return smoothstep(0.0025, 0.0125, fall) * smo
 
 // Foam on running water: clots torn into bubbles, dense and white at the heart, thin and see-through at the edge. cover is
 // the share of the surface under it; a quiet river has a few small clots in loose rafts.
-// raft_p: where to look for the rafts, the same for both copies (or they would come and go with each change-over).
-float river_foam(vec2 p, vec2 raft_p, float cover, float foot) {
-	float raft = smoothstep(0.55, 0.85, wrapped(raft_p / 16.0 + 2.0, 256.0)) * 0.13 * (1.0 - smoothstep(0.03, 0.09, foot));
+// world: the rafts keep their places (or they would come and go with each change-over); the clots drift through them.
+float river_foam(vec2 p, vec2 world, float cover, float foot) {
+	float raft = smoothstep(0.55, 0.85, wrapped(world / 16.0 + 2.0, 256.0)) * 0.13 * (1.0 - smoothstep(0.03, 0.09, foot));
 	float c = max(cover, raft);
 	if (c < 0.01) return 0.0;
 	float fine = 1.0 - smoothstep(0.03, 0.15, foot);                 // (far off, bubbles are only a tone)

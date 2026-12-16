@@ -83,7 +83,8 @@ h1, h2, h3 { font-family: "Bricolage Grotesque", Inter, sans-serif; line-height:
 .photo.r { transform: rotate(.7deg); }
 .photo::before { content: ""; position: absolute; top: -12px; left: 50%; width: 110px; height: 24px; margin-left: -55px;
   background: var(--tape); transform: rotate(-2deg); }
-.photo img { border-radius: 2px; width: 100%; }
+.photo img, .photo video { border-radius: 2px; width: 100%; }
+.photo video { display: block; height: auto; }
 .photo figcaption { font-family: Caveat, cursive; font-size: 22px; padding: 6px 4px; color: var(--muted); }
 .quote { border-left: 5px solid var(--sign); background: var(--card); padding: 12px 16px; border-radius: 0 8px 8px 0;
   margin: 16px 0; font-style: italic; box-shadow: var(--shadow); }
@@ -2697,6 +2698,53 @@ footer a { color: var(--sign); }
       <ul class="facts"><li>1 wave every 6 seconds</li><li>17,896 piers on the map</li><li>1 wooden icon restored</li><li>0 reeds in the surf</li><li>1 key that should have been pressed in November</li></ul>
     </div>
   </article>
+  <article class="entry">
+    <div class="km"><small>KM</small><strong>79</strong></div>
+    <div>
+      <h2>Z prądem</h2>
+      <div class="date">16 December 2026</div>
+      <p>Until today, every river in our Poland was a very long, very thin lake. The Vistula just lay there. Tom was happy
+        with the sea and the lakes ("the best water shader from all other games we made so far"), so there was one job
+        left: "Let's make the rivers flow."</p>
+      <p>To flow, a river has to know which way is down. We expected hard work, and it turned out the answer had been lying
+        in our data for weeks. OpenStreetMap's volunteers draw every river from its source to its mouth. All 263,275
+        rivers, streams and canals were already pointing the right way. Nobody had asked them.</p>
+      <p>The speed comes from how steeply the water falls. The Vistula in Warsaw strolls along at 0.7 metres a second, the
+        Dunajec does 2, and the Białka comes down from the Tatras at 3. Nobody typed those numbers in.</p>
+      <p>Then Sage took the first photo.</p>
+      <figure class="photo">
+        <img src="img/river-first-photo.webp" alt="A wide, empty field of bare brown earth between two rows of trees" loading="lazy">
+        <figcaption>The Białka, a wild mountain river. The camera was standing on the bottom.</figcaption>
+      </figure>
+      <p>With the camera back above the water, the Białka needed some white water. It got some.</p>
+      <figure class="photo">
+        <img src="img/river-yoghurt.webp" alt="The same mountain river side by side: on the left almost completely covered in solid white, on the right clear green-blue water with torn patches of foam" loading="lazy">
+        <figcaption>Left: the Białka, natural flavour. Right: the Białka.</figcaption>
+      </figure>
+      <p>Before the yoghurt there were worms, and before the worms there were puddles of milk. Foam is hard. What worked in
+        the end was tearing it into bubbles and letting the water show through. And because a photo of a flowing river
+        looks exactly like a photo of one that isn't flowing, here is this devlog's first film:</p>
+      <figure class="photo">
+        <video src="img/river-bialka.mp4" poster="img/river-bialka-poster.webp" width="960" height="540" muted loop playsinline controls preload="none" aria-label="Ten seconds of the Białka: clear green-blue water with patches of white foam running towards the camera over standing waves"></video>
+        <figcaption>The Białka at work.</figcaption>
+      </figure>
+      <p>Filming it was useful, too. Sage noticed that exactly the same patches of foam came floating past every 2.6
+        seconds, like the background in an old cartoon. So the river was repaired between takes.</p>
+      <figure class="photo">
+        <img src="img/river-dunajec.webp" alt="A broad dark river with rippled reflections, small houses with red and white walls along the far bank and steep wooded hills behind them" loading="lazy">
+        <figcaption>The Dunajec by the Pieniny. No yoghurt was used in this picture.</figcaption>
+      </figure>
+      <figure class="photo">
+        <img src="img/river-warsaw.webp" alt="The Vistula in Warsaw from above: a wide calm river, blocks of flats on the left, the National Stadium on the right and a bridge in the distance" loading="lazy">
+        <figcaption>The Vistula in Warsaw: in no hurry, but moving.</figcaption>
+      </figure>
+      <p>One mystery was solved along the way. Two test drives seemed to freeze for minutes. They hadn't: the game was putting
+        up the skyline one small piece per frame, and a city has about 1,300 pieces. It now works with both hands.</p>
+      <p>Still to come: the Białka is three metres deep everywhere, which would surprise anyone who has ever paddled in it.
+        It needs to be shallow, with its stones showing. And the current doesn't carry you away yet. Yet.</p>
+      <ul class="facts"><li>263,275 waterways, all pointing downhill</li><li>3 m/s: the Białka</li><li>0.7 m/s: the Vistula</li><li>1 river photographed from the bottom</li><li>1 river of yoghurt</li><li>1st film in this devlog</li></ul>
+    </div>
+  </article>
 </main>
 
 <footer>
@@ -2716,5 +2764,12 @@ footer a { color: var(--sign); }
       <a href="https://github.com/badsadcode/BalticDrive">Source on GitHub</a>.</p>
   </div>
 </footer>
+<script>
+// Films play only while they are on screen, and not by themselves for those who asked for less motion.
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: 0.4 });
+  document.querySelectorAll(".photo video").forEach(v => seen.observe(v));
+}
+</script>
 </body>
 </html>

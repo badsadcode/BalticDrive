@@ -2401,7 +2401,9 @@ Step 6 of docs/WATER.md, with our River project's recipe.
 * **The look** (`Shaders/Water/Current.gdshaderinc`, no textures): ripples, the wind's small waves, boils and foam are drawn
   twice, each copy sliding downstream for 2.6 s while the other fades in. Waves in a rapid stand still over the bed. White
   water and clear green water where a river falls more than 3 to 12 m a km; small clots of foam elsewhere.
-* Foam is worked out for each copy and then mixed. Mixing the patterns first thinned it at every change-over: it pulsed.
+* Foam is worked out for each copy and then mixed. Mixing the patterns first thinned it at every change-over: it pulsed. A copy that starts
+  again looks elsewhere in the pattern; until then the same foam came back every 2.6 s (seen only on film:
+  `--write-movie x.avi --fixed-fps 30` before the `--` films any test).
 * Reflections that leave the screen sideways fold back onto the bank, not the sky (pale strips beside wooded rivers).
 * Cost: 0.2 to 0.8 ms a frame, measured with the current off and on.
 * **Not a hang after all:** two test drives timed out that day. The far buildings went up one piece a frame, some 1,300
