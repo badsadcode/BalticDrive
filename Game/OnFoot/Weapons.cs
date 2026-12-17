@@ -88,7 +88,19 @@ public partial class Weapons : Node3D
     private Camera3D _eye = null!;
     private Node3D _holder = null!, _model = null!;
     private WeaponDef? _def;
+    /// <summary>What's loaded in each gun. The spare rounds are things in your pack (D151): <see cref="Round"/>.</summary>
     private readonly Dictionary<string, (int Mag, int Reserve)> _ammo = new();
+
+    /// <summary>The item a gun takes: the submachine gun fires pistol rounds, as its comment always said.</summary>
+    public static string Round(string gun) => gun == "mosin" ? "rounds_rifle" : "rounds_pistol";
+    private int Spare(string gun) => _w.Body?.Pack.Count(Round(gun)) ?? 0;
+
+    /// <summary>A new session's spare rounds, into the pack: what the guns used to carry by themselves.</summary>
+    public static void Stock(Items.Inventory pack)
+    {
+        foreach (var g in WeaponDef.All.GroupBy(d => Round(d.Id)))
+            pack.Add(g.Key, g.Sum(d => d.Reserve));
+    }
     private Node3D? _slide, _mag, _bolt, _flash;
     private AnimationPlayer? _anim;   // a BadGun gun's own clips (D130)
     private Vector3 _slideRest, _magRest, _boltRest;
@@ -105,7 +117,7 @@ public partial class Weapons : Node3D
     private Vector3 _kickPos; private Vector3 _kickRot;
     private bool _triggerHeld, _needBolt;
     public bool Aiming { get; private set; }
-    public string Status => _def == null ? "" : $"{_def.Name}  {_ammo[_def.Id].Mag} / {_ammo[_def.Id].Reserve}" + (_reload >= 0 ? "  reloading" : _needBolt ? "  (bolt)" : "");
+    public string Status => _def == null ? "" : $"{_def.Name}  {_ammo[_def.Id].Mag} / {Spare(_def.Id)}" + (_reload >= 0 ? "  reloading" : _needBolt ? "  (bolt)" : "");
     public WeaponDef? Current => _def;
     /// <summary>Shot within the last half second (the third-person gun comes up to the shoulder, D49).</summary>
     public bool Firing => Time.GetTicksMsec() - _lastShotMs < 500;
@@ -193,7 +205,7 @@ public partial class Weapons : Node3D
         _shot = new AudioStreamPlayer { Bus = "Master", VolumeDb = -4 };
         _mech = new AudioStreamPlayer { Bus = "Master", VolumeDb = -8 };
         AddChild(_shot); AddChild(_mech);
-        foreach (var d in WeaponDef.All) _ammo[d.Id] = (d.Magazine, d.Reserve);
+        foreach (var d in WeaponDef.All) _ammo[d.Id] = (d.Magazine, 0);
         // HUD: a small crosshair (hip fire only: aiming uses the sights) and the ammo
         var ui = _ui = new CanvasLayer { Name = "GunHud", Layer = 2 };
         AddChild(ui);
@@ -323,31 +335,15 @@ public partial class Weapons : Node3D
         }
     }
 
-    /// <summary>Rounds from a cache (D46), up to twice the starting reserve; returns how many were taken.</summary>
-    public int AddAmmo(string gun, int rounds)
-    {
-        var d = WeaponDef.All.FirstOrDefault(x => x.Id == gun);
-        if (d == null) return 0;
-        var (mag, res) = _ammo[gun];
-        int take = Math.Clamp(d.Reserve * 2 - res, 0, rounds);
-        _ammo[gun] = (mag, res + take);
-        return take;
-    }
-
-    /// <summary>Dying (D55): every spare round comes out (into the package); the magazines stay loaded.</summary>
-    public (string Gun, int Rounds)[] TakeReserve()
-    {
-        var taken = _ammo.Where(kv => kv.Value.Item2 > 0).Select(kv => (kv.Key, kv.Value.Item2)).ToArray();
-        foreach (var (id, _) in taken) _ammo[id] = (_ammo[id].Item1, 0);
-        return taken;
-    }
+    /// <summary>Rounds for a gun into the pack (as many as there's room for); returns how many went in.</summary>
+    public int AddAmmo(string gun, int rounds) => WeaponDef.All.Any(x => x.Id == gun) && _w.Body != null ? _w.Body.Pack.Add(Round(gun), rounds) : 0;
 
 
     public void StartReload()
     {
         if (_def == null || _reload >= 0 || _boltCycle >= 0) return;
-        var (mag, res) = _ammo[_def.Id];
-        if (mag >= _def.Magazine || res <= 0) return;
+        var (mag, _) = _ammo[_def.Id];
+        if (mag >= _def.Magazine || Spare(_def.Id) <= 0) return;
         _reload = 0;
         Play(_mech, "reload");
         Clip("Reload", _def.ReloadTime);
@@ -406,8 +402,9 @@ public partial class Weapons : Node3D
             if (_reload >= 1)
             {
                 var (mag, res) = _ammo[_def.Id];
-                int take = Math.Min(_def.Magazine - mag, res);
-                _ammo[_def.Id] = (mag + take, res - take);
+                int take = Math.Min(_def.Magazine - mag, Spare(_def.Id));
+                if (take > 0) _w.Body!.Pack.Remove(Round(_def.Id), take);      // out of the pack (D151)
+                _ammo[_def.Id] = (mag + take, res);
                 _reload = -1;
                 _needBolt = false;   // loading works the bolt
             }

@@ -1093,7 +1093,7 @@ public partial class Main : Node3D
 				}
 				if (OnFoot && _generators?.Carried != null && _bootHere != null && IsInstanceValid(_bootHere)) { LoadCarried(_bootHere); GetViewport().SetInputAsHandled(); return; }   // D149
 				if (OnFoot && _bootHere != null && IsInstanceValid(_bootHere)) { OpenBoot(_bootHere); GetViewport().SetInputAsHandled(); return; }   // D125
-				if (TryOpenCache()) { GetViewport().SetInputAsHandled(); return; }
+				if (Args.ContainsKey("autotest") ? TryOpenCache() : OpenCacheWindow()) { GetViewport().SetInputAsHandled(); return; }      // (D151: the window; self-tests still take it all at once)
 				// generators (D109): put down what you carry; by one, a tap starts or stops it and a hold lifts it
 				if (OnFoot && _generators?.Carried != null) { _generators.PutDown(_walker!.GlobalPosition, _walker.Yaw); _walker.Burden = 0; GetViewport().SetInputAsHandled(); return; }
 				if (OnFoot && _fireHere != null)

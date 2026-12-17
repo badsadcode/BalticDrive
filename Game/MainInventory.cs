@@ -56,6 +56,7 @@ public partial class Main
         if (BootInReach() is { } car) yield return BootPlace(car);
         if (_built?.InReach(at) is { } bp && Build.PieceDef.Get(bp.Def) is { Kind: "crate" } bd) yield return CratePlace(bp, bd);
         if (_interiors != null) foreach (var s in _interiors.ContainersNear(at, CupboardReach)) yield return CupboardPlace(s);
+        if (_caches != null) foreach (var c in _caches.AllNear(at, BalticDrive.OnFoot.CacheField.Reach)) yield return CachePlace(c);
         yield return GroundPlace(at);
     }
 
@@ -74,6 +75,22 @@ public partial class Main
             shut = () => Power.Fridges.Shut(SaveWorld, spot.Id);
         }
         return new UI.Place(spot.Id, Containers.Label(spot.FurnitureKind), inv, shut);
+    }
+
+    /// <summary>A supply crate, a stash, a body, your own things where you fell (D151): emptied, it's done with.</summary>
+    private UI.Place CachePlace(BalticDrive.OnFoot.CacheField.Cache c)
+    {
+        var inv = _caches!.Contents(c);
+        string title = Lang.T(c.Key.StartsWith("drop:") ? "inv.body" : c.Key.StartsWith("death:") ? "inv.your_things" : c.Keep ? "inv.stash" : "inv.cache") + (string.IsNullOrEmpty(c.Place) ? "" : $" ({c.Place})");
+        return new UI.Place("cache:" + c.Key, title, inv, () => { if (inv.Stacks.Count == 0 && IsInstanceValid(c) && !c.Opened) _caches.Open(c); });
+    }
+
+    /// <summary>F at a crate or a body: the window, with it on top.</summary>
+    public bool OpenCacheWindow()
+    {
+        if (!OnFoot || _caches == null || _walker == null || _caches.InReach(_walker.GlobalPosition) is not { } c) return false;
+        OpenInventoryAround(CachePlace(c));
+        return true;
     }
 
     private UI.Place BootPlace(Vehicle.Car c) => new("boot:" + c.BootId, Lang.T("boot.title"), Boot(c), () => { if (IsInstanceValid(c)) c.Mass = c.Spec.Mass + Boot(c).Weight; });

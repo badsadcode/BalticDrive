@@ -61,13 +61,13 @@ public static class ItemIcons
     public static Color Of(string? cat) => cat switch
     {
         "food" => new Color(0.86f, 0.66f, 0.32f), "drink" => new Color(0.42f, 0.66f, 0.86f), "medical" => new Color(0.84f, 0.4f, 0.4f),
-        "tool" => new Color(0.6f, 0.72f, 0.52f), "material" => new Color(0.68f, 0.62f, 0.78f), "fuel" => new Color(0.86f, 0.44f, 0.24f),
+        "tool" => new Color(0.6f, 0.72f, 0.52f), "material" => new Color(0.68f, 0.62f, 0.78f), "fuel" => new Color(0.86f, 0.44f, 0.24f), "ammo" => new Color(0.80f, 0.66f, 0.34f),
         "book" => new Color(0.74f, 0.58f, 0.42f), _ => new Color(0.62f, 0.62f, 0.6f),
     };
 
     public static readonly (string Id, string Name)[] Categories =
     {
         ("all", "All"), ("food", "Food"), ("drink", "Drink"), ("medical", "Medical"), ("tool", "Tools"), ("material", "Materials"),
-        ("fuel", "Fuel"), ("book", "Books"), ("junk", "Junk"),
+        ("fuel", "Fuel"), ("ammo", "Ammunition"), ("book", "Books"), ("junk", "Junk"),
     };
 }

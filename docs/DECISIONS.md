@@ -2489,3 +2489,17 @@ The first slice of BadFactions in the game, before anyone shoots at anybody. Des
   F10 "The day goes by": 0 stops it. [ ] still turn it. Weather keeps its own pace. Fixed in self-tests.
 * Tests: `--autotest=allotments` (with `--start=67800,642200`), `--autotest=clanclock`.
 * Left: convoys and patrols as people on the roads, the other three camps, trading, membership, peaceful splits.
+
+## D151 — Bodies and crates in the window; rounds take squares; no stall at the Allotments (17 Dec; Tom: "dead bodies … should also be counted in the vicinity of loot", "ammunition should also take space", "there was a huge frame drop")
+* **Bodies and supply crates** are in the Around column (the last thing D149 left): a bandit's pockets, a crate, a stash, your own things where you
+  fell. F opens the window with it on top; take piece by piece, or all. Emptied, it's done with. What's left stays for the session. Self-tests still
+  take everything at once (they count what they got).
+* **Rounds are things in the pack.** Rifle rounds (20 to a square, 24 g) and pistol rounds (50 to a square, 11 g); the submachine gun fires pistol
+  rounds, so it and the pistol share them. Reloading takes them out of the pack. A new session puts the old starting reserve in the pack: 25 rifle, 174
+  pistol. Before, spare rounds lived on the guns, weighed nothing and came back full every session. Pictures rendered (`--autotest=itempics --only=`);
+  a category of their own.
+* **The frame drop** (Tom's dump: 5 fps driving towards the Allotments) was the camp. Every person was dressed from a dozen small files read the
+  moment they were needed, up to 170 ms each, 28 people. Now: at 700 m everybody's clothes load in the background and the place is worked out on
+  another thread; from 330 m it goes down a piece a frame. Each garment is unpacked once. Worst frames in a slow flight in: 165 ms → about 50 ms.
+* `--hitches[=ms]` logs every slow frame and which part of the game took the time; `--autotest=fly` takes `--above=` and `--distance=`.
+* Seen on the way: at the Towarowa junction (67702, 640270) one road surface sits above the next, a step the car can't climb. Not fixed here.

@@ -181,6 +181,7 @@ public sealed partial class Survival : Node
         if (l.Food > 0) items.Add(new ItemStack(ItemDb.All.Values.FirstOrDefault(d => d.Name == l.FoodName || d.Plural == l.FoodName)?.Id ?? "beans", l.Food));
         if (l.Water > 0) items.Add(new ItemStack("water", l.Water));
         if (l.Medkits > 0) items.Add(new ItemStack("medkit", l.Medkits));
+        foreach (var (gun, rounds) in l.Ammo) if (rounds > 0) items.Add(new ItemStack(Weapons.Round(gun), rounds));      // (D151)
         bool full = false;
         var got = new List<ItemStack>();
         foreach (var it in items)
@@ -190,9 +191,6 @@ public sealed partial class Survival : Node
             if (n < it.Count) full = true;
         }
         if (got.Count > 0) said.Add(Inventory.Say(got));
-        foreach (var (gun, rounds) in l.Ammo)
-            if (_w.Guns.AddAmmo(gun, rounds) is var took and > 0)
-                said.Add(Core.Lang.T("loot.rounds", took, WeaponDef.All.First(d => d.Id == gun).Name));
         return said.Count == 0 ? Core.Lang.T(full ? "loot.nothing_carry" : "loot.empty") : Core.Lang.T("loot.found", string.Join(", ", said), full ? Core.Lang.T("loot.too_heavy") : "");
     }
 
@@ -208,7 +206,7 @@ public sealed partial class Survival : Node
     /// where you fell. The guns and what's loaded in them stay with you (Tom's pick).</summary>
     public Loot PackUp()
     {
-        var loot = new Loot(0, "", 0, 0, _w.Guns.TakeReserve(), Pack.Stacks.ToList());
+        var loot = new Loot(0, "", 0, 0, Array.Empty<(string, int)>(), Pack.Stacks.ToList());      // (spare rounds are in the pack, D151)
         Pack.Stacks.Clear();
         return loot;
     }
@@ -226,6 +224,17 @@ public sealed partial class Survival : Node
 /// <summary>What one cache holds.</summary>
 public sealed record Loot(int Food, string FoodName, int Water, int Medkits, (string Gun, int Rounds)[] Ammo, IReadOnlyList<ItemStack>? Items = null)
 {
+    /// <summary>All of it as things, for the inventory window (D151).</summary>
+    public List<ItemStack> Stacks()
+    {
+        var items = new List<ItemStack>(Items ?? []);
+        if (Food > 0) items.Add(new ItemStack(ItemDb.All.Values.FirstOrDefault(d => d.Name == FoodName || d.Plural == FoodName)?.Id ?? "beans", Food));
+        if (Water > 0) items.Add(new ItemStack("water", Water));
+        if (Medkits > 0) items.Add(new ItemStack("medkit", Medkits));
+        foreach (var (gun, rounds) in Ammo) if (rounds > 0) items.Add(new ItemStack(Weapons.Round(gun), rounds));
+        return items;
+    }
+
     public int ItemCount => Food + Water + Medkits + (Items?.Sum(s => s.Count) ?? 0);
 }
 
@@ -455,6 +464,23 @@ public sealed partial class CacheField : Node3D
     }
 
     /// <summary>The unopened cache in reach of a point, if any.</summary>
+    /// <summary>What's in each crate or body, once you've looked (D151): taken out of the window piece by piece, kept for the session.</summary>
+    private readonly Dictionary<string, Inventory> _contents = new();
+
+    public Inventory Contents(Cache c)
+    {
+        if (_contents.TryGetValue(c.Key, out var inv)) return inv;
+        bool body = c.Key.StartsWith("drop:") || c.Key.StartsWith("death:");
+        inv = new Inventory().Grid(6, body ? 6 : 4, big: true);
+        foreach (var s in c.Loot.Stacks()) inv.Restore(s);
+        inv.Grid(6, body ? 6 : 4, big: true, grow: true);
+        return _contents[c.Key] = inv;
+    }
+
+    /// <summary>Every crate and body within reach that still holds something.</summary>
+    public IEnumerable<Cache> AllNear(Vector3 at, float reach) =>
+        _live.Values.Where(c => !c.Opened && c.GlobalPosition.DistanceTo(at) < reach).OrderBy(c => c.GlobalPosition.DistanceTo(at));
+
     public Cache? InReach(Vector3 at) =>
         _live.Values.Where(c => !c.Opened && c.GlobalPosition.DistanceTo(at) < Reach).OrderBy(c => c.GlobalPosition.DistanceTo(at)).FirstOrDefault();
 

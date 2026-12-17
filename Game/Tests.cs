@@ -744,6 +744,21 @@ public sealed class Tests
         var drum = new CylinderMesh { TopRadius = .42f, BottomRadius = .42f, Height = 1.1f, RadialSegments = 28 }; var ring = new TorusMesh { InnerRadius = .41f, OuterRadius = .465f, Rings = 32 };
         TorusMesh Coil(float r) => new() { InnerRadius = r - .035f, OuterRadius = r + .035f, Rings = 40 };
         var gen = GD.Load<PackedScene>(Power.Generators.ModelPath).Instantiate<Node3D>(); gen.RotationDegrees = new Vector3(0, 25, 0);
+        // rounds (D151): brass cases with copper bullets, the rifle's five on a stripper clip, the pistol's by a small box
+        var brass = M(.80f, .62f, .26f, .7f); var copper = M(.72f, .40f, .22f, .6f); var steel = M(.30f, .31f, .33f, .8f); var card = M(.55f, .42f, .26f);
+        (Mesh, Vector3, Vector3, Material)[] Round(Vector3 at, float len, float r, Vector3 turn)
+        {
+            var q = Basis.FromEuler(new Vector3(Mathf.DegToRad(turn.X), Mathf.DegToRad(turn.Y), Mathf.DegToRad(turn.Z)));
+            return new (Mesh, Vector3, Vector3, Material)[]
+            {
+                (new CylinderMesh { TopRadius = r * 0.8f, BottomRadius = r, Height = len * 0.66f, RadialSegments = 16 }, at + q * new Vector3(0, len * 0.33f, 0), turn, brass),
+                (new CylinderMesh { TopRadius = r * 0.25f, BottomRadius = r * 0.78f, Height = len * 0.34f, RadialSegments = 16 }, at + q * new Vector3(0, len * 0.83f, 0), turn, copper),
+            };
+        }
+        var rifle = new List<(Mesh, Vector3, Vector3, Material)> { (new BoxMesh { Size = new Vector3(.62f, .05f, .16f) }, new Vector3(0, -.02f, 0), Vector3.Zero, steel) };
+        for (int i = 0; i < 5; i++) rifle.AddRange(Round(new Vector3(-.24f + i * .12f, 0, 0), .78f, .058f, Vector3.Zero));
+        var pistol = new List<(Mesh, Vector3, Vector3, Material)> { (new BoxMesh { Size = new Vector3(.55f, .32f, .4f) }, new Vector3(-.12f, .16f, -.1f), Vector3.Zero, card), (new BoxMesh { Size = new Vector3(.5f, .03f, .36f) }, new Vector3(-.12f, .33f, -.1f), Vector3.Zero, M(.75f, .70f, .62f)) };
+        foreach (var (x, z, a) in new[] { (.32f, .18f, 80f), (.42f, .02f, 95f), (.22f, .3f, 70f) }) pistol.AddRange(Round(new Vector3(x, .045f, z), .3f, .045f, new Vector3(0, a, 90)));
         var all = new (string Id, Node3D Model, float Pitch)[]
         {
             ("plank", Parts((board, Vector3.Zero, new Vector3(0, 18, 0), wood)), -5),
@@ -752,7 +767,10 @@ public sealed class Tests
             ("plastic_barrel", Parts((drum, Vector3.Zero, Vector3.Zero, blue), (ring, new Vector3(0, .2f, 0), Vector3.Zero, blue), (ring, new Vector3(0, -.2f, 0), Vector3.Zero, blue), (ring, new Vector3(0, .53f, 0), Vector3.Zero, rubber)), -24),
             ("siphon_hose", Parts((Coil(.40f), Vector3.Zero, Vector3.Zero, rubber), (Coil(.36f), new Vector3(0, .06f, .02f), new Vector3(4, 0, 3), M(.16f, .16f, .17f)), (Coil(.42f), new Vector3(.01f, .12f, 0), new Vector3(-3, 0, 4), rubber)), -52),
             ("generator", gen, -22),
+            ("rounds_rifle", Parts(rifle.ToArray()), -28),
+            ("rounds_pistol", Parts(pistol.ToArray()), -34),
         };
+        if (Main.Args.TryGetValue("only", out var only)) all = all.Where(a => only.Split(',').Contains(a.Id)).ToArray();
         foreach (var (id, model, pitch) in all)
         {
             var vp = new SubViewport { Size = new Vector2I(512, 512), TransparentBg = true, OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, Msaa3D = Viewport.Msaa.Msaa8X };
@@ -1557,7 +1575,7 @@ public sealed class Tests
         if (At(19.8)) { inv.Close(); RestoreKnowledge(); return false; }
         return true;
     }
-    private bool _heat, _allot, _clanClock;
+    private bool _heat, _allot, _clanClock, _bodyWin;
     private string? _woodBackup;
     private Power.Campfires.Fire? _fire;
     private Vector3 _fireSpot;
@@ -1582,6 +1600,34 @@ public sealed class Tests
                 return (x, z, t.Item1, t.Item2);
             }
         return null;
+    }
+
+    private double _bodyT = -1;
+    /// <summary>--autotest=bodywindow (D151): two bandits fall a few metres ahead; F at one opens the inventory window with what they had on them,
+    /// rounds as things in squares; one stack taken into the pack. True while running.</summary>
+    private bool BodyWindowTest(double delta)
+    {
+        if (_bodyT < 0)
+        {
+            if (_settledFor < 2 || _main.Car == null) return true;
+            _bodyT = 0; _main.ToggleOnFoot(); return true;
+        }
+        double before = _bodyT; _bodyT += delta;
+        bool At(double t) => before < t && _bodyT >= t;
+        var w = _main.Walker!;
+        if (At(1)) { w.Guns.Equip(null); int n = _main.Bandits!.SpawnAhead(w.GlobalPosition, w.Yaw, 7); Log.Info("Test", $"bodywindow: {n} bandits ahead; pack [{Items.Inventory.Say(w.Body.Pack.Stacks)}]"); }
+        if (At(1.6)) foreach (var b in _main.Bandits!.All.ToList()) b.Hit(new OnFoot.BulletHit(b.GlobalPosition + Vector3.Up * 1.5f, Vector3.Back, Vector3.Forward * 400, 0.008f, 7, 500));
+        if (At(4) && _main.Caches!.AllNear(w.GlobalPosition, 40).FirstOrDefault(c => c.Key.StartsWith("drop:")) is { } body)
+        {
+            var to = body.GlobalPosition - w.GlobalPosition; to.Y = 0;
+            w.GlobalPosition = body.GlobalPosition - to.Normalized() * 1.2f + Vector3.Up * 0.3f;
+            w.Face(body.GlobalPosition);
+            Log.Info("Test", $"bodywindow: a body {to.Length():0.0} m away");
+        }
+        if (At(5)) Log.Info("Test", $"bodywindow: window opened {_main.OpenCacheWindow()}");
+        if (At(6.5)) Shot("body_window");
+        if (At(7)) { _main.InventoryWindow!.Close(); Log.Info("Test", $"bodywindow: done; pack [{Items.Inventory.Say(w.Body.Pack.Stacks)}]"); return false; }
+        return true;
     }
 
     private double _clanT = -1, _clanHour0, _clanSim0;
@@ -2005,6 +2051,7 @@ public sealed class Tests
         _gen = Main.Args.GetValueOrDefault("autotest", "").Contains("generator");
         _heat = Main.Args.GetValueOrDefault("autotest", "").Contains("heat");
         _allot = Main.Args.GetValueOrDefault("autotest", "").Contains("allotments");
+        _bodyWin = Main.Args.GetValueOrDefault("autotest", "").Contains("bodywindow");
         _clanClock = Main.Args.GetValueOrDefault("autotest", "").Contains("clanclock");
         _books = Main.Args.GetValueOrDefault("autotest", "").Contains("books");
         _skills = Main.Args.GetValueOrDefault("autotest", "").Contains("skills");
@@ -3639,6 +3686,11 @@ public sealed class Tests
         {
             if (HeatTest(delta)) return;
             _heat = false;
+        }
+        if (_bodyWin)
+        {
+            if (BodyWindowTest(delta)) return;
+            _bodyWin = false;
         }
         if (_clanClock)
         {
