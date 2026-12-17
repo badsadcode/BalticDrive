@@ -15,7 +15,8 @@ namespace BalticDrive;
 /// <item><c>--views=x:z:above:yawDeg:pitchDeg;...</c> — for each view: go there, wait until everything has streamed in,
 /// save a screenshot to <c>--shots=dir</c>.</item>
 /// <item><c>--autotest=fly</c> — fly 6 km in a straight line at <c>--speed=</c> m/s (default 40, ~145 km/h) from the
-/// start and report frame times and holes (frames where the ground under the camera was missing).</item>
+/// start and report frame times and holes (frames where the ground under the camera was missing). <c>--above=</c> metres over the ground (40),
+/// <c>--distance=</c> metres (6000).</item>
 /// <item><c>--autotest=walk</c> — out of the car (E), walk 5 s, sprint 3 s, crouch 2 s, first person, walk back
 /// to the car and get in, with screenshots on the way (D38).</item>
 /// <item>Self-tests leave the mouse free; <c>--capture-mouse</c> lets them take it (the shoot test then also checks
@@ -3478,9 +3479,10 @@ public sealed class Tests
             cam.Position += step.Normalized() * (float)(_speed * delta);
             cam.Position = cam.Position with { Y = cam.GroundHeight + 40f };
             _flown += _speed * delta;
+            if (Main.Args.TryGetValue("above", out var ab)) cam.Position = cam.Position with { Y = cam.GroundHeight + (float)Num(ab) };
             var (fx, fz) = _main.Focus;
             if (!_main.Terrain.HasGround(fx, fz)) _holes++;
-            if (_flown >= 6000)
+            if (_flown >= (Main.Args.ContainsKey("distance") ? _distance : 6000))
             {
                 Shot("fly_end");
                 _frameMs.Sort();

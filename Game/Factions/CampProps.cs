@@ -74,11 +74,14 @@ public static class CampProps
             return this;
         }
 
-        public ArrayMesh Mesh()
+        public ArrayMesh Mesh() => Mesh(Arrays());
+        /// <summary>The finished arrays: any thread.</summary>
+        public (Vector3[] V, Vector3[] N, Color[] C) Arrays() => (_v.ToArray(), _n.ToArray(), _c.ToArray());
+        public static ArrayMesh Mesh((Vector3[] V, Vector3[] N, Color[] C) d)
         {
             using var a = new Godot.Collections.Array();      // (D145)
             a.Resize((int)Godot.Mesh.ArrayType.Max);
-            a[(int)Godot.Mesh.ArrayType.Vertex] = _v.ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = _n.ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = _c.ToArray();
+            a[(int)Godot.Mesh.ArrayType.Vertex] = d.V; a[(int)Godot.Mesh.ArrayType.Normal] = d.N; a[(int)Godot.Mesh.ArrayType.Color] = d.C;
             var m = new ArrayMesh();
             MeshArrays.Add(m, a);
             m.SurfaceSetMaterial(0, Paint);
@@ -160,10 +163,12 @@ public static class CampProps
         public CampPlan.Spot Cook, Barrel, Saw, Chop, Store, Watch;
     }
 
-    /// <summary>Everything that stands still, under <paramref name="root"/> (whose origin is the hearth). Fills in where people use it.</summary>
-    public static Uses Build(Node3D root, CampPlan plan, MapWorld world)
+    /// <summary>Everything that stands still, worked out on any thread (where people use it, and all the geometry), and the steps that
+    /// put it under a root whose origin is the hearth: run on the main thread, one a frame, so that walking up doesn't stall (D150).</summary>
+    public static (Uses Uses, List<Action<Node3D>> Steps) Prepare(CampPlan plan, MapWorld world)
     {
         var uses = new Uses();
+        var steps = new List<Action<Node3D>>();
         double ox = plan.Hearth.X, oz = plan.Hearth.Z;
         float yaw = plan.Hearth.Yaw, y0 = world.Height(ox, oz);
         float H(double x, double z) => world.Height(x, z);
@@ -171,10 +176,9 @@ public static class CampProps
         (double X, double Z) In(float right, float fwd) { var (fx, fz) = CampPlan.Ahead(yaw, fwd); var (rx, rz) = CampPlan.Ahead(yaw - MathF.PI / 2, right); return (ox + fx + rx, oz + fz + rz); }
         var s = new Shape();
         void Stand(double x, double z, float turn, float lift = 0) => s.T = new Transform3D(new Basis(Vector3.Up, turn), new Vector3((float)(x - ox), H(x, z) + lift, (float)(z - oz)));
-        var solid = new StaticBody3D { CollisionLayer = Bodies.Props, CollisionMask = 0 };
-        solid.SetMeta("surface", "wood");
-        root.AddChild(solid);
-        void Solid(Vector3 size, float lift) => solid.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Transform = s.T.TranslatedLocal(new Vector3(0, lift, 0)) });
+        var boxes = new List<(Vector3 Size, Transform3D At)>();
+        void Solid(Vector3 size, float lift) => boxes.Add((size, s.T.TranslatedLocal(new Vector3(0, lift, 0))));
+        var lights = new List<(Vector3 At, float Reach, Color Colour, float Energy, float Fall, bool Fade)>();
         var blocked = new List<(double, double, float)>();
 
         // the fire and the pot on its tripod
@@ -239,13 +243,12 @@ public static class CampProps
         void Lamp(Vector3 at, float reach)      // (in the frame s.T)
         {
             s.Post(at, 0.055f, 0.065f, 0.03f, Iron, 8).Post(at + new Vector3(0, 0.03f, 0), 0.045f, 0.045f, 0.12f, new Color(1f, 0.82f, 0.45f), 8).Post(at + new Vector3(0, 0.15f, 0), 0.07f, 0.02f, 0.05f, Iron, 8);
-            var l = new OmniLight3D { LightColor = new Color(1f, 0.76f, 0.50f), LightEnergy = 1.3f, OmniRange = reach, OmniAttenuation = 1.1f, ShadowEnabled = false, Visible = false, Position = s.T * (at + new Vector3(0, 0.55f, 0)), DistanceFadeEnabled = true, DistanceFadeBegin = 90, DistanceFadeLength = 30 };
-            root.AddChild(l); uses.Lamps.Add(l);
+            lights.Add((s.T * (at + new Vector3(0, 0.55f, 0)), reach, new Color(1f, 0.76f, 0.50f), 1.3f, 1.1f, true));
         }
         foreach (float side in new[] { -1f, 1f }) { var (x, z) = In(side * 4.4f, -1.2f); Stand(x, z, yaw); Lamp(new Vector3(0, 0.765f, side * 0.75f), 7.5f); }
         { var (x, z) = In(6.4f, 4.6f); Stand(x, z, yaw + 0.15f); Lamp(new Vector3(0.62f, 0.33f, 0.15f), 7); }
         // and the fire itself throws light over the pot's edge
-        { Stand(ox, oz, 0); var l = new OmniLight3D { LightColor = new Color(1f, 0.68f, 0.40f), LightEnergy = 2f, OmniRange = 13, OmniAttenuation = 1.2f, ShadowEnabled = false, Visible = false, Position = s.T * new Vector3(0, 1.9f, 0) }; root.AddChild(l); uses.Lamps.Add(l); }
+        { Stand(ox, oz, 0); lights.Add((s.T * new Vector3(0, 1.9f, 0), 13, new Color(1f, 0.68f, 0.40f), 2f, 1.2f, false)); }
 
         // the beds, each with its boards, its rows and a side to work from
         var rows = new List<Transform3D>[5]; for (int i = 0; i < 5; i++) rows[i] = new();
@@ -287,12 +290,12 @@ public static class CampProps
             Lamp(new Vector3(2.45f, 0.02f, 0.05f), 8);
             var at = s.T;
             foreach (float face in new[] { 0f, MathF.PI })
-                root.AddChild(new Label3D
+                steps.Add(root => root.AddChild(new Label3D
                 {
                     Text = Lang.Pl ? "Rodzinny Ogród Działkowy\nNie deptać marchwi" : "Rodzinny Ogród Działkowy\nMind the carrots", Font = UI.NotebookColumn.Hand, FontSize = 96, PixelSize = 0.0027f, OutlineSize = 0,
                     Modulate = new Color(0.16f, 0.12f, 0.08f), Shaded = true, DoubleSided = false, LineSpacing = -22, HorizontalAlignment = HorizontalAlignment.Center,
                     Transform = at * new Transform3D(new Basis(Vector3.Up, face), new Vector3(0, 2.36f, face == 0 ? 0.03f : -0.03f)),
-                });
+                }));
             var seat = at * new Vector3(2.45f, 0, 0.52f);
             uses.Watch = new CampPlan.Spot(ox + seat.X, oz + seat.Z, plan.Gate.Yaw);
             blocked.Add((ox + (at * new Vector3(-1.7f, 0, 0)).X, oz + (at * new Vector3(-1.7f, 0, 0)).Z, 0.3f)); blocked.Add((ox + (at * new Vector3(1.7f, 0, 0)).X, oz + (at * new Vector3(1.7f, 0, 0)).Z, 0.3f));
@@ -316,19 +319,40 @@ public static class CampProps
         }
         foreach (var h in plan.Homes.Take(8)) { var (dx, dz) = CampPlan.Ahead(h.Yaw + MathF.PI / 2, 0.8); uses.Quiet.Add(new CampPlan.Spot(h.X + dx, h.Z + dz, h.Yaw)); }
 
-        root.AddChild(new MeshInstance3D { Mesh = s.Mesh(), Name = "Things", VisibilityRangeEnd = 260 });
+        var things = s.Arrays();
+        steps.Add(root => root.AddChild(new MeshInstance3D { Mesh = Shape.Mesh(things), Name = "Things", VisibilityRangeEnd = 260 }));
+        steps.Add(root =>
+        {
+            var solid = new StaticBody3D { CollisionLayer = Bodies.Props, CollisionMask = 0 };
+            solid.SetMeta("surface", "wood");
+            foreach (var (size, at) in boxes) solid.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Transform = at });
+            root.AddChild(solid);
+        });
+        steps.Add(root =>
+        {
+            foreach (var l in lights)
+            {
+                var light = new OmniLight3D { LightColor = l.Colour, LightEnergy = l.Energy, OmniRange = l.Reach, OmniAttenuation = l.Fall, ShadowEnabled = false, Visible = false, Position = l.At, DistanceFadeEnabled = l.Fade, DistanceFadeBegin = 90, DistanceFadeLength = 30 };
+                root.AddChild(light); uses.Lamps.Add(light);
+            }
+        });
         for (int c = 0; c < 5; c++)
         {
             if (rows[c].Count == 0) continue;
-            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Crop(c), InstanceCount = rows[c].Count };
-            for (int i = 0; i < rows[c].Count; i++) mm.SetInstanceTransform(i, rows[c][i]);
-            root.AddChild(new MultiMeshInstance3D { Multimesh = mm, Name = "Crops", VisibilityRangeEnd = 130 });
+            int kind = c; var row = rows[c];
+            steps.Add(root =>
+            {
+                var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Crop(kind), InstanceCount = row.Count };
+                for (int i = 0; i < row.Count; i++) mm.SetInstanceTransform(i, row[i]);
+                root.AddChild(new MultiMeshInstance3D { Multimesh = mm, Name = "Crops", VisibilityRangeEnd = 130 });
+            });
         }
-        root.AddChild(Yard(plan, world, y0));
-        var fire = new Power.Flames { Position = new Vector3(0, y0, 0) };
-        root.AddChild(fire);
-        OnFoot.BanditNav.Things = blocked.ToArray();
-        return uses;
+        var yard = Yard(plan, world);
+        steps.Add(root => root.AddChild(YardMesh(yard)));
+        steps.Add(root => root.AddChild(new Power.Flames { Position = new Vector3(0, y0, 0) }));
+        var nav = blocked.ToArray();
+        steps.Add(_ => OnFoot.BanditNav.Things = nav);
+        return (uses, steps);
     }
 
     private static void Gnome(Shape s, int n)
@@ -339,7 +363,7 @@ public static class CampProps
     }
 
     /// <summary>Trodden earth round the fire and along the way to the gate, its edge fading into the grass.</summary>
-    private static MeshInstance3D Yard(CampPlan plan, MapWorld world, float y0)
+    private static (Vector3[] V, Color[] C, int[] I) Yard(CampPlan plan, MapWorld world)
     {
         double ox = plan.Hearth.X, oz = plan.Hearth.Z, gx = plan.Gate.X - ox, gz = plan.Gate.Z - oz, gl = Math.Max(1, Math.Sqrt(gx * gx + gz * gz));
         float reach = (float)gl + 4;
@@ -368,10 +392,15 @@ public static class CampProps
                 int a = V(i, j), b = V(i + 1, j), d = V(i + 1, j + 1), e = V(i, j + 1);
                 idx.Add(a); idx.Add(b); idx.Add(d); idx.Add(a); idx.Add(d); idx.Add(e);
             }
-        var normals = new Vector3[v.Count]; Array.Fill(normals, Vector3.Up);
+        return (v.ToArray(), c.ToArray(), idx.ToArray());
+    }
+
+    private static MeshInstance3D YardMesh((Vector3[] V, Color[] C, int[] I) yard)
+    {
+        var normals = new Vector3[yard.V.Length]; Array.Fill(normals, Vector3.Up);
         using var arr = new Godot.Collections.Array();      // (D145)
         arr.Resize((int)Mesh.ArrayType.Max);
-        arr[(int)Mesh.ArrayType.Vertex] = v.ToArray(); arr[(int)Mesh.ArrayType.Normal] = normals; arr[(int)Mesh.ArrayType.Color] = c.ToArray(); arr[(int)Mesh.ArrayType.Index] = idx.ToArray();
+        arr[(int)Mesh.ArrayType.Vertex] = yard.V; arr[(int)Mesh.ArrayType.Normal] = normals; arr[(int)Mesh.ArrayType.Color] = yard.C; arr[(int)Mesh.ArrayType.Index] = yard.I;
         var m = new ArrayMesh();
         MeshArrays.Add(m, arr);
         m.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = new Color(0.33f, 0.26f, 0.18f), VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 1, RenderPriority = -1 });

@@ -157,14 +157,32 @@ public sealed class PlayerLook
     private static (Mesh Mesh, Skin? Skin)? Part(string file, string part)
     {
         string path = Folder + file + ".glb";
+        if (Parts.TryGetValue(path + "|" + part, out var known)) return known;      // (D150: a camp dresses dozens of people)
         if (!Scenes.TryGetValue(path, out var scene))
-            Scenes[path] = scene = ResourceLoader.Exists(path) ? ResourceLoader.Load<PackedScene>(path) : null;
+            Scenes[path] = scene = !ResourceLoader.Exists(path) ? null
+                : Fetching.Remove(path) ? ResourceLoader.LoadThreadedGet(path) as PackedScene : ResourceLoader.Load<PackedScene>(path);
         if (scene == null) { Core.Log.Warn("PlayerLook", $"missing {path}"); return null; }
         var root = scene.Instantiate<Node3D>();
         var mi = root.FindChildren("*_" + part, "MeshInstance3D", true, false).OfType<MeshInstance3D>().FirstOrDefault();
         (Mesh, Skin?)? found = mi == null ? null : (mi.Mesh, mi.Skin);
         root.Free();
-        return found;
+        return Parts[path + "|" + part] = found;
+    }
+    private static readonly Dictionary<string, (Mesh Mesh, Skin? Skin)?> Parts = new();
+    private static readonly HashSet<string> Fetching = new();
+
+    /// <summary>Starts loading this look's face and clothes on the loader's own threads (D150: so that a camp full of people
+    /// doesn't stall the game while it dresses them).</summary>
+    public void Fetch()
+    {
+        var files = Wear.Where(w => !string.IsNullOrEmpty(w.Value.Id) && w.Value.Id != "none").Select(w => Body + "/" + w.Key + "_" + w.Value.Id).ToList();
+        if (Face > 0) files.Add(Body + "/face_" + Face);
+        foreach (var f in files)
+        {
+            string path = Folder + f + ".glb";
+            if (Scenes.ContainsKey(path) || Fetching.Contains(path) || !ResourceLoader.Exists(path)) continue;
+            if (ResourceLoader.LoadThreadedRequest(path) == Error.Ok) Fetching.Add(path);
+        }
     }
 
     /// <summary>Colours (everything was exported white): Skin and Face take the skin tone, Hair_* and Beard_* the hair

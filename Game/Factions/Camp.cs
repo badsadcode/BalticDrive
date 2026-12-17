@@ -17,7 +17,20 @@ namespace BalticDrive.Factions;
 /// </summary>
 public sealed partial class Camp : Node3D
 {
-    private const float Near = 330, Far = 430;
+    private const float Near = 330, Far = 430, Ahead = 700;
+    private bool _fetched;
+    /// <summary>The place, worked out in the background; then put down a piece a frame.</summary>
+    private System.Threading.Tasks.Task<(CampProps.Uses Uses, List<Action<Node3D>> Steps)>? _prep;
+    private readonly Queue<Action<Node3D>> _building = new();
+
+    /// <summary>On the way in: everybody who's home has their clothes fetched in the background, so that walking in doesn't stall.</summary>
+    private void Fetch()
+    {
+        _fetched = true;
+        _prep ??= System.Threading.Tasks.Task.Run(() => CampProps.Prepare(Plan, World));
+        var area = new LocalArea(_clans.Sim, Settlement!.Node, Most);
+        foreach (var n in area.Npcs) if (n.Role is not ("raider" or "monster")) Look(n).Look.Fetch();
+    }
     /// <summary>Real people at most, before visitors.</summary>
     private const int Most = 24;
 
@@ -57,14 +70,21 @@ public sealed partial class Camp : Node3D
         var (x, _, z) = WorldOrigin.ToWorld(you);
         You = (x, z);
         double d = DistanceTo(x, z);
-        if (_place == null && d < Near && Settlement is { Population: > 0 }) Open(clock);
+        if (_place == null && !_fetched && d < Ahead && Settlement is { Population: > 0 }) Fetch();
+        else if (_fetched && _place == null && d > Far + 300) _fetched = false;
+        if (_place == null && d < Near && Settlement is { Population: > 0 })
+        {
+            if (!_fetched) Fetch();
+            if (_prep is { IsCompleted: true }) Open(clock);
+        }
         else if (_place != null && d > Far) Close();
         if (_place == null) return;
         if (d < 45) _clans.Find(_settlement);
         if (_syncHour != _clans.Sim.Hour) { _syncHour = _clans.Sim.Hour; Roster(clock, false); }
         bool dark = clock is >= 19.2 or < 5.3;
         if (dark != _dark) { _dark = dark; foreach (var l in _uses!.Lamps) l.Visible = dark; }
-        Admit(clock);
+        if (_building.TryDequeue(out var piece)) { piece(_place); if (_dark) foreach (var l in _uses!.Lamps) l.Visible = true; }
+        else Admit(clock);
         // a few people a frame think about what's next
         var all = _people.Values.ToList();
         for (int i = 0; i < Math.Min(3, all.Count); i++)
@@ -83,7 +103,11 @@ public sealed partial class Camp : Node3D
         _place = new Node3D { Name = "Place" };
         AddChild(_place);
         WorldOrigin.Anchor(_place, Plan.Hearth.X, Plan.Hearth.Z);
-        _uses = CampProps.Build(_place, Plan, World);
+        if (_prep!.IsFaulted) { Log.Error("Clans", _prep.Exception?.InnerException?.Message ?? "the camp could not be worked out"); _prep = null; _place.QueueFree(); _place = null; return; }
+        var (uses, steps) = _prep.Result;
+        _prep = null;      // (made again next time: the lamps belong to the nodes)
+        _uses = uses;
+        foreach (var s in steps) _building.Enqueue(s);
         _area = new LocalArea(_clans.Sim, Settlement!.Node, Most);
         _syncHour = _clans.Sim.Hour;
         Roster(clock, true);
@@ -93,6 +117,7 @@ public sealed partial class Camp : Node3D
     private void Close()
     {
         foreach (var p in _people.Values) p.QueueFree();
+        _building.Clear(); _fetched = false;
         _people.Clear(); _coming.Clear(); _taken.Clear(); _chose.Clear(); _waved.Clear(); _arrived.Clear();
         _dark = false;
         _place?.QueueFree(); _place = null; _area = null; _uses = null;
@@ -141,15 +166,21 @@ public sealed partial class Camp : Node3D
         if (_coming.Count == 0) { Log.Info("Clans", $"{Settlement?.Name}: {_people.Count} people here of {Settlement?.Population:0}; the slowest took {_slowest / 1000.0:0.0} ms"); _slowest = 0; }
     }
 
-    private Settler Make(LocalArea.Npc n)
+    /// <summary>Who somebody is and what they wear: written, or made up from their seed (the same every time).</summary>
+    private (string Name, string Title, string Age, PlayerLook Look, int Written) Look(LocalArea.Npc n)
     {
-        int written = -1;
         if (n.Person is { } pid && Settlement!.People.FirstOrDefault(p => p.Id == pid) is { } person && _clans.Written.FirstOrDefault(c => c.Settlement == _settlement && c.Name == person.Name) is { } cast)
-            return new Settler(this, n.Id, cast.Name, cast.Title, n.Role, cast.Age, cast.Look) { Written = cast.Role };
+            return (cast.Name, cast.Title, cast.Age, cast.Look, cast.Role);
         uint h = (uint)(long)n.Seed;
         string name = ClanLooks.Tidy(n.Name, out bool woman);
         string age = n.Role == "elder" ? "old" : n.Role == "child" ? "child" : Hash.F01(h * 7) < 0.3f ? "old" : "mid";
-        return new Settler(this, n.Id, name, "", n.Role, age, ClanLooks.Make(h, woman, age)) { Written = written };
+        return (name, "", age, ClanLooks.Make(h, woman, age), -1);
+    }
+
+    private Settler Make(LocalArea.Npc n)
+    {
+        var who = Look(n);
+        return new Settler(this, n.Id, who.Name, who.Title, n.Role, who.Age, who.Look) { Written = who.Written };
     }
 
     // ---- the day ---------------------------------------------------------------------------------------------------------------

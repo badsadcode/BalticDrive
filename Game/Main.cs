@@ -1455,21 +1455,22 @@ public partial class Main : Node3D
 		}
 		if (_workshop != null && !_workshop.Open && _walker != null && _walker.Autopilot != null && _tests == null) _walker.Autopilot = null;
 		if (_world == null) return;
+		Lap(null);
 		var (fx, fz) = Focus;
 		WorldOrigin.Follow(fx, fz);
 		(fx, fz) = Focus;
-		_terrain.Update(fx, fz);
-		_content.Update(fx, fz);
-		_farRoads.Update(fx, fz);
+		_terrain.Update(fx, fz); Lap("terrain");
+		_content.Update(fx, fz); Lap("map content");
+		_farRoads.Update(fx, fz); Lap("far roads");
 		var here = ((int)Math.Floor(fx / MapTile.Size), (int)Math.Floor(fz / MapTile.Size));
 		if (here != _trimmedAt) { _trimmedAt = here; _world.Trim(fx, fz, (int)Math.Ceiling(_terrain.Reach / MapTile.Size) + 2); }
-		_trees.Update(fx, fz, GetViewport().GetCamera3D()?.GlobalPosition ?? _camera.GlobalPosition);
+		Lap("trim"); _trees.Update(fx, fz, GetViewport().GetCamera3D()?.GlobalPosition ?? _camera.GlobalPosition); Lap("trees");
 		{
 			var cam = GetViewport().GetCamera3D()?.GlobalPosition ?? _camera.GlobalPosition;
 			var (gx, gy, gz) = WorldOrigin.ToWorld(cam);
 			_grass.Update(gx, gz, (float)gy - _world.Height(gx, gz));
 		}
-		UpdateClans(delta);      // (D150)
+		Lap("grass"); UpdateClans(delta); Lap("clans");      // (D150)
 		_atmosphere.Waters = _world?.Waters;
 		_atmosphere.Update(delta, GetViewport().GetCamera3D());
 		_camera.GroundHeight = _world.Height(fx, fz);
@@ -1486,15 +1487,42 @@ public partial class Main : Node3D
 					$"map {_content.Cells} cells, {_content.Pending} building, trees {_trees.Instances3D} near + {_trees.ImpostorInstances} far ({_trees.Missing} missing)\n" +
 					(Map.BadBuildingAdapter.Enabled ? Map.BadBuildingAdapter.Stats() + "   (F7: classic buildings)\n" : "") +
 					(Core.Lang.T("hud.keys_top", $"{(int)_atmosphere.Hour:00}:{(int)(_atmosphere.Hour % 1 * 60):00}") + Core.Lang.T(Flying ? "hud.keys_fly" : OnFoot ? "hud.keys_foot" : "hud.keys_car"));
-		_nav?.Update(new Vector2((float)fx, (float)fz), Time.GetTicksMsec() / 1000.0);
-		UpdateSurvival(Time.GetTicksMsec() / 1000.0);
+		Lap("sky and hud"); _nav?.Update(new Vector2((float)fx, (float)fz), Time.GetTicksMsec() / 1000.0); Lap("gps");
+		UpdateSurvival(Time.GetTicksMsec() / 1000.0); Lap("survival (bandits, cars, crates, fires...)");
 		_tests?.Process(delta);
+		Laps(fx, fz);
 		if (_note != null && _note.Visible && Time.GetTicksMsec() / 1000.0 > _noteUntil) _note.Visible = false;
 		bool shop = _workshop?.Open ?? false;   // the workshop has the screen to itself (D68)
 		if (_minimap != null) _minimap.Visible = _minimapOn && !(_mapScreen?.Visible ?? false) && !shop;
 		_hud.Visible = !shop;
 		if (_bars != null && shop) _bars.Visible = false;
 		if (_prompt != null && shop) _prompt.Visible = false;
+	}
+
+	// ---- where a slow frame went (--hitches[=ms], for finding stutters) ----------------------------------------------------
+	private static double? _hitchMs;
+	private static double HitchMs => _hitchMs ??= Args.TryGetValue("hitches", out var hm) && double.TryParse(hm, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hv) ? hv : Args.ContainsKey("hitches") ? 60 : -1;
+	private readonly List<(string What, double Ms)> _laps = new();
+	private ulong _lapAt, _frameAt, _lastFrame;
+	private int _gcSeen;
+	private void Lap(string? what)
+	{
+		if (HitchMs < 0) return;
+		ulong t = Time.GetTicksUsec();
+		if (what == null) { _laps.Clear(); _frameAt = t; } else _laps.Add((what, (t - _lapAt) / 1000.0));
+		_lapAt = t;
+	}
+	private void Laps(double fx, double fz)
+	{
+		if (HitchMs < 0) return;
+		ulong now = Time.GetTicksUsec();
+		double ours = (now - _frameAt) / 1000.0, frame = _lastFrame == 0 ? 0 : (now - _lastFrame) / 1000.0;
+		_lastFrame = now;
+		int gc = GC.CollectionCount(2) + GC.CollectionCount(1) * 1000;
+		bool collected = gc != _gcSeen; _gcSeen = gc;
+		if (frame < HitchMs) return;
+		Log.Info("Hitch", $"{frame:0} ms frame at {fx:0},{fz:0}: Main {ours:0.0} ms ({string.Join(", ", _laps.Where(l => l.Ms >= 1).OrderByDescending(l => l.Ms).Select(l => $"{l.What} {l.Ms:0.0}"))}), the rest {frame - ours:0} ms elsewhere{(collected ? "; the garbage collector ran" : "")}; "
+			+ $"terrain {_terrain.Pending} building, map {_content.Pending} building, trees {_trees.Missing} missing");
 	}
 
 	private Label? _note;
