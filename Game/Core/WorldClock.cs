@@ -21,6 +21,9 @@ public static class WorldClock
     public const double StartDay = 312;
     public static string FilePath = "user://clock.json";
     private static double? _seconds;
+    /// <summary>The hour of the day the world was left at (D150), null in a world that never had one.</summary>
+    public static double? Hour { get { Load(); return _hour; } set { Load(); _hour = value; } }
+    private static double? _hour;
     private static string _world = "";
     private static double _sinceSave;
 
@@ -48,6 +51,7 @@ public static class WorldClock
             string path = ProjectSettings.GlobalizePath(FilePath);
             var all = File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(path)) ?? new() : new();
             all[_world] = _seconds.Value;
+            if (_hour is { } h) all[_world + ":hour"] = h;
             File.WriteAllText(path, JsonSerializer.Serialize(all));
         }
         catch (Exception e) { Log.Error("Clock", e.Message); }
@@ -58,11 +62,13 @@ public static class WorldClock
         if (_seconds != null && _world == Main.SaveWorld) return;
         _world = Main.SaveWorld;
         _seconds = StartDay * Day;
+        _hour = null;
         try
         {
             string path = ProjectSettings.GlobalizePath(FilePath);
             if (!File.Exists(path)) return;
             var all = JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(path));
+            if (all != null && all.TryGetValue(_world + ":hour", out var h)) _hour = h;
             if (all != null && all.TryGetValue(_world, out var s)) _seconds = Math.Max(s, StartDay * Day);
         }
         catch (Exception e) { Log.Error("Clock", e.Message); }

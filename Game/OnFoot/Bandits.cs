@@ -868,8 +868,13 @@ public sealed partial class BanditField : Node3D
     }
 
     /// <summary>Open ground near a point (not in a building or on a carriageway), optionally out of the player's sight.</summary>
+    /// <summary>Places bandits stay away from (a clan's camp, D150): world x, z.</summary>
+    public static Func<double, double, bool>? KeepOut;
+
     private Vector3? Spot(Vector3 near, bool hidden)
     {
+        var (nx, _, nz) = WorldOrigin.ToWorld(near);
+        if (KeepOut?.Invoke(nx, nz) == true) return null;
         var space = GetWorld3D().DirectSpaceState;
         for (int k = 0; k < 12; k++)
         {

@@ -1,0 +1,196 @@
+{
+  "_about": "What people in a camp say (D150). A key has a few lines, one is picked; en and pl. {0}: a place, {2}: when. Polish lines avoid saying whether the speaker or you are a man or a woman. 'p.<settlement>.<role>' are that written person's own lines; 'do.<doing>' is about what they're at. News is only ever said when it happened and somebody brought it (docs/lore/CLANS.md).",
+  "greet.-1": [
+    { "en": "You've got some nerve coming back here.", "pl": "Trzeba mieć tupet, żeby tu wracać." },
+    { "en": "Go away. Please.", "pl": "Idź stąd. Proszę." }
+  ],
+  "greet.0": [
+    { "en": "Morning. Mind the carrots.", "pl": "Dzień dobry. Uwaga na marchew." },
+    { "en": "Haven't seen you before. Lost?", "pl": "Nowa twarz. Ktoś tu zabłądził?" },
+    { "en": "If you've come to rob us, we've got cabbage. That's it.", "pl": "Jeśli to napad, to mamy kapustę. I tyle." },
+    { "en": "Hello there. Keep to the path, will you?", "pl": "Dzień dobry. Tylko po ścieżce, dobrze?" },
+    { "en": "Stranger, eh? Well. Sit if you want to sit.", "pl": "Ktoś obcy, co? No nic. Jak chcesz, to siadaj." }
+  ],
+  "greet.1": [
+    { "en": "Oh, it's you. Good.", "pl": "O, to ty. Dobrze." },
+    { "en": "Back again! The gate's open, as you see.", "pl": "Znowu u nas! Furtka otwarta, jak widać." },
+    { "en": "Hello, hello. Hungry?", "pl": "Witaj, witaj. Głód doskwiera?" }
+  ],
+  "greet.2": [
+    { "en": "There you are. We were wondering.", "pl": "No, jesteś. Już pytaliśmy o ciebie." },
+    { "en": "Good to see you. Your bench is free.", "pl": "Miło cię widzieć. Twoja ławka wolna." }
+  ],
+  "night": [
+    { "en": "It's late. Speak quietly, they're asleep.", "pl": "Późno już. Ciszej, ludzie śpią." },
+    { "en": "Can't sleep either?", "pl": "Też nie możesz spać?" }
+  ],
+  "gun": [
+    { "en": "Put that away. There are children here.", "pl": "Schowaj to. Tu są dzieci." },
+    { "en": "You can talk without that in your hands.", "pl": "Rozmawiać można i bez tego w rękach." }
+  ],
+  "afraid": [
+    { "en": "Leave us alone.", "pl": "Zostaw nas w spokoju." }
+  ],
+  "child": [
+    { "en": "Is that your car? Can it go fast?", "pl": "To twoje auto? Szybkie jest?" },
+    { "en": "The gnome by the tomatoes moves at night. I've seen it.", "pl": "Krasnal przy pomidorach chodzi w nocy. Naprawdę." },
+    { "en": "I'm not allowed past the gate. Are you?", "pl": "Nie wolno mi za furtkę. A tobie wolno?" },
+    { "en": "Mr. Wrona says I'm in charge of slugs.", "pl": "Pan Wrona mówi, że ja odpowiadam za ślimaki." }
+  ],
+  "do.dig": [
+    { "en": "Digging. Every year the same stones come up.", "pl": "Kopię. Co roku wychodzą te same kamienie." },
+    { "en": "The ground's good here. It's had a lot of patience put in it.", "pl": "Ziemia tu dobra. Dużo cierpliwości w nią poszło." }
+  ],
+  "do.water": [
+    { "en": "Two cans for the tomatoes, one for the onions, none for the gnome.", "pl": "Dwie konewki dla pomidorów, jedna dla cebuli, dla krasnala nic." },
+    { "en": "It hasn't rained properly. So: buckets.", "pl": "Porządnego deszczu nie było. No to konewka." }
+  ],
+  "do.plant": [
+    { "en": "Weeding. It never ends, and that's rather the nice thing about it.", "pl": "Pielę. To się nigdy nie kończy i w sumie to jest w tym miłe." },
+    { "en": "Looking for slugs. Found eleven.", "pl": "Szukam ślimaków. Jak dotąd jedenaście." }
+  ],
+  "do.cook": [
+    { "en": "It's soup. Yesterday it was also soup.", "pl": "Zupa. Wczoraj też była zupa." }
+  ],
+  "do.eat": [
+    { "en": "Mm. Sit down, don't stand over people.", "pl": "Mhm. Siadaj, nie stój nad ludźmi." },
+    { "en": "More salt, I say. Nobody listens.", "pl": "Soli więcej, mówię. Nikt nie słucha." }
+  ],
+  "do.saw": [
+    { "en": "Wood for the fire. Old plum tree. Smells lovely.", "pl": "Drewno na ogień. Stara śliwa. Pięknie pachnie." }
+  ],
+  "do.chop": [
+    { "en": "Stand back a little. The axe-head is loose. It's been loose since spring.", "pl": "Odsuń się trochę. Siekiera się obluzowała. Od wiosny tak." }
+  ],
+  "do.carry": [
+    { "en": "Can't stop, heavy. Cabbages.", "pl": "Nie mogę stanąć, ciężkie. Kapusta." }
+  ],
+  "do.watch": [
+    { "en": "On watch. So far: one cat.", "pl": "Trzymam wartę. Na razie: jeden kot." },
+    { "en": "Someone has to sit here. It's a good chair, though.", "pl": "Ktoś musi tu siedzieć. Ale krzesło dobre." }
+  ],
+  "do.fire": [
+    { "en": "This is the best part of the day. Nobody needs anything.", "pl": "Najlepsza pora dnia. Nikt niczego nie potrzebuje." },
+    { "en": "Warm your hands, it costs nothing.", "pl": "Ogrzej ręce, to nic nie kosztuje." }
+  ],
+  "do.rest": [
+    { "en": "Just sitting. It's allowed.", "pl": "Tak sobie siedzę. Wolno." }
+  ],
+  "do.read": [
+    { "en": "I've read it four times. I still hope she doesn't marry him.", "pl": "Czytam czwarty raz. Dalej mam nadzieję, że ona za niego nie wyjdzie." }
+  ],
+  "do.mend": [
+    { "en": "The hut leaks. It leaked before the war too, to be fair.", "pl": "Altanka przecieka. Uczciwie mówiąc, przedtem też przeciekała." }
+  ],
+  "do.chat": [
+    { "en": "We're not gossiping. We're comparing notes.", "pl": "Nie plotkujemy. Wymieniamy informacje." }
+  ],
+  "do.visit": [
+    { "en": "Not from here. We came to trade, and stayed for the soup.", "pl": "My nietutejsi. Na wymianę, a zostaliśmy na zupę." },
+    { "en": "Just passing. The road was quiet, for once.", "pl": "Tylko przejazdem. Na drodze raz spokój." }
+  ],
+  "small": [
+    { "en": "A quiet day. We like those.", "pl": "Spokojny dzień. Takie lubimy." },
+    { "en": "Nothing happened yesterday. Nothing at all. It was wonderful.", "pl": "Wczoraj nic się nie działo. Zupełnie nic. Cudownie było." },
+    { "en": "You can hear the trams, if you imagine them.", "pl": "Słychać tramwaje, jak się je sobie wyobrazi." },
+    { "en": "We were on the waiting list for this plot for nine years. Look at it now.", "pl": "Na tę działkę czekało się dziewięć lat. A teraz proszę." },
+    { "en": "There used to be a rule about the height of hedges. There still is.", "pl": "Był przepis o wysokości żywopłotu. Dalej jest." },
+    { "en": "Somebody's been at the plums again. I'm not saying who.", "pl": "Ktoś znowu podjada śliwki. Nie powiem kto." },
+    { "en": "My knee says rain.", "pl": "Kolano mi mówi, że będzie padać." }
+  ],
+  "unsure": [
+    { "en": "What's going on out there? I don't know.", "pl": "Co tam w świecie? Nie wiem." },
+    { "en": "People say things. I haven't heard anything I'd repeat.", "pl": "Ludzie różne rzeczy mówią. Nic, co warto powtarzać." }
+  ],
+  "quiet": [
+    { "en": "{0}? We haven't heard from them recently.", "pl": "{0}? Dawno nie było stamtąd wieści." },
+    { "en": "Nobody's come from {0} in a while. Could be nothing.", "pl": "{0}: od dawna nikt stamtąd nie zajrzał. Może to nic takiego." }
+  ],
+  "news.raid.result.lost": [
+    { "en": "{0} was attacked, {2}. They held.", "pl": "{0}: napad, {2}. Obronili się." }
+  ],
+  "news.raid.result.won": [
+    { "en": "{0} was robbed, {2}. They took what they could carry.", "pl": "{0}: napad, {2}. Wynieśli, ile się dało." }
+  ],
+  "news.famine": [
+    { "en": "They're short of food at {0}. That was {2}, so maybe it's better now. Maybe not.", "pl": "{0}: brakuje jedzenia. To było {2}, może już lepiej. Może nie." }
+  ],
+  "news.settlement.founded": [
+    { "en": "There's a new camp, they say: {0}. Brave of them.", "pl": "Podobno jest nowy obóz: {0}. Odważni ludzie." }
+  ],
+  "news.settlement.captured": [
+    { "en": "{0} has changed hands, {2}. We don't know how it went for the people.", "pl": "{0} przeszło w inne ręce, {2}. Nie wiemy, co z ludźmi." }
+  ],
+  "news.settlement.abandoned": [
+    { "en": "Nobody lives at {0} any more. That's what people say.", "pl": "{0}: nikt tam już nie mieszka. Tak mówią." }
+  ],
+  "news.caravan.lost": [
+    { "en": "People from {0} set out and didn't arrive, {2}. We light a candle for that sort of thing.", "pl": "{0}: ludzie stamtąd ruszyli w drogę i nie dojechali, {2}. Za takich palimy świeczkę." }
+  ],
+  "news.person.died": [
+    { "en": "They buried someone at {0}, {2}. I didn't know them. Still.", "pl": "{0}: był pogrzeb, {2}. Nie znaliśmy się. Ale zawsze." }
+  ],
+  "news.event.wedding": [
+    { "en": "There was a wedding at {0}, {2}! People still do that. Isn't that something.", "pl": "{0}: było wesele, {2}! Ludzie dalej to robią. No proszę." }
+  ],
+  "news.event.still": [
+    { "en": "The still at {0} blew up, {2}. Nobody hurt, except in spirit.", "pl": "{0}: wybuchła bimbrownia, {2}. Nikomu nic, tylko smutek wielki." }
+  ],
+  "news.event.sickness": [
+    { "en": "There's fever at {0}. Or there was, {2}. Wash your hands.", "pl": "{0}: gorączka. W każdym razie była, {2}. Myj ręce." }
+  ],
+  "news.event.rats": [
+    { "en": "Rats got into the stores at {0}, {2}. We've lent them our cat. In theory.", "pl": "{0}: szczury w spiżarni, {2}. Pożyczyliśmy im kota. Teoretycznie." }
+  ],
+  "news.event.rain": [
+    { "en": "They had good clean rain at {0}, {2}. Lucky.", "pl": "{0}: porządny, czysty deszcz, {2}. Ci to mają szczęście." }
+  ],
+  "news.event.refugees": [
+    { "en": "New people came to {0} from the west, {2}. Tired ones.", "pl": "{0}: przyszli nowi ludzie z zachodu, {2}. Bardzo zmęczeni." }
+  ],
+  "news.event.good_haul": [
+    { "en": "Somebody from {0} found a whole pharmacy, {2}. Untouched, they say. People say a lot.", "pl": "{0}: ktoś znalazł całą aptekę, {2}. Nietkniętą, mówią. Ludzie dużo mówią." }
+  ],
+  "news.event.armory": [
+    { "en": "They opened an old army store near {0}, {2}. I'd rather they'd found a bakery.", "pl": "{0}: otworzyli jakiś stary magazyn wojskowy, {2}. Wolelibyśmy piekarnię." }
+  ],
+  "news.event.swarm": [
+    { "en": "Keep away from {0}, they say. Something about the heat. That was {2}.", "pl": "{0}: podobno lepiej omijać. Coś z tym upałem. To było {2}." }
+  ],
+  "news.event.sermon": [
+    { "en": "There was a sermon at {0}, three days long. I'm glad I was here.", "pl": "{0}: było kazanie, trzy dni bez przerwy. Dobrze, że nas tam nie było." }
+  ],
+  "second": [
+    { "en": "That's second-hand, mind: from people at {0}.", "pl": "Ale to z drugiej ręki. Przyszło przez: {0}." },
+    { "en": "So they say at {0}. They weren't there either.", "pl": "Tak mówią ({0}). Też ich przy tym nie było." }
+  ],
+  "food": [
+    { "en": "Here, take this. Don't argue.", "pl": "Masz, weź. Bez dyskusji." },
+    { "en": "You look hungry. Take it, there's enough today.", "pl": "Widać, że głód. Bierz, dzisiaj starczy." }
+  ],
+  "helped": [
+    { "en": "Somebody dug over a bed. Nobody asked them to. I noticed.", "pl": "Ktoś przekopał grządkę. Nikt nie prosił. Ale to się widzi." },
+    { "en": "That bed you dug: good straight edges. Thank you.", "pl": "Ta przekopana grządka: równe brzegi. Dziękuję." }
+  ],
+  "p.s_dzialki.0": [
+    { "en": "Wrona, chairman. Elected. Twice, the second time by mistake.", "pl": "Wrona, prezes. Z wyboru. Dwa razy, za drugim razem przez pomyłkę." },
+    { "en": "We have a committee for water, a committee for seeds, and a committee for complaining about committees.", "pl": "Mamy komisję od wody, komisję od nasion i komisję od narzekania na komisje." },
+    { "en": "Rule one: you plant, you water, you eat. There is no rule two. I'm still writing it.", "pl": "Zasada pierwsza: sadzisz, podlewasz, jesz. Drugiej nie ma. Jeszcze ją piszę." },
+    { "en": "People ask why we don't have a wall. We have a hedge. It's a very good hedge.", "pl": "Pytają, czemu nie mamy muru. Mamy żywopłot. Bardzo dobry żywopłot." }
+  ],
+  "p.s_dzialki.1": [
+    { "en": "I keep the seeds. Sixty-one kinds. Nobody touches the tin with the blue lid.", "pl": "Pilnuję nasion. Sześćdziesiąt jeden odmian. Puszki z niebieską pokrywką nikt nie rusza." },
+    { "en": "A bean is a letter to next year.", "pl": "Fasola to list do przyszłego roku." },
+    { "en": "If you ever find seeds out there, any at all, they're worth more than whatever's beside them.", "pl": "Jak gdzieś trafisz na nasiona, jakiekolwiek, to są warte więcej niż wszystko, co leży obok." }
+  ],
+  "p.s_dzialki.2": [
+    { "en": "I do the nights. I don't sleep anyway, so why should two of us be awake.", "pl": "Biorę noce. I tak nie śpię, to po co ma nie spać jeszcze ktoś." },
+    { "en": "You learn the sounds. Fox, cat, hedgehog. You, now: you step on every twig.", "pl": "Człowiek uczy się odgłosów. Lis, kot, jeż. A ty stajesz na każdej gałązce." },
+    { "en": "The stars are better than they were. I wouldn't have chosen it. But they are.", "pl": "Gwiazdy są ładniejsze niż kiedyś. Nikt o to nie prosił. Ale są." }
+  ],
+  "p.s_dzialki.3": [
+    { "en": "Malina, like the raspberry. I cook. Everything tastes of dill, I warn you.", "pl": "Malina, jak ta z krzaka. Gotuję. Ostrzegam: wszystko smakuje koperkiem." },
+    { "en": "The secret is to start before they're hungry and to lie about when it'll be ready.", "pl": "Cały sekret: zacząć, zanim zgłodnieją, i kłamać, kiedy będzie gotowe." },
+    { "en": "That pot fed a school once. It misses the noise, I think. We do our best.", "pl": "Ten gar karmił kiedyś szkołę. Chyba tęskni za hałasem. Robimy, co możemy." }
+  ]
+}

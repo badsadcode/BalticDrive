@@ -2464,3 +2464,28 @@ Project Zomboid, DayZ or Arma, and "Both, weight and grid". The idea, not their 
 * Gone: the old list window (`--ui=classic`) and reading a book "with the pack open alone".
 * Pictures for plank, boards, barrel, hose and generator are rendered (`--autotest=itempics`) until there are painted ones.
 * Left: the supply crates and your own body after dying are still emptied into the pack with F, not shown in the window.
+
+## D150 — The Allotments: the first camp with people in it (17 Dec; Tom: "Yes, build the Allotments, the quiet Tuesday")
+The first slice of BadFactions in the game, before anyone shoots at anybody. Design: `docs/lore/CLANS.md` (Noor and Tom).
+* **The simulation runs the city.** `../BadFactions/engine/BadFactions.Core` is a project reference, like BadBuilding. Four clans at their
+  real addresses in `GameData/factions/warsaw.json`, on `postapoc.json` (a copy of BadFactions' own pack). A new world gets 40 days of past.
+  An hour on the game's clock is an hour for them, wherever you are. Saved in `user://clans.json` (`Game/Factions/ClanWorld.cs`).
+* **The Wild Dogs starved**, not fell in war: gone within a year in every one of six trials, milder wars or not. A den now makes 2.4 food a head
+  instead of 1.8 ("produces" in warsaw.json): all four clans stand after two years in every trial, and the Dogs and the Guard keep raiding.
+* **The place** (`CampPlan`, `CampProps`): worked out from the map. The yard is the most open spot among the real huts in Pole Mokotowskie,
+  the homes are those huts, the beds lie between them, the gate faces the way to the road. Trees and grass keep out (`World/Clearings.cs`).
+  Props are simple shapes in code until there are models (`docs/ITEM_MODELS_BRIEF.md`).
+* **The people** (`Camp`, `Settler`): 24 of the 60 or so, always the same ones, in BadCharacters bodies. Four are written: Tadeusz
+  Wrona, Danuta Kos, Jadwiga Pająk, Henryk Malina. Breakfast at seven, the beds, soup at noon and six, the fire and lanterns in the evening,
+  bed at ten; Jadwiga keeps the night. They walk round things with the bandits' route finder.
+* **Talking** (F): one line after another, nothing to choose, no quests. Who they are, what they're at, often just a small thing.
+  **News** is only what really happened in the simulation and what a convoy brought: first-hand or second-hand, with its age, up to 45 days old. Otherwise
+  "I don't know." Words in `GameData/factions/talk.json`, both languages.
+* **Standing:** stranger, trusted outsider, associate (Noor's first three). Dig a bed over (F, six seconds) without being asked: +1.5, three times
+  a day, and whoever saw it thanks you later. Once a day they feed you.
+* **Shoot one** and they run home for ten hours, that person is dead for good, and the clan hates you (-40 and more).
+* Bandits don't turn up within 220 m. A camp you've been to is on the map.
+* **The day now goes by** for everyone: an hour played is a day (as for food since D115), and the hour is kept between sessions.
+  F10 "The day goes by": 0 stops it. [ ] still turn it. Weather keeps its own pace. Fixed in self-tests.
+* Tests: `--autotest=allotments` (with `--start=67800,642200`), `--autotest=clanclock`.
+* Left: convoys and patrols as people on the roads, the other three camps, trading, membership, peaceful splits.

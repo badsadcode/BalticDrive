@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- the building generator library, cloned beside this folder (D29) -->
     <ProjectReference Include="../BadBuilding/src/BadBuilding.Core/BadBuilding.Core.csproj" />
+    <!-- the clans: BadFactions' simulation, cloned beside this folder (D150) -->
+    <ProjectReference Include="../BadFactions/engine/BadFactions.Core/BadFactions.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Tests/**" />

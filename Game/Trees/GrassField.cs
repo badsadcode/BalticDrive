@@ -160,6 +160,7 @@ public sealed partial class GrassField : Node3D
                 // the land cover paints a stream some metres wide as water: grass grows down to the real one (D148)
                 if (land == MapLand.Water && world.Streams.At(ox + lx, oz + lz, out var brook) && brook.Edge > 0.35f) dens = 0.7f;
                 if (dens <= 0f || keep > dens) continue;
+                if (Clearings.At(ox + lx, oz + lz, grass: true)) continue;      // trodden or dug (D150)
                 if (!float.IsNaN(ctx.Water(lx, lz)) || ctx.InBuilding(lx, lz, 0.2f)) continue;
                 float y = ctx.Height(lx, lz, 0.18f, out float dirt);
                 if (dirt > 0.3f) continue;   // roads, their verges, tracks, yards

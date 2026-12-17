@@ -55,7 +55,7 @@ public partial class Main : Node3D
 	/// </summary>
 	public override void _Notification(int what)
 	{
-		if (what == NotificationWMCloseRequest || what == NotificationPredelete) Core.WorldClock.Save();   // the play clock (D115)
+		if (what == NotificationWMCloseRequest || what == NotificationPredelete) { Core.WorldClock.Save(); if (what == NotificationWMCloseRequest) _clans?.Save(); }   // the play clock (D115)
 		if (_tests != null) return;
 		if (what == NotificationApplicationFocusOut && _focusedMaxFps < 0)
 		{
@@ -148,6 +148,7 @@ public partial class Main : Node3D
 			_hud.Text = $"Map '{mapName}' is missing or out of date.\nExpected {MapData.IndexPath(dir, mapName)}\nBuild it with tools/osm_import (see its README).";
 			return;
 		}
+		PlanClans();      // before any tree is planted (D150)
 		_terrain.Configure(_world);
 		_content.Configure(_world);
 		_trees.Configure(_world);
@@ -664,6 +665,7 @@ public partial class Main : Node3D
 			// the map's own places: leads (D54), your things where you fell and your safehouse (D55)
 			_mapScreen?.SetPlaces(() => _leads.All.Select(l => (l.X, l.Z, l.Where, l.Stage == BalticDrive.OnFoot.Leads.Stage.Taken ? 1 : 0))
 				.Concat(Packages().Select(p => (p.X, p.Z, "your things", 2)))
+				.Concat(_camps.Where(c => _clans!.Found(c.SettlementId) && c.Settlement != null).Select(c => (c.Plan.Hearth.X, c.Plan.Hearth.Z, c.Settlement!.Name, 3)))      // camps you've been to (D150)
 				.Concat(_safehouse is { } sh ? new[] { (sh.X, sh.Z, "safehouse" + (sh.Address.Length > 0 ? ": " + sh.Address : ""), 3) } : Array.Empty<(double, double, string, int)>()));
 			// crates and bodies on the radar while on foot (D50)
 			if (_minimap != null)
@@ -739,6 +741,7 @@ public partial class Main : Node3D
 			return;
 		}
 		_waterHere = false; _treeHere = null; _wellHere = null;
+		if (ClanPrompt()) { _bars.QueueRedraw(); return; }      // somebody to talk to, a bed to dig (D150)
 		if (_chopT >= 0)
 		{
 			_prompt!.Visible = true;
@@ -1058,6 +1061,7 @@ public partial class Main : Node3D
 				// building (D128): F builds where the ghost stands; by something you built, F uses it
 				if (OnFoot && _placer?.Placing == true) { if (!_placer.Confirm(_walker!)) ShowNote(_placer.Why, 3); GetViewport().SetInputAsHandled(); return; }
 				if (OnFoot && _placer?.Job != null) { GetViewport().SetInputAsHandled(); return; }
+				if (OnFoot && _generators?.Carried == null && ClanUse()) { GetViewport().SetInputAsHandled(); return; }      // (D150)
 				if (OnFoot && _builtHere is { } bh && Build.PieceDef.Get(bh.Def) is { } bhd && bhd.Kind != "workbench")
 				{
 					UseBuilt(bh, bhd);
@@ -1465,6 +1469,7 @@ public partial class Main : Node3D
 			var (gx, gy, gz) = WorldOrigin.ToWorld(cam);
 			_grass.Update(gx, gz, (float)gy - _world.Height(gx, gz));
 		}
+		UpdateClans(delta);      // (D150)
 		_atmosphere.Waters = _world?.Waters;
 		_atmosphere.Update(delta, GetViewport().GetCamera3D());
 		_camera.GroundHeight = _world.Height(fx, fz);

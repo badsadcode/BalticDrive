@@ -1,0 +1,88 @@
+{
+  "_about": "Warsaw's clans for BadFactions (D150). 'scenario' is a BadFactions scenario (../BadFactions/docs/SIM.md) on the pack beside it (postapoc.json, a copy of BadFactions' own: replace it when theirs changes). 'places': where each node is on the map (lat, lon). 'cast': people who are written, not made up (docs/lore/CLANS.md): settlement, role (the number of their title), name, title, look (body, face, skin, hair colour, and per slot garment, colour, second colour). 'warmup_days': how long the world has been running when a new game starts, so that it has a past. 'produces': what a kind of settlement makes a head a day where Warsaw differs from the pack (on the pack's 1.8 food a den starves: the Wild Dogs were gone within a year in every trial; on 2.4 all four clans stand after two).",
+  "produces": { "den": { "food": 2.4 } },
+  "warmup_days": 40,
+  "scenario": {
+    "format": "badfactions-scenario", "version": 1, "id": "warsaw", "name": "Warsaw", "pack": "postapoc", "seed": 1994, "startHour": 10,
+    "nodes": [
+      { "id": "cytadela", "name": "Cytadela", "x": 0, "y": 0, "danger": 0.1 },
+      { "id": "plac_wilsona", "name": "Plac Wilsona", "x": -0.8, "y": -0.6, "danger": 0.15 },
+      { "id": "srodmiescie", "name": "Śródmieście", "x": 0.8, "y": 3.8, "danger": 0.45 },
+      { "id": "pole_mok", "name": "Pole Mokotowskie", "x": -0.8, "y": 6.4, "danger": 0.1 },
+      { "id": "rozyckiego", "name": "Bazar Różyckiego", "x": 2.4, "y": 1.3, "danger": 0.15 },
+      { "id": "saska_kepa", "name": "Saska Kępa", "x": 3.9, "y": 3.9, "danger": 0.2 },
+      { "id": "brodno", "name": "Bródno", "x": 2.2, "y": -3.0, "danger": 0.3 },
+      { "id": "targowek", "name": "Targówek", "x": 4.2, "y": -1.0, "danger": 0.3 },
+      { "id": "wola", "name": "Wola", "x": -2.6, "y": 3.2, "danger": 0.35 },
+      { "id": "czerniakow", "name": "Czerniaków", "x": 3.6, "y": 7.6, "danger": 0.25 }
+    ],
+    "edges": [
+      { "a": "cytadela", "b": "plac_wilsona", "hours": 1, "km": 1.2, "road": "road" },
+      { "a": "cytadela", "b": "srodmiescie", "hours": 1, "km": 4.2, "road": "road" },
+      { "a": "cytadela", "b": "rozyckiego", "hours": 1, "km": 3.4, "road": "road" },
+      { "a": "plac_wilsona", "b": "wola", "hours": 1, "km": 4.6, "road": "road" },
+      { "a": "plac_wilsona", "b": "brodno", "hours": 2, "km": 5.4, "road": "highway" },
+      { "a": "srodmiescie", "b": "pole_mok", "hours": 1, "km": 3.2, "road": "road" },
+      { "a": "srodmiescie", "b": "wola", "hours": 1, "km": 3.6, "road": "road" },
+      { "a": "srodmiescie", "b": "rozyckiego", "hours": 1, "km": 3.6, "road": "road" },
+      { "a": "srodmiescie", "b": "saska_kepa", "hours": 1, "km": 3.9, "road": "road" },
+      { "a": "pole_mok", "b": "wola", "hours": 1, "km": 4.0, "road": "road" },
+      { "a": "pole_mok", "b": "czerniakow", "hours": 2, "km": 5.1, "road": "road" },
+      { "a": "rozyckiego", "b": "brodno", "hours": 1, "km": 4.6, "road": "road" },
+      { "a": "rozyckiego", "b": "targowek", "hours": 1, "km": 3.2, "road": "road" },
+      { "a": "rozyckiego", "b": "saska_kepa", "hours": 1, "km": 3.2, "road": "road" },
+      { "a": "brodno", "b": "targowek", "hours": 1, "km": 3.0, "road": "road" },
+      { "a": "saska_kepa", "b": "czerniakow", "hours": 1, "km": 4.2, "road": "road" }
+    ],
+    "factions": [
+      { "id": "straz", "name": "Straż Cytadeli", "color": "#7a8b4a", "emblem": "emb_tower", "traits": ["militarist"], "playerRep": 0, "wealth": 400,
+        "behaviour": { "aggression": 0.2, "trade": 0.4, "expansion": 0.2 }, "wants": [{ "goal": "hoard", "resource": "fuel" }] },
+      { "id": "bazar", "name": "Bractwo Bazaru", "color": "#c9a227", "emblem": "emb_wheel", "traits": ["mercantile"], "playerRep": 5, "wealth": 900,
+        "behaviour": { "aggression": 0.1, "trade": 0.9, "expansion": 0.2 }, "wants": [{ "goal": "safe_roads" }] },
+      { "id": "dzialkowcy", "name": "Związek Działkowców", "color": "#5f8a3a", "emblem": "emb_leaf", "traits": ["communal"], "playerRep": 5, "wealth": 150,
+        "behaviour": { "aggression": 0.02, "trade": 0.7, "expansion": 0.15 }, "wants": [{ "goal": "left_alone" }, { "goal": "expand", "amount": 2 }] },
+      { "id": "psy", "name": "Dzikie Psy", "color": "#8a2a2a", "emblem": "emb_wolf", "traits": ["raiders", "scavengers"], "playerRep": -20, "wealth": 120,
+        "behaviour": { "aggression": 0.35, "trade": 0.2, "expansion": 0.2 }, "wants": [{ "goal": "revenge", "faction": "straz" }] }
+    ],
+    "settlements": [
+      { "id": "s_cytadela", "name": "Cytadela", "faction": "straz", "node": "cytadela", "kind": "fort", "population": 90,
+        "stock": { "food": 900, "water": 900, "meds": 14, "ammo": 160, "scrap": 60, "fuel": 60, "cloth": 40, "vodka": 20, "talony": 300 } },
+      { "id": "s_wilsona", "name": "Plac Wilsona", "faction": "straz", "node": "plac_wilsona", "kind": "camp", "population": 30,
+        "stock": { "food": 300, "water": 300, "meds": 4, "ammo": 40, "scrap": 30, "fuel": 10, "cloth": 10, "vodka": 8, "talony": 80 } },
+      { "id": "s_bazar", "name": "Bazar Różyckiego", "faction": "bazar", "node": "rozyckiego", "kind": "market", "population": 110,
+        "stock": { "food": 1200, "water": 1200, "meds": 20, "ammo": 60, "scrap": 90, "fuel": 60, "cloth": 80, "vodka": 60, "talony": 1300 } },
+      { "id": "s_saska", "name": "Saska Kępa", "faction": "bazar", "node": "saska_kepa", "kind": "camp", "population": 35,
+        "stock": { "food": 350, "water": 350, "meds": 5, "ammo": 20, "scrap": 30, "fuel": 10, "cloth": 15, "vodka": 10, "talony": 150 } },
+      { "id": "s_dzialki", "name": "Działki", "faction": "dzialkowcy", "node": "pole_mok", "kind": "allotments", "population": 64,
+        "stock": { "food": 1100, "water": 800, "meds": 6, "ammo": 8, "scrap": 40, "fuel": 12, "cloth": 40, "vodka": 30, "talony": 120 } },
+      { "id": "s_brodno", "name": "Bródno", "faction": "psy", "node": "brodno", "kind": "den", "population": 58,
+        "stock": { "food": 600, "water": 600, "meds": 8, "ammo": 90, "scrap": 80, "fuel": 30, "cloth": 20, "vodka": 30, "talony": 160 } },
+      { "id": "s_targowek", "name": "Targówek", "faction": "psy", "node": "targowek", "kind": "den", "population": 38,
+        "stock": { "food": 380, "water": 380, "meds": 5, "ammo": 60, "scrap": 60, "fuel": 20, "cloth": 15, "vodka": 20, "talony": 90 } }
+    ],
+    "relations": [
+      { "a": "straz", "b": "psy", "value": -60 }, { "a": "straz", "b": "bazar", "value": 20 }, { "a": "straz", "b": "dzialkowcy", "value": 20 },
+      { "a": "bazar", "b": "dzialkowcy", "value": 40 }, { "a": "bazar", "b": "psy", "value": 0 }, { "a": "dzialkowcy", "b": "psy", "value": -12 }
+    ],
+    "rules": {
+      "raidsCostPeople": true, "worldGrows": true, "factionGoals": true, "vehicles": true, "postJobs": true,
+      "frictionHours": 2, "frictionDaily": 0.1, "relationDrift": 0.03, "raidRangeHours": 8, "caravanRangeHours": 12, "wildernessLoss": 0.01,
+      "eventChanceDaily": 0.03, "raidCooldownHours": 240, "patrolEveryHours": 6, "patrolRangeHours": 2, "patrolChance": 0.5
+    }
+  },
+  "places": {
+    "cytadela": [52.2655, 21.0012], "plac_wilsona": [52.2690, 20.9850], "srodmiescie": [52.2297, 21.0122], "pole_mok": [52.2074, 20.9898],
+    "rozyckiego": [52.2537, 21.0353], "saska_kepa": [52.2290, 21.0560], "brodno": [52.2925, 21.0330], "targowek": [52.2745, 21.0600],
+    "wola": [52.2360, 20.9600], "czerniakow": [52.1930, 21.0520]
+  },
+  "cast": [
+    { "settlement": "s_dzialki", "role": 0, "name": "Tadeusz Wrona", "title": "chairman", "title_pl": "prezes", "age": "old",
+      "look": { "body": "man", "face": 3, "skin": "#e3b594", "hair": "#d8d4cc", "wear": { "hair": ["short", "#d8d4cc", "#d8d4cc"], "beard": ["mustache", "#d8d4cc", "#d8d4cc"], "head": ["flatcap", "#5a4a38", "#3a3026"], "mask": ["glasses", "#2a2a2a", "#2a2a2a"], "top": ["sweater", "#6a7a4a", "#4a5a34"], "bottom": ["pants", "#5a4e40", "#3a3228"], "feet": ["tallboots", "#3f5a3a", "#2a3a26"] } } },
+    { "settlement": "s_dzialki", "role": 1, "name": "Danuta Kos", "title": "seed keeper", "title_pl": "od nasion", "age": "old",
+      "look": { "body": "woman", "face": 2, "skin": "#ecc2a2", "hair": "#b9b2a8", "wear": { "hair": ["bun", "#b9b2a8", "#b9b2a8"], "top": ["shirt", "#b86a5a", "#e8dcc8"], "bottom": ["skirt", "#4a5a6a", "#3a4450"], "feet": ["boots", "#4a3a2a", "#2a2a22"], "neck": ["scarf", "#d0a040", "#a07828"] } } },
+    { "settlement": "s_dzialki", "role": 2, "name": "Jadwiga Pająk", "title": "night watch", "title_pl": "nocna warta", "age": "old",
+      "look": { "body": "woman", "face": 5, "skin": "#e6ba9a", "hair": "#e6e2da", "wear": { "hair": ["bun", "#e6e2da", "#e6e2da"], "mask": ["glasses", "#3a2a2a", "#3a2a2a"], "top": ["coat", "#6a3a4a", "#4a2834"], "bottom": ["pants", "#4a4a4a", "#333333"], "feet": ["tallboots", "#2a2a2a", "#1a1a1a"], "hands": ["gloves", "#8a7a5a", "#6a5c42"] } } },
+    { "settlement": "s_dzialki", "role": 3, "name": "Henryk Malina", "title": "cook", "title_pl": "kucharz", "age": "mid",
+      "look": { "body": "man", "face": 6, "skin": "#dda883", "hair": "#4a3a2c", "wear": { "hair": ["messy", "#4a3a2c", "#4a3a2c"], "beard": ["full", "#4a3a2c", "#4a3a2c"], "head": ["bandana", "#c04a3a", "#f0e8d8"], "top": ["tee", "#e8e2d4", "#c8c0b0"], "bottom": ["cargo", "#5a5a48", "#3e3e32"], "feet": ["sneakers", "#8a8a8a", "#5a5a5a"] } } }
+  ]
+}

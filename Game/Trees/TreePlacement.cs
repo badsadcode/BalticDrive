@@ -240,6 +240,7 @@ public static class TreePlacement
     private static void Add(List<Tree> trees, MapWorld world, MapContext? ctx, double wx, double wz,
         int species, float scale, uint h, bool strict, bool shallow = false)
     {
+        if (World.Clearings.At(wx, wz)) return;      // a camp's yard and beds (D150)
         var tile = world.Data.TileAt(wx, wz);
         float tlx = (float)(wx - tile.OriginX), tlz = (float)(wz - tile.OriginZ);
         if (!shallow && !float.IsNaN(tile.WaterAt(tlx, tlz))) return;

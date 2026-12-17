@@ -1,0 +1,980 @@
+{
+  "format": "badfactions-pack",
+  "version": 1,
+  "id": "postapoc",
+  "name": "Post-apocalypse",
+  "description": "Ruined cities, scarce food, dirty water, and everyone has a gun except you.",
+  "terms": {
+    "faction": "Clan",
+    "factions": "Clans",
+    "settlement": "Camp",
+    "caravan": "Convoy",
+    "raid": "Raid",
+    "currency": "Talony"
+  },
+  "currency": "talony",
+  "resources": [
+    {
+      "id": "food",
+      "name": "Food",
+      "basePrice": 4,
+      "perCapitaDaily": 1,
+      "spoilDaily": 0.01,
+      "essential": true,
+      "tags": [
+        "food"
+      ],
+      "icon": "canned_food"
+    },
+    {
+      "id": "water",
+      "name": "Clean water",
+      "basePrice": 3,
+      "perCapitaDaily": 1,
+      "spoilDaily": 0,
+      "essential": true,
+      "tags": [
+        "water"
+      ],
+      "icon": "water_bottle"
+    },
+    {
+      "id": "meds",
+      "name": "Medicine",
+      "basePrice": 25,
+      "perCapitaDaily": 0.01,
+      "tags": [
+        "medical"
+      ],
+      "icon": "medkit"
+    },
+    {
+      "id": "ammo",
+      "name": "Ammunition",
+      "basePrice": 6,
+      "tags": [
+        "weapon"
+      ],
+      "icon": "ammo_rifle"
+    },
+    {
+      "id": "scrap",
+      "name": "Scrap",
+      "basePrice": 2,
+      "tags": [
+        "material"
+      ],
+      "icon": "scrap_metal"
+    },
+    {
+      "id": "fuel",
+      "name": "Fuel",
+      "basePrice": 9,
+      "perCapitaDaily": 0.03,
+      "spoilDaily": 0.005,
+      "tags": [
+        "energy"
+      ],
+      "icon": "fuel_can"
+    },
+    {
+      "id": "cloth",
+      "name": "Cloth",
+      "basePrice": 3,
+      "tags": [
+        "material"
+      ],
+      "icon": "cloth"
+    },
+    {
+      "id": "vodka",
+      "name": "Vodka",
+      "basePrice": 12,
+      "perCapitaDaily": 0.02,
+      "tags": [
+        "luxury"
+      ],
+      "icon": "vodka"
+    },
+    {
+      "id": "talony",
+      "name": "Talony",
+      "basePrice": 1,
+      "tags": [
+        "currency"
+      ],
+      "icon": "coins"
+    }
+  ],
+  "traits": [
+    {
+      "id": "militarist",
+      "name": "Militarist",
+      "description": "Rank, drill and a proper chain of command.",
+      "aggression": 0.25,
+      "expansion": 0.2,
+      "kinship": 10,
+      "opinions": {
+        "raiders": -40,
+        "anarchist": -25,
+        "cannibal": -60
+      },
+      "deedWeights": {
+        "murder": 1.5,
+        "theft": 1.3
+      }
+    },
+    {
+      "id": "mercantile",
+      "name": "Mercantile",
+      "description": "Everything has a price. Including you.",
+      "trade": 0.35,
+      "aggression": -0.1,
+      "kinship": 5,
+      "opinions": {
+        "raiders": -35,
+        "mercantile": 10
+      },
+      "deedWeights": {
+        "trade": 2,
+        "theft": 1.6
+      }
+    },
+    {
+      "id": "zealot",
+      "name": "Zealots",
+      "description": "The end was a judgement. They intend to finish it.",
+      "aggression": 0.15,
+      "trade": -0.15,
+      "kinship": 15,
+      "opinions": {
+        "technophile": -30,
+        "cannibal": -70,
+        "anarchist": -20
+      },
+      "deedWeights": {
+        "charity": 2
+      }
+    },
+    {
+      "id": "communal",
+      "name": "Communal",
+      "description": "Shared pots, shared watches, shared everything.",
+      "trade": 0.1,
+      "aggression": -0.2,
+      "kinship": 15,
+      "opinions": {
+        "raiders": -45,
+        "communal": 10
+      },
+      "deedWeights": {
+        "charity": 1.5,
+        "murder": 1.5
+      }
+    },
+    {
+      "id": "technophile",
+      "name": "Technophiles",
+      "description": "Wires, radios and the stubborn hope of turning the lights back on.",
+      "trade": 0.15,
+      "kinship": 10,
+      "opinions": {
+        "zealot": -20
+      }
+    },
+    {
+      "id": "scavengers",
+      "name": "Scavengers",
+      "description": "If it's lying around, it's theirs now.",
+      "trade": 0.1,
+      "expansion": 0.1,
+      "deedWeights": {
+        "theft": 0.6
+      }
+    },
+    {
+      "id": "raiders",
+      "name": "Raiders",
+      "description": "Why grow food when your neighbours already did?",
+      "aggression": 0.45,
+      "trade": -0.3,
+      "expansion": 0.25,
+      "kinship": -5,
+      "opinions": {
+        "communal": -20,
+        "mercantile": -15
+      },
+      "deedWeights": {
+        "theft": 0.3,
+        "murder": 0.5,
+        "charity": 0.4
+      }
+    },
+    {
+      "id": "anarchist",
+      "name": "Anarchists",
+      "description": "No masters, no rules, plenty of opinions.",
+      "aggression": 0.05,
+      "kinship": 10,
+      "opinions": {
+        "militarist": -25
+      }
+    },
+    {
+      "id": "cannibal",
+      "name": "Cannibals",
+      "description": "They don't run out of food. Think about it.",
+      "aggression": 0.3,
+      "trade": -0.4,
+      "opinions": {
+        "cannibal": 10
+      }
+    },
+    {
+      "id": "monstrous",
+      "name": "Infected",
+      "description": "Not a faction. A weather system with teeth.",
+      "aggression": 0.3,
+      "trade": -1,
+      "expansion": -0.15
+    }
+  ],
+  "settlementKinds": [
+    {
+      "id": "camp",
+      "name": "Camp",
+      "produces": {
+        "food": 2.6,
+        "water": 2.6,
+        "scrap": 0.4,
+        "cloth": 0.1
+      },
+      "storagePerCapita": 40,
+      "defense": 1,
+      "housing": 80,
+      "notables": [
+        "Elder",
+        "Quartermaster",
+        "Watch captain",
+        "Medic"
+      ],
+      "work": "scavenging the blocks"
+    },
+    {
+      "id": "fort",
+      "name": "Fort",
+      "produces": {
+        "food": 2.2,
+        "water": 2.4,
+        "ammo": 0.4,
+        "scrap": 0.1
+      },
+      "storagePerCapita": 50,
+      "defense": 2,
+      "housing": 120,
+      "notables": [
+        "Commander",
+        "Quartermaster",
+        "Sergeant",
+        "Field medic"
+      ],
+      "work": "drilling and digging trenches"
+    },
+    {
+      "id": "market",
+      "name": "Bazaar",
+      "produces": {
+        "food": 2.0,
+        "water": 2.2,
+        "talony": 1.5,
+        "vodka": 0.08
+      },
+      "storagePerCapita": 80,
+      "defense": 0.8,
+      "housing": 160,
+      "notables": [
+        "Bazaar boss",
+        "Money changer",
+        "Head of security",
+        "Herbalist"
+      ],
+      "work": "running stalls"
+    },
+    {
+      "id": "allotments",
+      "name": "Allotments",
+      "produces": {
+        "food": 4.5,
+        "water": 2.6,
+        "vodka": 0.06
+      },
+      "storagePerCapita": 40,
+      "defense": 0.7,
+      "housing": 70,
+      "notables": [
+        "Chairwoman of the plots",
+        "Seed keeper",
+        "Night watch",
+        "Herbalist"
+      ],
+      "work": "tending the plots"
+    },
+    {
+      "id": "waterworks",
+      "name": "Waterworks",
+      "produces": {
+        "water": 6.0,
+        "food": 2.0
+      },
+      "storagePerCapita": 50,
+      "defense": 1.3,
+      "housing": 90,
+      "notables": [
+        "Chief engineer",
+        "Valve keeper",
+        "Pump guard",
+        "Medic"
+      ],
+      "work": "servicing the pumps"
+    },
+    {
+      "id": "workshop",
+      "name": "Workshop",
+      "produces": {
+        "food": 2.2,
+        "water": 2.4,
+        "ammo": 0.4,
+        "fuel": 0.25,
+        "meds": 0.04
+      },
+      "storagePerCapita": 50,
+      "defense": 1,
+      "housing": 80,
+      "notables": [
+        "Foreman",
+        "Parts dealer",
+        "Security chief",
+        "Medic"
+      ],
+      "work": "fixing engines"
+    },
+    {
+      "id": "den",
+      "name": "Den",
+      "produces": {
+        "food": 1.8,
+        "water": 2.2,
+        "scrap": 0.6,
+        "ammo": 0.15
+      },
+      "storagePerCapita": 30,
+      "defense": 1.4,
+      "housing": 60,
+      "notables": [
+        "Boss",
+        "Fence",
+        "Enforcer",
+        "Doc"
+      ],
+      "work": "sorting loot"
+    },
+    {
+      "id": "nest",
+      "name": "Nest",
+      "produces": {},
+      "defense": 1.6,
+      "housing": 400,
+      "work": "shambling"
+    }
+  ],
+  "events": [
+    {
+      "id": "rats",
+      "text": "Rats got into the stores at {settlement}.",
+      "weight": 4,
+      "effects": [
+        {
+          "type": "stockPct",
+          "resource": "food",
+          "pct": -0.25
+        }
+      ]
+    },
+    {
+      "id": "good_haul",
+      "text": "Scavengers from {settlement} found an untouched pharmacy.",
+      "weight": 2,
+      "effects": [
+        {
+          "type": "stock",
+          "resource": "meds",
+          "amount": 8
+        },
+        {
+          "type": "morale",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "rain",
+      "text": "Clean rain at {settlement}: every bucket and bathtub is full.",
+      "weight": 3,
+      "effects": [
+        {
+          "type": "stock",
+          "resource": "water",
+          "amount": 60
+        }
+      ]
+    },
+    {
+      "id": "sickness",
+      "text": "Fever is spreading through {settlement}.",
+      "weight": 2,
+      "effects": [
+        {
+          "type": "population",
+          "pct": -0.05
+        },
+        {
+          "type": "morale",
+          "amount": -10
+        },
+        {
+          "type": "stockPct",
+          "resource": "meds",
+          "pct": -0.5
+        }
+      ]
+    },
+    {
+      "id": "refugees",
+      "text": "Refugees from the west reached {settlement}.",
+      "weight": 2,
+      "effects": [
+        {
+          "type": "population",
+          "pct": 0.1
+        },
+        {
+          "type": "morale",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "still",
+      "text": "The vodka still at {settlement} exploded. Spirits are, briefly, very low.",
+      "weight": 1,
+      "effects": [
+        {
+          "type": "stockPct",
+          "resource": "vodka",
+          "pct": -0.8
+        },
+        {
+          "type": "morale",
+          "amount": -8
+        }
+      ]
+    },
+    {
+      "id": "wedding",
+      "text": "A wedding at {settlement}! Everyone is hungover.",
+      "weight": 1,
+      "requires": [
+        "communal",
+        "market",
+        "allotments"
+      ],
+      "effects": [
+        {
+          "type": "morale",
+          "amount": 12
+        },
+        {
+          "type": "stockPct",
+          "resource": "vodka",
+          "pct": -0.4
+        }
+      ]
+    },
+    {
+      "id": "armory",
+      "text": "{faction} cracked open an old army depot near {settlement}.",
+      "weight": 1,
+      "requires": [
+        "militarist",
+        "raiders",
+        "fort"
+      ],
+      "effects": [
+        {
+          "type": "stock",
+          "resource": "ammo",
+          "amount": 60
+        },
+        {
+          "type": "defense",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "sermon",
+      "text": "A three-day sermon at {settlement}. Nobody dares leave.",
+      "weight": 2,
+      "requires": [
+        "zealot"
+      ],
+      "effects": [
+        {
+          "type": "morale",
+          "amount": 8
+        },
+        {
+          "type": "stockPct",
+          "resource": "food",
+          "pct": -0.05
+        }
+      ]
+    },
+    {
+      "id": "swarm",
+      "text": "The infected around {settlement} are breeding faster in the heat.",
+      "weight": 3,
+      "requires": [
+        "monstrous"
+      ],
+      "effects": [
+        {
+          "type": "population",
+          "pct": 0.06
+        }
+      ]
+    }
+  ],
+  "names": {
+    "first": [
+      "Kasia",
+      "Marek",
+      "Ola",
+      "Bartek",
+      "Gosia",
+      "Tomek",
+      "Zosia",
+      "Piotr",
+      "Ania",
+      "Kuba",
+      "Ewa",
+      "Wojtek",
+      "Magda",
+      "Staszek",
+      "Basia",
+      "Janek",
+      "Halina",
+      "Mirek",
+      "Danka",
+      "Zbyszek",
+      "Jadwiga",
+      "Leszek",
+      "Krysia",
+      "Władek"
+    ],
+    "last": [
+      "Nowak",
+      "Kowalska",
+      "Wiśniewski",
+      "Wójcik",
+      "Kamińska",
+      "Lewandowski",
+      "Zielińska",
+      "Szymański",
+      "Woźniak",
+      "Dąbrowska",
+      "Kozłowski",
+      "Jankowska",
+      "Mazur",
+      "Krawczyk",
+      "Piotrowska",
+      "Grabowski"
+    ],
+    "nick": [
+      "Two-Shots",
+      "the Plumber",
+      "Grandma",
+      "Pierogi",
+      "Lucky",
+      "the Accountant",
+      "Socks",
+      "the Bear",
+      "Tram Driver",
+      "Professor",
+      "Rat King",
+      "Babcia"
+    ]
+  },
+  "factionTemplates": [
+    {
+      "names": [
+        "{adj} {noun}"
+      ],
+      "adjectives": [
+        "Iron",
+        "Red",
+        "Free",
+        "Grey",
+        "Last",
+        "Rusty",
+        "Silent",
+        "Northern"
+      ],
+      "nouns": [
+        "Brigade",
+        "Watch",
+        "Legion",
+        "Guard",
+        "Company"
+      ],
+      "traits": [
+        [
+          "militarist"
+        ],
+        [
+          "militarist",
+          "technophile"
+        ],
+        [
+          "militarist",
+          "zealot"
+        ]
+      ],
+      "emblems": [
+        "emb_star",
+        "emb_eagle",
+        "emb_shield",
+        "emb_tower"
+      ],
+      "colors": [
+        "#7a8b4a",
+        "#8a3b2e",
+        "#5a6b7a"
+      ],
+      "settlementKinds": [
+        "fort",
+        "camp",
+        "workshop"
+      ]
+    },
+    {
+      "names": [
+        "{adj} {noun}"
+      ],
+      "adjectives": [
+        "Bazaar",
+        "Copper",
+        "Lucky",
+        "Rail",
+        "River"
+      ],
+      "nouns": [
+        "Traders",
+        "Union",
+        "Guild",
+        "Cartel",
+        "Exchange"
+      ],
+      "traits": [
+        [
+          "mercantile"
+        ],
+        [
+          "mercantile",
+          "technophile"
+        ],
+        [
+          "mercantile",
+          "scavengers"
+        ]
+      ],
+      "emblems": [
+        "emb_wheel",
+        "emb_gear",
+        "emb_eye"
+      ],
+      "colors": [
+        "#c9a227",
+        "#b07a3a",
+        "#3e7a7a"
+      ],
+      "settlementKinds": [
+        "market",
+        "camp",
+        "waterworks"
+      ]
+    },
+    {
+      "names": [
+        "{adj} {noun}"
+      ],
+      "adjectives": [
+        "Green",
+        "Allotment",
+        "Neighbours'",
+        "Garden",
+        "Common"
+      ],
+      "nouns": [
+        "Commune",
+        "Cooperative",
+        "Families",
+        "Settlers",
+        "Collective"
+      ],
+      "traits": [
+        [
+          "communal"
+        ],
+        [
+          "communal",
+          "anarchist"
+        ],
+        [
+          "communal",
+          "zealot"
+        ]
+      ],
+      "emblems": [
+        "emb_leaf",
+        "emb_hammer",
+        "emb_wheel"
+      ],
+      "colors": [
+        "#5f8a3a",
+        "#7a9a5a",
+        "#a8a060"
+      ],
+      "settlementKinds": [
+        "allotments",
+        "camp",
+        "waterworks"
+      ]
+    },
+    {
+      "names": [
+        "{adj} {noun}"
+      ],
+      "adjectives": [
+        "Black",
+        "Mad",
+        "Feral",
+        "Bloody",
+        "Chrome"
+      ],
+      "nouns": [
+        "Dogs",
+        "Rats",
+        "Jackals",
+        "Crows",
+        "Wolves"
+      ],
+      "traits": [
+        [
+          "raiders"
+        ],
+        [
+          "raiders",
+          "scavengers"
+        ],
+        [
+          "raiders",
+          "cannibal"
+        ],
+        [
+          "raiders",
+          "anarchist"
+        ]
+      ],
+      "emblems": [
+        "emb_skull",
+        "emb_wolf",
+        "emb_flame"
+      ],
+      "colors": [
+        "#2a2a2a",
+        "#8a2a2a",
+        "#6a4a8a"
+      ],
+      "settlementKinds": [
+        "den",
+        "camp"
+      ]
+    },
+    {
+      "names": [
+        "{adj} {noun}"
+      ],
+      "adjectives": [
+        "Holy",
+        "Ashen",
+        "Penitent",
+        "Burning"
+      ],
+      "nouns": [
+        "Choir",
+        "Order",
+        "Flock",
+        "Congregation"
+      ],
+      "traits": [
+        [
+          "zealot"
+        ],
+        [
+          "zealot",
+          "communal"
+        ],
+        [
+          "zealot",
+          "militarist"
+        ]
+      ],
+      "emblems": [
+        "emb_cross",
+        "emb_flame",
+        "emb_eye"
+      ],
+      "colors": [
+        "#d8d0b0",
+        "#a03020",
+        "#6a5a8a"
+      ],
+      "settlementKinds": [
+        "camp",
+        "fort",
+        "allotments"
+      ]
+    },
+    {
+      "names": [
+        "The Infected",
+        "The Swarm",
+        "The Hollow"
+      ],
+      "traits": [
+        [
+          "monstrous"
+        ]
+      ],
+      "emblems": [
+        "emb_radiation",
+        "emb_skull"
+      ],
+      "colors": [
+        "#4a7a3a"
+      ],
+      "settlementKinds": [
+        "nest"
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "hold_place", "name": "Hold a place", "type": "hold", "amount": 60, "days": 240, "weight": 1,
+      "text": "{faction} want to hold {place}.",
+      "likes": { "militarist": 2, "raiders": 1.5 },
+      "steer": { "raid": 1.4, "patrol": 1.6, "found": 2 }
+    },
+    {
+      "id": "control_resource", "name": "Control a resource", "type": "control", "amount": 0.4, "days": 240, "weight": 1,
+      "text": "{faction} want to control the {resource}.",
+      "likes": { "mercantile": 2, "technophile": 1.5, "scavengers": 1.5 },
+      "steer": { "raid": 1.2, "trade": 1.3, "found": 1.5 }
+    },
+    {
+      "id": "revenge", "name": "Revenge", "type": "revenge", "amount": 15, "days": 120, "weight": 3,
+      "text": "{faction} want {target} to pay in blood.",
+      "likes": { "militarist": 1.5, "raiders": 1.5, "communal": 0.4, "mercantile": 0.5 },
+      "steer": { "raid": 2, "patrol": 1.3, "found": 0.7 }
+    },
+    {
+      "id": "expand", "name": "Grow", "type": "expand", "amount": 2, "days": 240, "weight": 1,
+      "text": "{faction} want {amount} settlements to their name.",
+      "likes": { "raiders": 1.5, "communal": 1.5 },
+      "steer": { "raid": 1.1, "found": 2.5 }
+    },
+    {
+      "id": "left_alone", "name": "Be left alone", "type": "peace", "amount": 60, "days": 365, "weight": 1.5,
+      "text": "{faction} want {amount} quiet days.",
+      "likes": { "communal": 3, "anarchist": 2, "raiders": 0.2, "militarist": 0.5 },
+      "steer": { "raid": 0.3, "trade": 1.2, "patrol": 1.3 }
+    },
+    {
+      "id": "safe_roads", "name": "Keep the roads open", "type": "routes", "amount": 60, "days": 180, "weight": 0.7,
+      "text": "{faction} want {amount} convoys through without losing one.",
+      "likes": { "mercantile": 3, "raiders": 0.2 },
+      "steer": { "raid": 0.7, "trade": 1.5, "patrol": 1.6 }
+    },
+    {
+      "id": "hoard", "name": "Stockpile", "type": "hoard", "amount": 4, "days": 180, "weight": 1,
+      "text": "{faction} want a full store of {resource}.",
+      "likes": { "mercantile": 2, "scavengers": 2, "technophile": 1.5 },
+      "steer": { "trade": 2 }
+    }
+  ],
+  "travel": [
+    {
+      "id": "car", "name": "Car", "how": "by car", "seats": 5, "load": 300,
+      "kmh": { "path": 0, "track": 15, "road": 35, "highway": 60 },
+      "fuel": "fuel", "fuelPerKm": 0.04, "risk": 0.5, "for": ["caravan", "raid", "patrol"], "chance": 0.5,
+      "perPeople": 25, "cost": { "scrap": 40 }, "buildDays": 40
+    },
+    {
+      "id": "cart", "name": "Horse cart", "how": "with a horse cart", "seats": 10, "load": 250,
+      "kmh": { "path": 4, "track": 6, "road": 7, "highway": 7 },
+      "risk": 1, "for": ["caravan", "migrants"],
+      "perPeople": 15, "cost": { "scrap": 10 }, "buildDays": 15
+    }
+  ],
+  "placeNames": [
+    "Old Depot",
+    "Burnt Mall",
+    "Water Tower",
+    "Rail Yard",
+    "Ring Road",
+    "Bus Station",
+    "Silo Hill",
+    "Grey Blocks",
+    "Church Square",
+    "Bridgehead",
+    "Old Hospital",
+    "Power Plant",
+    "Gas Station",
+    "Market Hall",
+    "Cooling Towers",
+    "Tram Loop",
+    "Radio Mast",
+    "Brewery",
+    "Cement Works",
+    "Shelter 9",
+    "Ferris Wheel",
+    "Allotments",
+    "Car Graveyard",
+    "Highway Junction",
+    "School No. 4",
+    "Football Stadium",
+    "Textile Mill",
+    "Fire Station",
+    "Bakery",
+    "Cinema",
+    "Police Station",
+    "Prison",
+    "Airfield",
+    "Dam",
+    "Quarry"
+  ],
+  "rules": {
+    "eventChanceDaily": 0.035
+  }
+}

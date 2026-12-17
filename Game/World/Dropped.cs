@@ -95,6 +95,9 @@ public sealed partial class Dropped : Node3D
             can.Position = new Vector3(0, -low, 0);
             return;
         }
+        // its model, if there is one (docs/ITEM_MODELS_BRIEF.md)
+        string own = $"res://Assets/Props/Items/{(t.Id.IndexOf(':') is var colon and > 0 ? t.Id[..colon] : t.Id)}.glb";
+        if (ResourceLoader.Exists(own) && GD.Load<PackedScene>(own)?.Instantiate<Node3D>() is { } model) { root.AddChild(model); return; }
         // as tall as it is in the bag, 12 cm a square, but never too small to see
         var (w, h) = Inventory.Size(t.Id, false);
         float size = Math.Clamp(MathF.Max(w, h) * 0.12f, 0.22f, 0.75f);

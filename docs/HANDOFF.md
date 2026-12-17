@@ -29,7 +29,8 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   again for a newer extract and hard-link it into `dist/BalticDrive/map`.
 * **Next (16 Dec):** rivers flow (D146: `tools/osm_import/rivers.py` writes `map/poland.flow`, hard-link it into `dist`) over stony beds in the mountains (D147); small streams (D148: `tools/osm_import/streams.py` writes `map/poland.streams`, hard-link it too); the inventory with everything
   around you in squares (D149: `Game/MainInventory.cs`, `Game/UI/Inventory*.cs`, `ItemGrid.cs`). BadFactions had its engine round
-  (17 Dec, `66eaf49`: the world grows, goals, vehicles, jobs; switches in its Rules). Next here: a small slice, Warsaw with four clans (docs/lore/CLANS.md).
+  (17 Dec, `66eaf49`: the world grows, goals, vehicles, jobs; switches in its Rules). The Allotments
+  camp stands (D150: `Game/Factions/`, `Game/MainClans.cs`); next: convoys and patrols as people on the roads, then the other three camps.
 * **Godot 4.8 (out 10 Dec 2026), not now (Tom), but worth a branch after the rivers.** Needs .NET 10 (this PC has the SDK; BadBuilding.Core can
   stay net8.0, a .NET 10 game may use it). For us: raycasts into reused results (wheels, bandits), faster removal of many
   nodes (streaming), contact shadows, multi-bounce AO. Texture streaming: only for specially imported textures, and
@@ -82,7 +83,7 @@ Handy places (world metres, x east, z south): Palace of Culture 68891,639498; Wa
 201016,438709; Gdańsk -87302,403714; Zakopane -3635,968226; Wrocław -208629,760628.
 
 The game needs the BadBuilding library cloned beside it (`../BadBuilding`, github.com/badsadcode/BadBuilding): it is a
-project reference (D29). `--buildings=bb` (or F7 in game) switches to its buildings.
+project reference (D29). Since D150 also BadFactions (`../BadFactions`, github.com/badsadcode/BadFactions), the same way. `--buildings=bb` (or F7 in game) switches to its buildings.
 
 ## Architecture in one breath
 

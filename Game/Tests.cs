@@ -1556,7 +1556,7 @@ public sealed class Tests
         if (At(19.8)) { inv.Close(); RestoreKnowledge(); return false; }
         return true;
     }
-    private bool _heat;
+    private bool _heat, _allot, _clanClock;
     private string? _woodBackup;
     private Power.Campfires.Fire? _fire;
     private Vector3 _fireSpot;
@@ -1581,6 +1581,110 @@ public sealed class Tests
                 return (x, z, t.Item1, t.Item2);
             }
         return null;
+    }
+
+    private double _clanT = -1, _clanHour0, _clanSim0;
+    /// <summary>--autotest=clanclock (D150): the day really goes by (12 s of it), the clans' hours go with it; five more days pass at once, and what
+    /// the Allotments have heard by then; then saved (to a scratch file), read back and compared. True while running.</summary>
+    private bool ClanClockTest(double delta)
+    {
+        var clans = _main.Clans;
+        if (clans == null) { Log.Error("Test", "clanclock: no clans"); return false; }
+        if (_clanT < 0) { if (_settledFor < 2) return true; _clanT = 0; _clanHour0 = _main.Atmosphere.Hour; _clanSim0 = clans.Sim.Hour; return true; }
+        double before = _clanT;
+        _clanT += delta;
+        if (before < 12 && _clanT >= 12)
+            Log.Info("Test", $"clanclock: in {_clanT:0.0} s the sky went from {_clanHour0:0.000} to {_main.Atmosphere.Hour:0.000} (expected {_clanT * 24 / WorldClock.Day:0.000} more); the clans' hour {_clanSim0} to {clans.Sim.Hour}");
+        if (_clanT < 12) return true;
+        for (int h = 1; h <= 24 * 20; h++) clans.Tick((_main.Atmosphere.Hour + h) % 24, 0);
+        Log.Info("Test", $"clanclock: twenty days on: day {clans.Today:0}; news at the Allotments: {clans.NewsAt("s_dzialki").Count}");
+        foreach (var n in clans.NewsAt("s_dzialki").Take(12))
+            Log.Info("Test", $"clanclock:   {n.What.Type}{(n.What.Detail is { } d ? "." + d : "")} at {n.What.Place}, {Factions.Talk.Ago((clans.Sim.Hour - n.What.Hour) / 24)}, from {n.From}: \"{Factions.Talk.Say("news." + n.What.Type + (n.What.Detail is { } x ? "." + x : ""), n.What.Place, n.From, Factions.Talk.Ago((clans.Sim.Hour - n.What.Hour) / 24)) ?? "NOTHING TO SAY"}\"");
+        Log.Info("Test", $"clanclock: last seen: {string.Join(", ", clans.Sim.State.Settlements.Select(s => $"{s.Name} {(clans.QuietFor("s_dzialki", s.Id) is { } q ? q.ToString("0.0") : "never")}"))}");
+        clans.Helped("dzialkowcy", 7, "a test", "somebody"); clans.Find("s_dzialki"); clans.FedToday = true;
+        string path = ProjectSettings.GlobalizePath(Factions.ClanWorld.SavePath);
+        clans.Frozen = false; clans.Save(); clans.Frozen = true;
+        var back = Factions.ClanWorld.Load();
+        Log.Info("Test", back == null ? "clanclock: NOT read back" : $"clanclock: saved {new System.IO.FileInfo(path).Length / 1024} KB; read back: day {back.Today:0}/{clans.Today:0}, they think {back.Sim.Faction("dzialkowcy")?.Rep:0.00}/{clans.Sim.Faction("dzialkowcy")?.Rep:0.00}, "
+            + $"news {back.NewsAt("s_dzialki").Count}/{clans.NewsAt("s_dzialki").Count}, somebody likes you {back.Know("somebody").Likes}/{clans.Know("somebody").Likes}, found {back.Found("s_dzialki")}, fed {back.FedToday}, chairman {back.Sim.Settlement("s_dzialki")?.People.FirstOrDefault(p => (int)p.Role == 0)?.Name}");
+        if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+        return false;
+    }
+
+    private double _allotT = -1;
+    private Factions.Settler? _allotWho;
+    /// <summary>--autotest=allotments (D150), with --start= near the camp: the people there and what they're at through a day; talking to
+    /// four of them and being fed; digging a bed (standing goes up); walking about among them; then a shot: they hide, and what they think
+    /// of you. The clans' world is a fresh one, never saved. True while running.</summary>
+    private bool AllotmentsTest(double delta)
+    {
+        if (_allotT < 0)
+        {
+            if (_settledFor < 2.0 || _main.Car == null) return true;
+            _allotT = 0;
+            _main.ToggleOnFoot();
+            return true;
+        }
+        double before = _allotT;
+        _allotT += delta;
+        bool At(double t) => before < t && _allotT >= t;
+        var w = _main.Walker!;
+        var world = _main.World!;
+        var clans = _main.Clans!;
+        if (_main.Camps.Count == 0) { Log.Error("Test", "allotments: no camp"); return false; }
+        var camp = _main.Camps[0];
+        void StandAt(double x, double z, double tx, double tz)
+        {
+            w.GlobalPosition = WorldOrigin.ToLocal(x, world.Height(x, z) + 0.1, z);
+            w.Face(WorldOrigin.ToLocal(tx, world.Height(tx, tz) + 1.3, tz));
+        }
+        void Before(Factions.Settler s)
+        {
+            var (fx, fz) = Factions.CampPlan.Ahead(s.Now?.Yaw ?? 0, 1.5);
+            StandAt(s.At.X + fx, s.At.Z + fz, s.At.X, s.At.Z);
+            _allotWho = s;
+        }
+        void Who(string when) => Log.Info("Test", $"allotments: {when} ({_main.Hour:0.0} h, day {clans.Today:0}): {camp.People.Count} people, {camp.People.Count(p => p.Walking)} walking; "
+            + string.Join(", ", camp.People.GroupBy(p => p.Hidden ? "indoors" : p.Now?.What ?? "-").OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}")));
+        var h = camp.Plan.Hearth;
+        if (At(0.5)) { w.Guns.Equip(null); var (gx, gz) = Factions.CampPlan.Ahead(h.Yaw, 11); StandAt(h.X + gx, h.Z + gz, h.X, h.Z); }
+        if (At(4)) { Who("arriving"); Log.Info("Test", "allotments: " + string.Join("; ", camp.People.Select(p => $"{p.Called} ({p.Role}, {p.Age})"))); Shot("allot_arrive"); }
+        // talking: the four written ones, then anybody
+        int n = 0;
+        foreach (int role in new[] { 0, 1, 3, 9 })
+        {
+            double t = 5 + n++ * 7;
+            if (At(t)) { if ((role == 9 ? camp.People.FirstOrDefault(p => p.Written < 0 && !p.Hidden && !p.Walking && !p.Child) : camp.People.FirstOrDefault(p => p.Written == role)) is { } s) { Before(s); Log.Info("Test", $"allotments: to {s.Called}: {s.Now?.What}, hidden {s.Hidden}"); } }
+            if (At(t + 1) || At(t + 3) || At(t + 4.5) || At(t + 6)) { PressF(); Log.Info("Test", $"allotments:   \"{_main.Saying}\""); }
+            if (At(t + 2.2)) Shot("allot_talk" + role);
+        }
+        if (At(34))
+        {
+            Log.Info("Test", $"allotments: pack [{Items.Inventory.Say(w.Body.Pack.Stacks)}]; they think {clans.Sim.Faction(camp.Faction)?.Rep:0.0}");
+            var b = camp.Plan.Beds[0]; var (bx, bz) = Factions.CampPlan.Ahead(b.Yaw - MathF.PI / 2, b.Width / 2 + 0.6);
+            StandAt(b.X + bx, b.Z + bz, b.X, b.Z);
+        }
+        if (At(35)) PressF();
+        if (At(38)) Shot("allot_dig");
+        if (At(42.5)) Log.Info("Test", $"allotments: dug: they think {clans.Sim.Faction(camp.Faction)?.Rep:0.0}; the bed again: {camp.BedInReach(w.GlobalPosition)}");
+        // the day: the evening, the night, the morning
+        int k = 0;
+        foreach (var (hour, name) in new[] { (12.4, "noon"), (15.5, "afternoon"), (20.5, "evening"), (23.5, "night"), (7.4, "breakfast") })
+        {
+            double t = 43 + k++ * 26;
+            if (At(t)) { _main.Atmosphere.Hour = hour; var (gx, gz) = Factions.CampPlan.Ahead(h.Yaw + 0.5f, 9.5); StandAt(h.X + gx, h.Z + gz, h.X, h.Z); }
+            if (At(t + 8)) Who(name + ", on the way");
+            if (At(t + 24)) { Who(name); Shot("allot_" + name); }
+        }
+        if (At(175) && camp.People.FirstOrDefault(p => !p.Hidden && p.Written < 0 && !p.Child) is { } poor)
+        {
+            var at = poor.GlobalPosition + Vector3.Up * 1.2f;
+            poor.Hit(new OnFoot.BulletHit(at, Vector3.Back, (at - w.GlobalPosition).Normalized() * 400, 0.008f, 10, 200));
+            Log.Info("Test", $"allotments: shot {poor.Called}: dead {poor.Dead}; they think {clans.Sim.Faction(camp.Faction)?.Rep:0.0} ({clans.Standing(camp.Faction)}), afraid {clans.Afraid}");
+        }
+        if (At(178)) Shot("allot_shot");
+        if (At(195)) { Who("after the shot"); return false; }
+        return true;
     }
 
     /// <summary>--autotest=heat (D111), best with --place=Białowieża (trees and ponds): cooking refused without heat; an
@@ -1888,6 +1992,7 @@ public sealed class Tests
         {
             // self-tests practise too (D113): their XP goes to a scratch file, never the player's
             Items.Skills.FilePath = "user://skills_selftest.json";
+            Factions.ClanWorld.SavePath = "user://clans_selftest.json";
             Core.WorldClock.FilePath = "user://clock_selftest.json";   // and their play time (D115)
             string cf = ProjectSettings.GlobalizePath(Core.WorldClock.FilePath);
             if (System.IO.File.Exists(cf)) System.IO.File.Delete(cf);
@@ -1898,6 +2003,8 @@ public sealed class Tests
         }
         _gen = Main.Args.GetValueOrDefault("autotest", "").Contains("generator");
         _heat = Main.Args.GetValueOrDefault("autotest", "").Contains("heat");
+        _allot = Main.Args.GetValueOrDefault("autotest", "").Contains("allotments");
+        _clanClock = Main.Args.GetValueOrDefault("autotest", "").Contains("clanclock");
         _books = Main.Args.GetValueOrDefault("autotest", "").Contains("books");
         _skills = Main.Args.GetValueOrDefault("autotest", "").Contains("skills");
         _bigos = Main.Args.GetValueOrDefault("autotest", "").Contains("bigos");
@@ -3530,6 +3637,16 @@ public sealed class Tests
         {
             if (HeatTest(delta)) return;
             _heat = false;
+        }
+        if (_clanClock)
+        {
+            if (ClanClockTest(delta)) return;
+            _clanClock = false;
+        }
+        if (_allot)
+        {
+            if (AllotmentsTest(delta)) return;
+            _allot = false;
         }
         if (_books)
         {

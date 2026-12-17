@@ -19,6 +19,8 @@ public static class BanditNav
 {
     /// <summary>Off: bandits walk straight as before (the self-test compares; <c>--nav=0</c>).</summary>
     public static bool Enabled = true;
+    /// <summary>Things on the ground that the map doesn't know (a camp's tables and beds, D150): world metres and radius.</summary>
+    public static (double X, double Z, float R)[] Things = Array.Empty<(double, double, float)>();
     private const float Cell = 1f;
     private const int MaxSide = 220;
 
@@ -65,8 +67,18 @@ public static class BanditNav
                 }
             }
         }
+        foreach (var t in Things)
+        {
+            float tx = (float)(t.X - x0), tz = (float)(t.Z - z0);
+            if (tx < -2 || tz < -2 || tx > w + 2 || tz > h + 2) continue;
+            for (int j = Math.Max(0, (int)(tz - t.R)); j <= Math.Min(h - 1, (int)(tz + t.R)); j++)
+                for (int i = Math.Max(0, (int)(tx - t.R)); i <= Math.Min(w - 1, (int)(tx + t.R)); i++)
+                    if ((i + 0.5f - tx) * (i + 0.5f - tx) + (j + 0.5f - tz) * (j + 0.5f - tz) < t.R * t.R) blocked[j * w + i] = true;
+        }
         int start = Index(ax - x0, az - z0, w, h), goal = Index(bx - x0, bz - z0, w, h);
         if (start < 0 || goal < 0) return null;
+        if (blocked[start])      // squeezed in (a bench, a wall): the nearest way out is open
+            for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { int i = start % w + di, j = start / w + dj; if (i >= 0 && j >= 0 && i < w && j < h) blocked[j * w + i] = false; }
         blocked[start] = false;   // standing in a fence's cell, or against a wall
         if (blocked[goal]) goal = NearestOpen(blocked, w, h, goal);
         if (goal < 0) return null;
