@@ -86,6 +86,7 @@ ROAD_STEP = 10.0         # road points are at most this far apart (heights follo
 DECK_CLEAR = 6.0         # a bridge's deck above each road, railway or lower bridge it passes over
 DECK_MARGIN = 8.0        # the deck keeps its clearance this far beyond the edges of what it passes over (D15)
 TUNNEL_DEPTH = 6.5       # an underpass road runs this far below the road or railway it passes under (D16)
+SUNK_MAX = 6.0           # a way OSM puts below ground level (layer < 0) may sink this far under the DEM below a deck (D152)
 GAME_SHOULDER = 9.0      # MapContext.Shoulder in the game: how far beyond a road's edge the ground blends back
 # How far (m) a road's height profile averages the ground, by class: long and smooth for motorways, close to the
 # ground for tracks. See D4.
@@ -93,7 +94,7 @@ SMOOTH = {0: 150.0, 1: 150.0, 2: 90.0, 3: 90.0, 4: 60.0, 5: 60.0, 6: 40.0, 7: 30
           11: 200.0, 12: 40.0}
 
 t0 = time.time()
-ROAD_STAGE_VERSION = 1   # raise when build_roads or junctions.py changes its output (the road stage cache, D133)
+ROAD_STAGE_VERSION = 2   # raise when build_roads or junctions.py changes its output (the road stage cache, D133)
 HEIGHTS_VERSION = 1      # raise when _heights_tile changes its output (the per-tile heights cache, D134)
 HEIGHTS_PART = int(os.environ.get('BD_HEIGHTS_PART', 2000))     # tiles per saved heights part
 KEEP = None             # (tx0, tz0, tx1, tz1) with --tiles: build only these tiles (quick test maps)
@@ -523,7 +524,8 @@ def build_roads(work, dem):
     # kept 32-bit (D133): it was sampled as float32, and widening it only made copies; the sums that use it upcast
     # it to the same float64 values on the fly
     # the solved road heights are kept too (D133): the three solves are half an hour for all of Poland
-    hcache = None if cache is None else cache.replace('road_ground_', 'road_h_')
+    # (named by the deck rules: v2 sinks cuttings under decks, D152; the older file stays for the older rules)
+    hcache = None if cache is None else cache.replace('road_ground_', 'road_h_v2_')
     solved = hcache is not None and os.path.exists(hcache)
     if solved:
         h = np.load(hcache)
@@ -557,6 +559,7 @@ def build_roads(work, dem):
                 nd = node[off[tw] + i]
                 pin_idx.append(nd)
                 pin_t.append(min(need[i], h[nd]))
+        sink = {}          # node of a sunk way (layer < 0) -> the most it may sit at under a deck (D152)
         for bw, lst in crossings.items():
             pts_b = slice(off[bw], off[bw + 1])
             bx, by = xy[pts_b, 0], xy[pts_b, 1]
@@ -565,17 +568,36 @@ def build_roads(work, dem):
                 pts = slice(off[other], off[other + 1])
                 k = np.argmin(np.hypot(xy[pts, 0] - cx, xy[pts, 1] - cy))
                 reach = attrs['width_dm'][other] / 20.0 + DECK_MARGIN
-                near = np.hypot(bx - cx, by - cy) <= reach
+                db = np.hypot(bx - cx, by - cy)
+                near = db <= reach
                 if not near.any():
-                    near[np.argmin(np.hypot(bx - cx, by - cy))] = True
-                need[near] = np.maximum(need[near], h[node[off[other] + k]] + DECK_CLEAR)
+                    near[np.argmin(db)] = True
+                below = h[node[off[other] + k]]
+                if attrs['layer'][other] < 0 and not (attrs['flags'][other] & F_BRIDGE):
+                    # OSM puts it below ground level (a railway or road in a cutting): the deck stays where its ends
+                    # put it and the way under it goes down to pass DECK_CLEAR below, up to SUNK_MAX under the
+                    # elevation model. Smoothed heights put a cutting's tracks metres above its floor, and lifting
+                    # the deck instead raised the street junction at its end into a wall (D152)
+                    deck = float(h[node[off[bw] + np.argmin(db)]])
+                    ox, oy = xy[pts, 0], xy[pts, 1]
+                    o_near = np.hypot(ox - cx, oy - cy) <= attrs['width_dm'][bw] / 20.0 + DECK_MARGIN
+                    o_near[k] = True
+                    floor = float(np.min(ground[pts][o_near])) - SUNK_MAX
+                    below = min(below, max(deck - DECK_CLEAR, floor))
+                    for i in np.nonzero(o_near)[0]:
+                        nd = int(node[off[other] + i])
+                        sink[nd] = min(sink.get(nd, 1e9), below)
+                need[near] = np.maximum(need[near], below + DECK_CLEAR)
             for i in np.nonzero(need > -1e8)[0]:
                 nd = node[off[bw] + i]
                 pin_idx.append(nd)
                 pin_t.append(max(need[i], h[nd]))
+        for nd, t in sink.items():
+            pin_idx.append(nd)
+            pin_t.append(min(t, h[nd]))
         h = solve_heights(node, nnodes, xy, off, attrs, ground,
                           (np.array(pin_idx, dtype=np.int64), np.array(pin_t), 5.0), lscale=lscale)
-        log(f'road heights solved (deck pass {p + 1}, {len(pin_idx)} deck points pinned)')
+        log(f'road heights solved (deck pass {p + 1}, {len(pin_idx)} points pinned, {len(sink)} of them sunk ways under decks)')
     if hcache is not None and not solved:
         np.save(hcache, h)
     graph = ramp_graph(node, nnodes, xy, off, attrs)

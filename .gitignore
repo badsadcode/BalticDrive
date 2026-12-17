@@ -33,3 +33,6 @@ __pycache__/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# drops from Tom, like data/inbox: never in git (D152)
+/Inbox/

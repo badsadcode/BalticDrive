@@ -126,7 +126,7 @@ public sealed class CampPlan
             plan.Beds.Add(new Bed(cx + x, cz + z, HutYaw(near.B), 4.4f, 1.5f, beds.Count % 5));
             if (beds.Count >= 14) break;
         }
-        Log.Info("Clans", $"camp at {plan.Hearth.X:0},{plan.Hearth.Z:0}: {huts.Count} huts, {plan.Homes.Count} homes, {plan.Beds.Count} beds, gate {gl:0} m away");
+        Log.Info("Clans", $"camp at {plan.Hearth.X:0},{plan.Hearth.Z:0}: {huts.Count} huts, {plan.Homes.Count} homes, {plan.Beds.Count} beds, gate {gl:0} m away at {plan.Gate.X:0.0},{plan.Gate.Z:0.0} facing {plan.Gate.Yaw * 180 / MathF.PI:0}°");
         return plan;
     }
 

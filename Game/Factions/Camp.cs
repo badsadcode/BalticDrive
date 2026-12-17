@@ -27,6 +27,7 @@ public sealed partial class Camp : Node3D
     private void Fetch()
     {
         _fetched = true;
+        CampProps.Fetch();
         _prep ??= System.Threading.Tasks.Task.Run(() => CampProps.Prepare(Plan, World));
         var area = new LocalArea(_clans.Sim, Settlement!.Node, Most);
         foreach (var n in area.Npcs) if (n.Role is not ("raider" or "monster")) Look(n).Look.Fetch();

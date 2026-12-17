@@ -2503,3 +2503,19 @@ The first slice of BadFactions in the game, before anyone shoots at anybody. Des
   another thread; from 330 m it goes down a piece a frame. Each garment is unpacked once. Worst frames in a slow flight in: 165 ms → about 50 ms.
 * `--hitches[=ms]` logs every slow frame and which part of the game took the time; `--autotest=fly` takes `--above=` and `--distance=`.
 * Seen on the way: at the Towarowa junction (67702, 640270) one road surface sits above the next, a step the car can't climb. Not fixed here.
+
+## D152 — The item and camp models arrive (17 Dec; Tom dropped "Baltic-Drive-Allotments-and-Loot.zip" in `Inbox/`)
+The pack made from `docs/ITEM_MODELS_BRIEF.md`: 80 pickups (every id in the brief) and 21 camp props, one mesh each, metres, +Y up, front +Z,
+origin at the bottom centre, vertex colours and at most one 256 px texture.
+* **`Inbox/` at the project root is ignored by git**, like `data/inbox`: a drop there is never published by accident.
+* **Things on the ground** use their model (`Assets/Props/Items/<id>.glb`) instead of the flat picture. Only the two new kinds of rounds (D151)
+  and the petrol cans (their own model) have none.
+* **Vertex colours:** Godot's glTF importer leaves "use vertex colour" off, so the models came in white. `World/Models.cs` turns it on as each
+  model loads (once per shared material).
+* **The Allotments** (`CampProps`): every stand-in is replaced where its model exists, in the same place: the tripod and pot, the long tables and
+  benches, the barrel (its tap toward whoever fills), the saw horse and woodpile, the chopping block, the bed frames, the five crops in their
+  rows, three kinds of gnome, the gate. New: a wheelbarrow by the store, a rake by a bed. The models load in the background on the way in, with
+  the people's clothes (D151). The sign's lettering sits on the gate's own plank, below its crossbeam.
+* Still code: the tarpaulin store, the lanterns, the washing line, the watch's chair, and the tools in people's hands (the shovel's and the
+  can's grips need setting).
+* `--autotest=itemfloor` lays one of every item on the ground and photographs them.

@@ -1575,7 +1575,7 @@ public sealed class Tests
         if (At(19.8)) { inv.Close(); RestoreKnowledge(); return false; }
         return true;
     }
-    private bool _heat, _allot, _clanClock, _bodyWin;
+    private bool _heat, _allot, _clanClock, _bodyWin, _itemFloor;
     private string? _woodBackup;
     private Power.Campfires.Fire? _fire;
     private Vector3 _fireSpot;
@@ -1600,6 +1600,44 @@ public sealed class Tests
                 return (x, z, t.Item1, t.Item2);
             }
         return null;
+    }
+
+    private double _floorT = -1;
+    private readonly List<Dropped.Thing> _floorLaid = new();
+    /// <summary>--autotest=itemfloor (D152): one of every item laid on the ground in rows of ten in front of you, photographed from standing
+    /// height and from above, then picked up again. For looking at the item models.</summary>
+    private bool ItemFloorTest(double delta)
+    {
+        if (_floorT < 0)
+        {
+            if (_settledFor < 2 || _main.Car == null) return true;
+            _floorT = 0; _main.ToggleOnFoot(); return true;
+        }
+        double before = _floorT; _floorT += delta;
+        bool At(double t) => before < t && _floorT >= t;
+        var w = _main.Walker!;
+        var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw)); var right = fwd.Cross(Vector3.Up);
+        if (At(1))
+        {
+            var ids = Items.ItemDb.All.Keys.OrderBy(k => k).ToList();
+            var space = w.GetWorld3D().DirectSpaceState;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var p = w.GlobalPosition + fwd * (1.6f + i / 10 * 0.75f) + right * ((i % 10 - 4.5f) * 0.6f);
+                using var q = PhysicsRayQueryParameters3D.Create(p + Vector3.Up * 2, p + Vector3.Down * 3, Bodies.Ground | Bodies.Roads);
+                var hit = space.IntersectRay(q);
+                if (hit.Count > 0) p = (Vector3)hit["position"];
+                _floorLaid.Add(_main.Dropped!.Drop(new Items.ItemStack(ids[i], 1), p, w.Yaw + MathF.PI));
+            }
+            Log.Info("Test", $"itemfloor: {ids.Count} items laid out");
+        }
+        if (At(2.5)) Shot("items_low");
+        if (At(3)) { _main.ToggleFreeCamera(); _main.Camera.GlobalPosition = w.GlobalPosition + fwd * 0.6f + Vector3.Up * 3.4f; _main.Camera.LookAt(w.GlobalPosition + fwd * 4.0f); }
+        if (At(4.5)) Shot("items_above");
+        if (At(5)) { _main.Camera.GlobalPosition = w.GlobalPosition + fwd * 0.9f + right * -1.2f + Vector3.Up * 0.9f; _main.Camera.LookAt(w.GlobalPosition + fwd * 2.1f + right * -1.2f); }
+        if (At(6)) Shot("items_close");
+        if (At(6.5)) { foreach (var t in _floorLaid) _main.Dropped!.Remove(t); Log.Info("Test", "itemfloor: done"); return false; }
+        return true;
     }
 
     private double _bodyT = -1;
@@ -1695,6 +1733,8 @@ public sealed class Tests
             + string.Join(", ", camp.People.GroupBy(p => p.Hidden ? "indoors" : p.Now?.What ?? "-").OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}")));
         var h = camp.Plan.Hearth;
         if (At(0.5)) { w.Guns.Equip(null); var (gx, gz) = Factions.CampPlan.Ahead(h.Yaw, 11); StandAt(h.X + gx, h.Z + gz, h.X, h.Z); }
+        if (At(2.2)) { var g = camp.Plan.Gate; var (ax, az) = Factions.CampPlan.Ahead(g.Yaw, 3.6); StandAt(g.X + ax, g.Z + az, g.X, g.Z); }
+        if (At(3.4)) Shot("allot_gate");
         if (At(4)) { Who("arriving"); Log.Info("Test", "allotments: " + string.Join("; ", camp.People.Select(p => $"{p.Called} ({p.Role}, {p.Age})"))); Shot("allot_arrive"); }
         // talking: the four written ones, then anybody
         int n = 0;
@@ -2051,6 +2091,7 @@ public sealed class Tests
         _gen = Main.Args.GetValueOrDefault("autotest", "").Contains("generator");
         _heat = Main.Args.GetValueOrDefault("autotest", "").Contains("heat");
         _allot = Main.Args.GetValueOrDefault("autotest", "").Contains("allotments");
+        _itemFloor = Main.Args.GetValueOrDefault("autotest", "") == "itemfloor";
         _bodyWin = Main.Args.GetValueOrDefault("autotest", "").Contains("bodywindow");
         _clanClock = Main.Args.GetValueOrDefault("autotest", "").Contains("clanclock");
         _books = Main.Args.GetValueOrDefault("autotest", "").Contains("books");
@@ -3686,6 +3727,11 @@ public sealed class Tests
         {
             if (HeatTest(delta)) return;
             _heat = false;
+        }
+        if (_itemFloor)
+        {
+            if (ItemFloorTest(delta)) return;
+            _itemFloor = false;
         }
         if (_bodyWin)
         {

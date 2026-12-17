@@ -122,10 +122,26 @@ public static class CampProps
     // ---- vegetables ------------------------------------------------------------------------------------------------------------
 
     private static readonly ArrayMesh?[] Crops = new ArrayMesh[5];
+    private static readonly Mesh?[] Plants = new Mesh[5];
+    private static readonly string[] PlantNames = { "carrots", "cabbage", "tomatoes", "potatoes", "onions" }, Gnomes = { "gnome_watering", "gnome_mushroom", "gnome_lantern" };
+
+    /// <summary>Where the camp's models are (D152; docs/ITEM_MODELS_BRIEF.md).</summary>
+    public const string Folder = "res://Assets/Props/Camp/";
+    private static bool HasModel(string file) => ResourceLoader.Exists(Folder + file + ".glb");
+
+    /// <summary>Starts loading every camp model on the loader's threads (on the way in, with the people's clothes).</summary>
+    public static void Fetch()
+    {
+        foreach (var f in new[] { "soup_tripod", "long_table", "camp_bench", "water_barrel_tap", "wheelbarrow", "saw_horse", "woodpile", "chopping_block", "vegetable_bed_frame", "rake", "garden_gate" }
+                     .Concat(Gnomes).Concat(PlantNames.Select(p => "plant_" + p)))
+            if (HasModel(f)) ResourceLoader.LoadThreadedRequest(Folder + f + ".glb");
+    }
 
     /// <summary>0 carrots, 1 cabbages, 2 tomatoes on canes, 3 potatoes, 4 onions.</summary>
-    private static ArrayMesh Crop(int kind)
+    private static Mesh Crop(int kind)
     {
+        if (Plants[kind] is { } model) return model;
+        if (World.Models.MeshOf(Folder + "plant_" + PlantNames[kind] + ".glb") is { } m) return Plants[kind] = m;      // (D152)
         if (Crops[kind] is { } made) return made;
         var s = new Shape();
         void Blades(int n, float h, float lean, Color c, float w = 0.02f)
@@ -180,12 +196,18 @@ public static class CampProps
         void Solid(Vector3 size, float lift) => boxes.Add((size, s.T.TranslatedLocal(new Vector3(0, lift, 0))));
         var lights = new List<(Vector3 At, float Reach, Color Colour, float Energy, float Fall, bool Fade)>();
         var blocked = new List<(double, double, float)>();
+        // the props' models (D152, Assets/Props/Camp): each where its stand-in stood; the stand-in is drawn only when its model is missing
+        var props = new List<(string File, Transform3D At)>();
+        bool Prop(string file, Transform3D? at = null) { if (!HasModel(file)) return false; props.Add((file, at ?? s.T)); return true; }
 
         // the fire and the pot on its tripod
         Stand(ox, oz, 0);
         for (int i = 0; i < 9; i++) { float a = i * Mathf.Tau / 9; s.Ball(new Vector3(MathF.Cos(a) * 0.52f, 0.05f, MathF.Sin(a) * 0.52f), new Vector3(0.15f, 0.11f, 0.13f), new Color(0.38f, 0.37f, 0.35f), 6); }
-        for (int i = 0; i < 3; i++) { float a = i * Mathf.Tau / 3; var foot = new Vector3(MathF.Cos(a) * 0.75f, 0, MathF.Sin(a) * 0.75f); var up = new Vector3(0, 1.65f, 0) - foot; s.Post(foot, 0.022f, 0.018f, up.Length(), Dark, 5, new Basis(new Quaternion(Vector3.Up, up.Normalized())).GetEuler()); }
-        s.Post(new Vector3(0, 0.95f, 0), 0.008f, 0.008f, 0.65f, Iron, 4).Post(new Vector3(0, 0.52f, 0), 0.25f, 0.30f, 0.36f, Iron, 12).Post(new Vector3(0, 0.865f, 0), 0.27f, 0.27f, 0.02f, new Color(0.62f, 0.36f, 0.12f), 12);
+        if (!Prop("soup_tripod"))
+        {
+            for (int i = 0; i < 3; i++) { float a = i * Mathf.Tau / 3; var foot = new Vector3(MathF.Cos(a) * 0.75f, 0, MathF.Sin(a) * 0.75f); var up = new Vector3(0, 1.65f, 0) - foot; s.Post(foot, 0.022f, 0.018f, up.Length(), Dark, 5, new Basis(new Quaternion(Vector3.Up, up.Normalized())).GetEuler()); }
+            s.Post(new Vector3(0, 0.95f, 0), 0.008f, 0.008f, 0.65f, Iron, 4).Post(new Vector3(0, 0.52f, 0), 0.25f, 0.30f, 0.36f, Iron, 12).Post(new Vector3(0, 0.865f, 0), 0.27f, 0.27f, 0.02f, new Color(0.62f, 0.36f, 0.12f), 12);
+        }
         Solid(new Vector3(1.0f, 0.9f, 1.0f), 0.45f);
         blocked.Add((ox, oz, 0.9f));
         for (int i = 0; i < 7; i++) { float a = i * Mathf.Tau / 8 + 0.8f; double x = ox + Math.Cos(a) * 1.55, z = oz + Math.Sin(a) * 1.55; uses.Fire.Add(new CampPlan.Spot(x, z, CampPlan.YawTo(ox - x, oz - z))); }
@@ -196,9 +218,13 @@ public static class CampProps
         {
             var (tx, tz) = In(side * 4.4f, -1.2f);
             Stand(tx, tz, yaw);
-            s.Box(new Vector3(0, 0.74f, 0), new Vector3(0.85f, 0.05f, 3.0f), Pale);
-            foreach (float e in new[] { -1.15f, 1.15f }) s.Box(new Vector3(0, 0.36f, e), new Vector3(0.7f, 0.06f, 0.06f), Wood).Box(new Vector3(-0.28f, 0.36f, e), new Vector3(0.07f, 0.72f, 0.07f), Wood).Box(new Vector3(0.28f, 0.36f, e), new Vector3(0.07f, 0.72f, 0.07f), Wood);
-            foreach (float b in new[] { -0.78f, 0.78f }) { s.Box(new Vector3(b, 0.45f, 0), new Vector3(0.30f, 0.045f, 2.9f), Wood); foreach (float e in new[] { -1.2f, 1.2f }) s.Box(new Vector3(b, 0.22f, e), new Vector3(0.26f, 0.44f, 0.06f), Dark); }
+            if (!Prop("long_table"))
+            {
+                s.Box(new Vector3(0, 0.74f, 0), new Vector3(0.85f, 0.05f, 3.0f), Pale);
+                foreach (float e in new[] { -1.15f, 1.15f }) s.Box(new Vector3(0, 0.36f, e), new Vector3(0.7f, 0.06f, 0.06f), Wood).Box(new Vector3(-0.28f, 0.36f, e), new Vector3(0.07f, 0.72f, 0.07f), Wood).Box(new Vector3(0.28f, 0.36f, e), new Vector3(0.07f, 0.72f, 0.07f), Wood);
+            }
+            foreach (float b in new[] { -0.78f, 0.78f })
+                if (!Prop("camp_bench", s.T.TranslatedLocal(new Vector3(b, 0, 0)))) { s.Box(new Vector3(b, 0.45f, 0), new Vector3(0.30f, 0.045f, 2.9f), Wood); foreach (float e in new[] { -1.2f, 1.2f }) s.Box(new Vector3(b, 0.22f, e), new Vector3(0.26f, 0.44f, 0.06f), Dark); }
             for (int i = 0; i < 4; i++) s.Post(new Vector3(0.18f * (i % 2 == 0 ? 1 : -1), 0.765f, -1.1f + i * 0.7f), 0.05f, 0.085f, 0.05f, White, 10);
             s.Post(new Vector3(0.05f, 0.765f, 0.2f), 0.055f, 0.06f, 0.2f, Blue, 10).Box(new Vector3(-0.1f, 0.80f, -0.35f), new Vector3(0.14f, 0.09f, 0.30f), new Color(0.58f, 0.38f, 0.18f));
             Solid(new Vector3(0.85f, 0.78f, 3.0f), 0.39f);
@@ -215,7 +241,8 @@ public static class CampProps
         // the water barrel, the store (crates under a tarpaulin), the saw horse and the chopping block, behind the fire
         {
             var (x, z) = In(-6.6f, 3.2f); Stand(x, z, yaw);
-            s.Post(Vector3.Zero, 0.30f, 0.30f, 0.95f, Blue, 14).Post(new Vector3(0, 0.93f, 0), 0.27f, 0.27f, 0.025f, new Color(0.12f, 0.17f, 0.20f), 14).Box(new Vector3(0.33f, 0.28f, 0), new Vector3(0.1f, 0.04f, 0.04f), Iron);
+            if (!Prop("water_barrel_tap", s.T * new Transform3D(new Basis(Vector3.Up, MathF.PI / 2), Vector3.Zero)))      // (its tap to the one who fills)
+                s.Post(Vector3.Zero, 0.30f, 0.30f, 0.95f, Blue, 14).Post(new Vector3(0, 0.93f, 0), 0.27f, 0.27f, 0.025f, new Color(0.12f, 0.17f, 0.20f), 14).Box(new Vector3(0.33f, 0.28f, 0), new Vector3(0.1f, 0.04f, 0.04f), Iron);
             Solid(new Vector3(0.6f, 0.95f, 0.6f), 0.47f); blocked.Add((x, z, 0.5f));
             var (ux, uz) = In(-5.9f, 3.2f); uses.Barrel = new CampPlan.Spot(ux, uz, CampPlan.YawTo(x - ux, z - uz));
         }
@@ -226,16 +253,21 @@ public static class CampProps
             foreach (float e in new[] { -1.15f, 1.15f }) s.Box(new Vector3(e, 0.95f, -0.45f), new Vector3(0.06f, 1.9f, 0.06f), Dark).Box(new Vector3(e, 0.8f, 0.6f), new Vector3(0.06f, 1.6f, 0.06f), Dark);
             s.Box(new Vector3(0, 1.75f, 0.08f), new Vector3(2.5f, 0.03f, 1.35f), new Color(0.22f, 0.36f, 0.26f), new Vector3(0.28f, 0, 0));
             Solid(new Vector3(2.0f, 0.8f, 0.6f), 0.4f); blocked.Add((x, z, 1.2f));
+            { var (wx, wz) = In(4.3f, 6.3f); Stand(wx, wz, yaw + 0.9f); if (Prop("wheelbarrow")) blocked.Add((wx, wz, 0.8f)); }
             var (ux, uz) = In(6.0f, 3.4f); uses.Store = new CampPlan.Spot(ux, uz, CampPlan.YawTo(x - ux, z - uz));
         }
         {
             var (x, z) = In(-6.2f, -5.2f); Stand(x, z, yaw);
-            foreach (float e in new[] { -0.4f, 0.4f }) s.Box(new Vector3(e, 0.4f, 0), new Vector3(0.06f, 0.95f, 0.06f), Wood, new Vector3(0.5f, 0, 0)).Box(new Vector3(e, 0.4f, 0), new Vector3(0.06f, 0.95f, 0.06f), Wood, new Vector3(-0.5f, 0, 0));
-            s.Post(new Vector3(-0.8f, 0.82f, 0), 0.09f, 0.08f, 1.7f, Dark, 8, new Vector3(0, 0, -MathF.PI / 2));
-            for (int i = 0; i < 12; i++) s.Post(new Vector3(-0.6f + i % 4 * 0.2f, 0.09f + i / 4 * 0.17f, 1.1f), 0.085f, 0.085f, 0.7f, i % 3 == 0 ? Pale : Wood, 7, new Vector3(MathF.PI / 2, 0, 0));
+            if (!Prop("saw_horse"))
+            {
+                foreach (float e in new[] { -0.4f, 0.4f }) s.Box(new Vector3(e, 0.4f, 0), new Vector3(0.06f, 0.95f, 0.06f), Wood, new Vector3(0.5f, 0, 0)).Box(new Vector3(e, 0.4f, 0), new Vector3(0.06f, 0.95f, 0.06f), Wood, new Vector3(-0.5f, 0, 0));
+                s.Post(new Vector3(-0.8f, 0.82f, 0), 0.09f, 0.08f, 1.7f, Dark, 8, new Vector3(0, 0, -MathF.PI / 2));
+            }
+            if (!Prop("woodpile", s.T.TranslatedLocal(new Vector3(-0.3f, 0, 1.15f))))
+                for (int i = 0; i < 12; i++) s.Post(new Vector3(-0.6f + i % 4 * 0.2f, 0.09f + i / 4 * 0.17f, 1.1f), 0.085f, 0.085f, 0.7f, i % 3 == 0 ? Pale : Wood, 7, new Vector3(MathF.PI / 2, 0, 0));
             Solid(new Vector3(1.6f, 0.9f, 0.6f), 0.45f); blocked.Add((x, z, 0.9f));
             var (ux, uz) = In(-6.2f, -4.35f); uses.Saw = new CampPlan.Spot(ux, uz, CampPlan.YawTo(x - ux, z - uz));
-            var (cx, cz) = In(-3.6f, -6.0f); Stand(cx, cz, yaw); s.Post(Vector3.Zero, 0.24f, 0.22f, 0.42f, Wood, 9).Post(new Vector3(0, 0.42f, 0), 0.06f, 0.06f, 0.26f, Pale, 6); blocked.Add((cx, cz, 0.4f));
+            var (cx, cz) = In(-3.6f, -6.0f); Stand(cx, cz, yaw); if (!Prop("chopping_block")) s.Post(Vector3.Zero, 0.24f, 0.22f, 0.42f, Wood, 9).Post(new Vector3(0, 0.42f, 0), 0.06f, 0.06f, 0.26f, Pale, 6); blocked.Add((cx, cz, 0.4f));
             var (vx, vz) = In(-3.6f, -5.25f); uses.Chop = new CampPlan.Spot(vx, vz, CampPlan.YawTo(cx - vx, cz - vz));
         }
 
@@ -256,8 +288,11 @@ public static class CampProps
         foreach (var b in plan.Beds)
         {
             Stand(b.X, b.Z, b.Yaw);
-            s.Box(new Vector3(0, 0.06f, 0), new Vector3(b.Width, 0.2f, b.Length), Soil);
-            foreach (float e in new[] { -1f, 1f }) s.Box(new Vector3(e * b.Width / 2, 0.09f, 0), new Vector3(0.045f, 0.26f, b.Length), Wood).Box(new Vector3(0, 0.09f, e * b.Length / 2), new Vector3(b.Width, 0.26f, 0.045f), Wood);
+            if (!Prop("vegetable_bed_frame", s.T.ScaledLocal(new Vector3(b.Width / 1.5f, 1, b.Length / 4.4f))))
+            {
+                s.Box(new Vector3(0, 0.06f, 0), new Vector3(b.Width, 0.2f, b.Length), Soil);
+                foreach (float e in new[] { -1f, 1f }) s.Box(new Vector3(e * b.Width / 2, 0.09f, 0), new Vector3(0.045f, 0.26f, b.Length), Wood).Box(new Vector3(0, 0.09f, e * b.Length / 2), new Vector3(b.Width, 0.26f, 0.045f), Wood);
+            }
             var at = s.T;
             float gap = b.Crop switch { 1 => 0.52f, 2 => 0.62f, 3 => 0.40f, _ => 0.24f };
             int across = b.Crop is 1 or 2 ? 2 : b.Crop == 3 ? 3 : 4, along = (int)((b.Length - 0.3f) / gap);
@@ -277,14 +312,21 @@ public static class CampProps
                     uses.BedSides.Add(new CampPlan.Spot(ox + p.X, oz + p.Z, CampPlan.YawTo(q.X - p.X, q.Z - p.Z)));
                 }
             foreach (float l in new[] { -1.4f, 0f, 1.4f }) { var p = at * new Vector3(0, 0, l); blocked.Add((ox + p.X, oz + p.Z, 0.75f)); }
-            if (gnome < 5 && Hash.F01(Hash.Of((int)b.X, (int)b.Z, 9)) < 0.45f) { gnome++; s.T = at * new Transform3D(new Basis(Vector3.Up, 0.6f * gnome), new Vector3(b.Width / 2 + 0.22f, 0, b.Length / 2 + 0.2f)); Gnome(s, gnome); }
+            if (gnome < 5 && Hash.F01(Hash.Of((int)b.X, (int)b.Z, 9)) < 0.45f) { gnome++; s.T = at * new Transform3D(new Basis(Vector3.Up, 0.6f * gnome), new Vector3(b.Width / 2 + 0.22f, 0, b.Length / 2 + 0.2f)); if (!Prop(Gnomes[gnome % 3])) Gnome(s, gnome); }
+            if (b == plan.Beds[0]) Prop("rake", at * new Transform3D(new Basis(Vector3.Up, 0.12f), new Vector3(b.Width / 2 + 0.75f, 0.01f, 0)));      // (left where it was last used)
         }
 
         // the gate: two posts, a board, and whoever is on watch sits beside it
         {
             Stand(plan.Gate.X, plan.Gate.Z, plan.Gate.Yaw);
-            foreach (float e in new[] { -1.7f, 1.7f }) s.Box(new Vector3(e, 1.25f, 0), new Vector3(0.14f, 2.5f, 0.14f), Dark);
-            s.Box(new Vector3(0, 2.35f, 0), new Vector3(3.9f, 0.62f, 0.05f), Pale).Box(new Vector3(0, 2.69f, 0), new Vector3(4.0f, 0.06f, 0.16f), Dark);
+            bool model = Prop("garden_gate");
+            // the sign: on the model's plank (1.23 x 0.33 m at 2.03 to 2.36 m, 0.22 to 0.27 m behind its middle), or on the stand-in's wide board
+            float signY = model ? 2.12f : 2.36f, front = model ? -0.218f : 0.03f, back = model ? -0.276f : -0.03f, px = model ? 0.00082f : 0.0027f;
+            if (!model)
+            {
+                foreach (float e in new[] { -1.7f, 1.7f }) s.Box(new Vector3(e, 1.25f, 0), new Vector3(0.14f, 2.5f, 0.14f), Dark);
+                s.Box(new Vector3(0, 2.35f, 0), new Vector3(3.9f, 0.62f, 0.05f), Pale).Box(new Vector3(0, 2.69f, 0), new Vector3(4.0f, 0.06f, 0.16f), Dark);
+            }
             s.Box(new Vector3(2.45f, 0.45f, 0.55f), new Vector3(0.48f, 0.05f, 0.48f), Wood).Box(new Vector3(2.45f, 0.75f, 0.78f), new Vector3(0.48f, 0.55f, 0.05f), Wood);
             foreach (float a in new[] { -0.2f, 0.2f }) foreach (float c in new[] { -0.2f, 0.2f }) s.Box(new Vector3(2.45f + a, 0.22f, 0.55f + c), new Vector3(0.05f, 0.44f, 0.05f), Dark);
             Lamp(new Vector3(2.45f, 0.02f, 0.05f), 8);
@@ -292,9 +334,9 @@ public static class CampProps
             foreach (float face in new[] { 0f, MathF.PI })
                 steps.Add(root => root.AddChild(new Label3D
                 {
-                    Text = Lang.Pl ? "Rodzinny Ogród Działkowy\nNie deptać marchwi" : "Rodzinny Ogród Działkowy\nMind the carrots", Font = UI.NotebookColumn.Hand, FontSize = 96, PixelSize = 0.0027f, OutlineSize = 0,
+                    Text = Lang.Pl ? "Rodzinny Ogród Działkowy\nNie deptać marchwi" : "Rodzinny Ogród Działkowy\nMind the carrots", Font = UI.NotebookColumn.Hand, FontSize = 96, PixelSize = px, OutlineSize = 0,
                     Modulate = new Color(0.16f, 0.12f, 0.08f), Shaded = true, DoubleSided = false, LineSpacing = -22, HorizontalAlignment = HorizontalAlignment.Center,
-                    Transform = at * new Transform3D(new Basis(Vector3.Up, face), new Vector3(0, 2.36f, face == 0 ? 0.03f : -0.03f)),
+                    Transform = at * new Transform3D(new Basis(Vector3.Up, face), new Vector3(0, signY, face == 0 ? front : back)),
                 }));
             var seat = at * new Vector3(2.45f, 0, 0.52f);
             uses.Watch = new CampPlan.Spot(ox + seat.X, oz + seat.Z, plan.Gate.Yaw);
@@ -319,6 +361,11 @@ public static class CampProps
         }
         foreach (var h in plan.Homes.Take(8)) { var (dx, dz) = CampPlan.Ahead(h.Yaw + MathF.PI / 2, 0.8); uses.Quiet.Add(new CampPlan.Spot(h.X + dx, h.Z + dz, h.Yaw)); }
 
+        for (int i = 0; i < props.Count; i += 6)
+        {
+            var some = props.Skip(i).Take(6).ToList();
+            steps.Add(root => { foreach (var (file, at) in some) if (World.Models.Load(Folder + file + ".glb") is { } m) { m.Transform = at; root.AddChild(m); } });
+        }
         var things = s.Arrays();
         steps.Add(root => root.AddChild(new MeshInstance3D { Mesh = Shape.Mesh(things), Name = "Things", VisibilityRangeEnd = 260 }));
         steps.Add(root =>
