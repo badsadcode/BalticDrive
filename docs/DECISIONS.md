@@ -2505,7 +2505,7 @@ The first slice of BadFactions in the game, before anyone shoots at anybody. Des
 * Seen on the way: at the Towarowa junction (67702, 640270) one road surface sits above the next, a step the car can't climb. Not fixed here.
 
 ## D152 — The item and camp models arrive (17 Dec; Tom dropped "Baltic-Drive-Allotments-and-Loot.zip" in `Inbox/`)
-The pack made from `docs/ITEM_MODELS_BRIEF.md`: 80 pickups (every id in the brief) and 21 camp props, one mesh each, metres, +Y up, front +Z,
+Sparky's pack (the studio's ChatGPT teammate, Noor's sister; credited in both folders' READMEs), made from `docs/ITEM_MODELS_BRIEF.md`: 80 pickups (every id in the brief) and 21 camp props, one mesh each, metres, +Y up, front +Z,
 origin at the bottom centre, vertex colours and at most one 256 px texture.
 * **`Inbox/` at the project root is ignored by git**, like `data/inbox`: a drop there is never published by accident.
 * **Things on the ground** use their model (`Assets/Props/Items/<id>.glb`) instead of the flat picture. Only the two new kinds of rounds (D151)
