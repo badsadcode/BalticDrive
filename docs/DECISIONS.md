@@ -2519,3 +2519,21 @@ origin at the bottom centre, vertex colours and at most one 256 px texture.
 * Still code: the tarpaulin store, the lanterns, the washing line, the watch's chair, and the tools in people's hands (the shovel's and the
   can's grips need setting).
 * `--autotest=itemfloor` lays one of every item on the ground and photographs them.
+
+## D153 — A deck over a cutting stays at street level; the cutting goes down (17 Dec; Tom's F9 dump at Towarowa, 67702, 640270)
+Cars stuck for good at the Towarowa junction beside the railway bridge in Ochota: one road surface stood 2 m above the tram square next to it,
+with an earthy edge the wheels couldn't climb (the self-test car too: `--autotest=drive --start=67760,640800 --dest=67810,642079`).
+* **Why:** a bridge deck is pinned `DECK_CLEAR` (6 m) above what it crosses (D15). Here it crosses tracks in a cutting (layer -1), and the
+  smoothed track heights put one track, on the cutting's lip, at 111 m over a 108 m floor. The deck end stood 3 m above the 114 m street, the
+  ramp limit (D12) lifted everything within 60 m, and the junction became an "elevated" plateau at 116 m beside paving left at the ground.
+* **Now:** where the way under a deck is one OSM puts below ground level (layer < 0, not a bridge), the deck stays where its ends put it and the
+  way under it is pinned down to pass 6 m below, at most `SUNK_MAX` (6 m) under the elevation model; only what that can't make up still
+  raises the deck. That's how OSM tags it and how such places are built: the street crosses level, the railway runs in the cutting. The ground
+  follows the lowered tracks' bed, with walls where it's deep (D26).
+* Here: deck 113.8–114.0 m, tracks 107.7 m, the junction 113.8–114.0 m and no longer elevated, level with the squares. In the 3×3 tiles
+  around it four junctions lost their elevation (this one and Al. Jerozolimskie × Towarowa, which lost its hump too), none gained it;
+  ground-road points lifted a metre or more 452 → 352.
+* The road stage cache is v2 and the solved heights `road_h_v2_…` (the old files stay).
+* **The all-Poland pack is not rebuilt yet** (17 Dec, 23:42): the watchdog stopped the road stage after 28 s, free RAM 15 GB with Tom's
+  apps open; it wants about 19 GB free (D133). Checked on a test pack of the 25 tiles around (`map/towtest`, `--tiles 31,310,35,314`).
+  Rebuild into `map/next` (HANDOFF), then move the old `map/poland.*` to `map/poland_d151/` and the new ones in while no game runs.

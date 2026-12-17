@@ -27,6 +27,10 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
   rebuild and hard-link it into `dist/BalticDrive/map`.
 * Piers (D143): `python tools/osm_import/piers.py data/source/poland-261121.osm.pbf map` writes `map/poland.piers`; run it
   again for a newer extract and hard-link it into `dist/BalticDrive/map`.
+* **Pending rebuild (D153, 17 Dec):** the Towarowa step fix (decks over cuttings stay at street level) is in the importer but not in
+  `map/poland` yet: the road stage reruns (v2) and needs ~19 GB free RAM (close ChatGPT, browsers, Discord, Steam). Build with the command
+  above but `map/next` as the output folder, then move the old `map/poland.*` (paks, idx, places.json, sea) to `map/poland_d151/` and the
+  new ones into `map/` and `dist/BalticDrive/map` while no game runs; then `--autotest=drive --start=67760,640800 --dest=67810,642079`.
 * **Next (16 Dec):** rivers flow (D146: `tools/osm_import/rivers.py` writes `map/poland.flow`, hard-link it into `dist`) over stony beds in the mountains (D147); small streams (D148: `tools/osm_import/streams.py` writes `map/poland.streams`, hard-link it too); the inventory with everything
   around you in squares (D149: `Game/MainInventory.cs`, `Game/UI/Inventory*.cs`, `ItemGrid.cs`). BadFactions had its engine round
   (17 Dec, `66eaf49`: the world grows, goals, vehicles, jobs; switches in its Rules). The Allotments

@@ -86,7 +86,7 @@ ROAD_STEP = 10.0         # road points are at most this far apart (heights follo
 DECK_CLEAR = 6.0         # a bridge's deck above each road, railway or lower bridge it passes over
 DECK_MARGIN = 8.0        # the deck keeps its clearance this far beyond the edges of what it passes over (D15)
 TUNNEL_DEPTH = 6.5       # an underpass road runs this far below the road or railway it passes under (D16)
-SUNK_MAX = 6.0           # a way OSM puts below ground level (layer < 0) may sink this far under the DEM below a deck (D152)
+SUNK_MAX = 6.0           # a way OSM puts below ground level (layer < 0) may sink this far under the DEM below a deck (D153)
 GAME_SHOULDER = 9.0      # MapContext.Shoulder in the game: how far beyond a road's edge the ground blends back
 # How far (m) a road's height profile averages the ground, by class: long and smooth for motorways, close to the
 # ground for tracks. See D4.
@@ -524,7 +524,7 @@ def build_roads(work, dem):
     # kept 32-bit (D133): it was sampled as float32, and widening it only made copies; the sums that use it upcast
     # it to the same float64 values on the fly
     # the solved road heights are kept too (D133): the three solves are half an hour for all of Poland
-    # (named by the deck rules: v2 sinks cuttings under decks, D152; the older file stays for the older rules)
+    # (named by the deck rules: v2 sinks cuttings under decks, D153; the older file stays for the older rules)
     hcache = None if cache is None else cache.replace('road_ground_', 'road_h_v2_')
     solved = hcache is not None and os.path.exists(hcache)
     if solved:
@@ -559,7 +559,7 @@ def build_roads(work, dem):
                 nd = node[off[tw] + i]
                 pin_idx.append(nd)
                 pin_t.append(min(need[i], h[nd]))
-        sink = {}          # node of a sunk way (layer < 0) -> the most it may sit at under a deck (D152)
+        sink = {}          # node of a sunk way (layer < 0) -> the most it may sit at under a deck (D153)
         for bw, lst in crossings.items():
             pts_b = slice(off[bw], off[bw + 1])
             bx, by = xy[pts_b, 0], xy[pts_b, 1]
@@ -577,7 +577,7 @@ def build_roads(work, dem):
                     # OSM puts it below ground level (a railway or road in a cutting): the deck stays where its ends
                     # put it and the way under it goes down to pass DECK_CLEAR below, up to SUNK_MAX under the
                     # elevation model. Smoothed heights put a cutting's tracks metres above its floor, and lifting
-                    # the deck instead raised the street junction at its end into a wall (D152)
+                    # the deck instead raised the street junction at its end into a wall (D153)
                     deck = float(h[node[off[bw] + np.argmin(db)]])
                     ox, oy = xy[pts, 0], xy[pts, 1]
                     o_near = np.hypot(ox - cx, oy - cy) <= attrs['width_dm'][bw] / 20.0 + DECK_MARGIN
