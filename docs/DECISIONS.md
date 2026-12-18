@@ -2537,3 +2537,17 @@ with an earthy edge the wheels couldn't climb (the self-test car too: `--autotes
 * **The all-Poland pack is not rebuilt yet** (17 Dec, 23:42): the watchdog stopped the road stage after 28 s, free RAM 15 GB with Tom's
   apps open; it wants about 19 GB free (D133). Checked on a test pack of the 25 tiles around (`map/towtest`, `--tiles 31,310,35,314`).
   Rebuild into `map/next` (HANDOFF), then move the old `map/poland.*` to `map/poland_d151/` and the new ones in while no game runs.
+
+## D154 — Sparky's corrugated iron and scrap camp (18 Dec; Tom: "some makeshift fortification, probably could be used for other things too")
+Sparky's second pack: 16 pieces of *blacha falista* (corrugated-iron panels, fillers, a corner, gates, sandbags, iron finials) and 18
+scrap-camp pieces (walls, a gate ajar, a road barricade, a palisade, an awning, a lean-to, barrels, crates, a spool table, a folding chair,
+a notice board, a lantern post, drums, sacks), with colour, normal and metallic-roughness textures. In `Assets/Props/Camp/FalistaPBR` and
+`ScrapPBR`, credited in their READMEs.
+* **At the Allotments now:** the awning over the store with crates and sacks under it, the watch's folding chair, two lantern posts along the
+  path to the gate (the game adds their light), the notice board inside the gate, a burn barrel there for cold nights, two drums by the water
+  barrel. The wheelbarrow moved to the end of the store: the camera sat in it when you dug the first bed.
+* **Colours:** the textures are near-white grime and wear; the colour is in the vertex colours, which `World/Models.cs` turns on. (I first
+  thought those colours were dark leftovers and left them off: everything came out white. Vertex colours are stored linear: 0.35 is a
+  normal mid rust on screen.)
+* **Import twice** after dropping in models with textures: Godot unpacks each texture into its own file, and those need their own pass.
+* Next for this pack: walls and sandbags to build yourself (with the workbench and the crate, D128); the other clans' camps.

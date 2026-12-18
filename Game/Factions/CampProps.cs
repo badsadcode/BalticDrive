@@ -132,7 +132,8 @@ public static class CampProps
     /// <summary>Starts loading every camp model on the loader's threads (on the way in, with the people's clothes).</summary>
     public static void Fetch()
     {
-        foreach (var f in new[] { "soup_tripod", "long_table", "camp_bench", "water_barrel_tap", "wheelbarrow", "saw_horse", "woodpile", "chopping_block", "vegetable_bed_frame", "rake", "garden_gate" }
+        foreach (var f in new[] { "ScrapPBR/scrap_tarp_awning", "ScrapPBR/scrap_pallet_crate_stack", "ScrapPBR/scrap_sack_pile", "ScrapPBR/scrap_drums_pair", "ScrapPBR/scrap_folding_chair",
+                     "ScrapPBR/scrap_notice_board", "ScrapPBR/scrap_burn_barrel_cold", "ScrapPBR/scrap_lantern_post", "soup_tripod", "long_table", "camp_bench", "water_barrel_tap", "wheelbarrow", "saw_horse", "woodpile", "chopping_block", "vegetable_bed_frame", "rake", "garden_gate" }
                      .Concat(Gnomes).Concat(PlantNames.Select(p => "plant_" + p)))
             if (HasModel(f)) ResourceLoader.LoadThreadedRequest(Folder + f + ".glb");
     }
@@ -244,16 +245,23 @@ public static class CampProps
             if (!Prop("water_barrel_tap", s.T * new Transform3D(new Basis(Vector3.Up, MathF.PI / 2), Vector3.Zero)))      // (its tap to the one who fills)
                 s.Post(Vector3.Zero, 0.30f, 0.30f, 0.95f, Blue, 14).Post(new Vector3(0, 0.93f, 0), 0.27f, 0.27f, 0.025f, new Color(0.12f, 0.17f, 0.20f), 14).Box(new Vector3(0.33f, 0.28f, 0), new Vector3(0.1f, 0.04f, 0.04f), Iron);
             Solid(new Vector3(0.6f, 0.95f, 0.6f), 0.47f); blocked.Add((x, z, 0.5f));
+            { var (dx, dz) = In(-7.4f, 4.4f); Stand(dx, dz, yaw + 0.4f); if (Prop("ScrapPBR/scrap_drums_pair")) blocked.Add((dx, dz, 0.8f)); }      // (two drums of rainwater, or worse)
             var (ux, uz) = In(-5.9f, 3.2f); uses.Barrel = new CampPlan.Spot(ux, uz, CampPlan.YawTo(x - ux, z - uz));
         }
         {
             var (x, z) = In(6.4f, 4.6f); Stand(x, z, yaw + 0.15f);
-            for (int i = 0; i < 5; i++) s.Box(new Vector3(-0.7f + i % 3 * 0.62f, 0.17f + i / 3 * 0.34f, i / 3 * 0.1f), new Vector3(0.56f, 0.32f, 0.42f), i % 2 == 0 ? Pale : Wood);
-            for (int i = 0; i < 8; i++) s.Ball(new Vector3(-0.85f + i % 4 * 0.13f, 0.37f, -0.1f + i / 4 * 0.14f), new Vector3(0.07f, 0.06f, 0.07f), i % 3 == 0 ? Orange : Leaf2, 6);
-            foreach (float e in new[] { -1.15f, 1.15f }) s.Box(new Vector3(e, 0.95f, -0.45f), new Vector3(0.06f, 1.9f, 0.06f), Dark).Box(new Vector3(e, 0.8f, 0.6f), new Vector3(0.06f, 1.6f, 0.06f), Dark);
-            s.Box(new Vector3(0, 1.75f, 0.08f), new Vector3(2.5f, 0.03f, 1.35f), new Color(0.22f, 0.36f, 0.26f), new Vector3(0.28f, 0, 0));
+            var facing = new Basis(Vector3.Up, MathF.PI);      // (the models' fronts toward whoever comes for something, D154)
+            if (!Prop("ScrapPBR/scrap_pallet_crate_stack", s.T * new Transform3D(facing, new Vector3(-0.5f, 0, 0.05f))))
+                for (int i = 0; i < 5; i++) s.Box(new Vector3(-0.7f + i % 3 * 0.62f, 0.17f + i / 3 * 0.34f, i / 3 * 0.1f), new Vector3(0.56f, 0.32f, 0.42f), i % 2 == 0 ? Pale : Wood);
+            if (!Prop("ScrapPBR/scrap_sack_pile", s.T * new Transform3D(facing.Rotated(Vector3.Up, 0.2f), new Vector3(0.62f, 0, 0.05f))))
+                for (int i = 0; i < 8; i++) s.Ball(new Vector3(-0.85f + i % 4 * 0.13f, 0.37f, -0.1f + i / 4 * 0.14f), new Vector3(0.07f, 0.06f, 0.07f), i % 3 == 0 ? Orange : Leaf2, 6);
+            if (!Prop("ScrapPBR/scrap_tarp_awning", s.T * new Transform3D(facing, Vector3.Zero)))
+            {
+                foreach (float e in new[] { -1.15f, 1.15f }) s.Box(new Vector3(e, 0.95f, -0.45f), new Vector3(0.06f, 1.9f, 0.06f), Dark).Box(new Vector3(e, 0.8f, 0.6f), new Vector3(0.06f, 1.6f, 0.06f), Dark);
+                s.Box(new Vector3(0, 1.75f, 0.08f), new Vector3(2.5f, 0.03f, 1.35f), new Color(0.22f, 0.36f, 0.26f), new Vector3(0.28f, 0, 0));
+            }
             Solid(new Vector3(2.0f, 0.8f, 0.6f), 0.4f); blocked.Add((x, z, 1.2f));
-            { var (wx, wz) = In(4.3f, 6.3f); Stand(wx, wz, yaw + 0.9f); if (Prop("wheelbarrow")) blocked.Add((wx, wz, 0.8f)); }
+            { var (wx, wz) = In(8.1f, 5.4f); Stand(wx, wz, yaw + 1.7f); if (!plan.Beds.Any(b => (b.X - wx) * (b.X - wx) + (b.Z - wz) * (b.Z - wz) < 3.6 * 3.6) && Prop("wheelbarrow")) blocked.Add((wx, wz, 0.8f)); }      // (not where somebody kneels to dig)
             var (ux, uz) = In(6.0f, 3.4f); uses.Store = new CampPlan.Spot(ux, uz, CampPlan.YawTo(x - ux, z - uz));
         }
         {
@@ -327,8 +335,15 @@ public static class CampProps
                 foreach (float e in new[] { -1.7f, 1.7f }) s.Box(new Vector3(e, 1.25f, 0), new Vector3(0.14f, 2.5f, 0.14f), Dark);
                 s.Box(new Vector3(0, 2.35f, 0), new Vector3(3.9f, 0.62f, 0.05f), Pale).Box(new Vector3(0, 2.69f, 0), new Vector3(4.0f, 0.06f, 0.16f), Dark);
             }
-            s.Box(new Vector3(2.45f, 0.45f, 0.55f), new Vector3(0.48f, 0.05f, 0.48f), Wood).Box(new Vector3(2.45f, 0.75f, 0.78f), new Vector3(0.48f, 0.55f, 0.05f), Wood);
-            foreach (float a in new[] { -0.2f, 0.2f }) foreach (float c in new[] { -0.2f, 0.2f }) s.Box(new Vector3(2.45f + a, 0.22f, 0.55f + c), new Vector3(0.05f, 0.44f, 0.05f), Dark);
+            // the watch's chair, facing out the way the watch looks
+            if (!Prop("ScrapPBR/scrap_folding_chair", s.T * new Transform3D(new Basis(Vector3.Up, MathF.PI), new Vector3(2.45f, 0, 0.6f))))
+            {
+                s.Box(new Vector3(2.45f, 0.45f, 0.55f), new Vector3(0.48f, 0.05f, 0.48f), Wood).Box(new Vector3(2.45f, 0.75f, 0.78f), new Vector3(0.48f, 0.55f, 0.05f), Wood);
+                foreach (float a in new[] { -0.2f, 0.2f }) foreach (float c in new[] { -0.2f, 0.2f }) s.Box(new Vector3(2.45f + a, 0.22f, 0.55f + c), new Vector3(0.05f, 0.44f, 0.05f), Dark);
+            }
+            // inside: the notice board (what convoys bring could go up on it one day) and a burn barrel for cold nights
+            { var nb = s.T * new Transform3D(new Basis(Vector3.Up, 0.15f), new Vector3(-2.7f, 0, 1.3f)); if (Prop("ScrapPBR/scrap_notice_board", nb)) blocked.Add((ox + nb.Origin.X, oz + nb.Origin.Z, 0.8f)); }
+            { var bb = s.T * new Transform3D(Basis.Identity, new Vector3(2.3f, 0, 2.0f)); if (Prop("ScrapPBR/scrap_burn_barrel_cold", bb)) blocked.Add((ox + bb.Origin.X, oz + bb.Origin.Z, 0.45f)); }
             Lamp(new Vector3(2.45f, 0.02f, 0.05f), 8);
             var at = s.T;
             foreach (float face in new[] { 0f, MathF.PI })
@@ -341,6 +356,23 @@ public static class CampProps
             var seat = at * new Vector3(2.45f, 0, 0.52f);
             uses.Watch = new CampPlan.Spot(ox + seat.X, oz + seat.Z, plan.Gate.Yaw);
             blocked.Add((ox + (at * new Vector3(-1.7f, 0, 0)).X, oz + (at * new Vector3(-1.7f, 0, 0)).Z, 0.3f)); blocked.Add((ox + (at * new Vector3(1.7f, 0, 0)).X, oz + (at * new Vector3(1.7f, 0, 0)).Z, 0.3f));
+        }
+
+        // lantern posts along the path to the gate, their light the game's own
+        {
+            float run = (float)Math.Sqrt((plan.Gate.X - ox) * (plan.Gate.X - ox) + (plan.Gate.Z - oz) * (plan.Gate.Z - oz));
+            float along = CampPlan.YawTo(plan.Gate.X - ox, plan.Gate.Z - oz);
+            foreach (var (k, side) in new[] { (0.4f, 1f), (0.75f, -1f) })
+            {
+                double px = ox + (plan.Gate.X - ox) * k, pz = oz + (plan.Gate.Z - oz) * k;
+                var (sx, sz) = CampPlan.Ahead(along - MathF.PI / 2, 1.7 * side);
+                Stand(px + sx, pz + sz, along + (side > 0 ? MathF.PI / 2 : -MathF.PI / 2) + MathF.PI);      // (its arm over the path)
+                if (run > 12 && Prop("ScrapPBR/scrap_lantern_post"))
+                {
+                    lights.Add((s.T * new Vector3(0, 1.62f, 0.42f), 9, new Color(1f, 0.76f, 0.50f), 1.4f, 1.1f, true));
+                    blocked.Add((px + sx, pz + sz, 0.25f));
+                }
+            }
         }
 
         // washing on a line between two posts

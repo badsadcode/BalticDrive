@@ -4,7 +4,9 @@ using Godot;
 namespace BalticDrive.World;
 
 /// <summary>Little models from a GLB (D152: the item and camp props). Their colours are vertex colours, and Godot's glTF importer leaves
-/// "use vertex colour" off, so everything came in white: switched on here, once per material (the materials are shared by every copy).</summary>
+/// "use vertex colour" off, so everything came in white: switched on here, once per material (the materials are shared by every copy).
+/// The PBR packs (FalistaPBR, ScrapPBR) need it too: their colour textures are near-white grime and wear, and the colour is in the
+/// vertex colours (stored linear, so they read darker in the file than they look).</summary>
 public static class Models
 {
     public static Node3D? Load(string path)
