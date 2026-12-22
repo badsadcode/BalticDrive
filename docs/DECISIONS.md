@@ -2562,4 +2562,5 @@ sedan, a full-size police car, an 80s van. Tested on a new car bench (`Game/Vehi
 * **Wrecks' wheels** sat about 17 cm up inside the body, since a frozen car never settles. They now stand where the model has them.
 * **The driver's eye and the headlights** come from the model's own parts when it has them (they were fixed for the pickup: in a 1.41 m sedan you
   looked out from above the roof). Models without those parts keep the old places.
+* **Replaced the same day:** daylight showed through the cabins. The three are exported again from BadMotors `41b21e2`, same recipes, closed inside.
 * Not tested: a real map, Forward+ rendering, how it feels to drive. The map packs aren't in git.
