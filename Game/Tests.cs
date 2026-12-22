@@ -1575,7 +1575,7 @@ public sealed class Tests
         if (At(19.8)) { inv.Close(); RestoreKnowledge(); return false; }
         return true;
     }
-    private bool _heat, _allot, _clanClock, _bodyWin, _itemFloor;
+    private bool _heat, _allot, _clanClock, _bodyWin, _itemFloor, _trial;
     private string? _woodBackup;
     private Power.Campfires.Fire? _fire;
     private Vector3 _fireSpot;
@@ -1600,6 +1600,31 @@ public sealed class Tests
                 return (x, z, t.Item1, t.Item2);
             }
         return null;
+    }
+
+    private double _trialT = -1;
+    private int _trialAt = -1;
+    /// <summary>--autotest=trialcars (D156): F11 through every car to try, where you stand: each settles, is photographed, pulls away for two
+    /// seconds and stops; then says how it stood and went.</summary>
+    private bool TrialCarsTest(double delta)
+    {
+        if (_trialT < 0) { if (_settledFor < 2 || _main.Car == null) return true; _trialT = 4.5; }
+        double before = _trialT; _trialT += delta;
+        bool At(double t) => before < t && _trialT >= t;
+        if (_main.Car is not { } c) return true;
+        if (At(1.5)) { Shot("trial_" + _trialAt + "_" + c.Model.GetFile().GetBaseName()); c.Autopilot = _ => (1, 0, 0); }
+        if (At(3.5))
+        {
+            int down = c.GetChildren().OfType<VehicleWheel3D>().Count(w => w.IsInContact());
+            Log.Info("Test", $"trialcars: {c.Model.GetFile()}: '{c.Spec.Id}', {c.Mass:0} kg, {down} wheels on the road, upright {c.GlobalBasis.Y.Y:0.00}, {c.Speed * 3.6f:0} km/h after 2 s, fuel {c.Fuel:0.0} of {c.Tank:0} L");
+            c.Autopilot = me => (0, me.Speed > 0.4f ? 1 : 0, 0);      // (held on, the brake reverses)
+        }
+        if (_trialT < 5.5 && _trialAt >= 0 || _trialT < 4.6 || _trialT < 14 && MathF.Abs(c.Speed) > 1) return true;      // (the quick ones take longer to stop)
+        if (++_trialAt > Main.TrialCars.Length) { Log.Info("Test", "trialcars: done"); return false; }
+        bool ok = _main.NextTrialCar();
+        if (!ok) Log.Error("Test", $"trialcars: no car {_trialAt}");
+        _trialT = 0;
+        return true;
     }
 
     private double _floorT = -1;
@@ -2091,6 +2116,7 @@ public sealed class Tests
         _gen = Main.Args.GetValueOrDefault("autotest", "").Contains("generator");
         _heat = Main.Args.GetValueOrDefault("autotest", "").Contains("heat");
         _allot = Main.Args.GetValueOrDefault("autotest", "").Contains("allotments");
+        _trial = Main.Args.GetValueOrDefault("autotest", "") == "trialcars";
         _itemFloor = Main.Args.GetValueOrDefault("autotest", "") == "itemfloor";
         _bodyWin = Main.Args.GetValueOrDefault("autotest", "").Contains("bodywindow");
         _clanClock = Main.Args.GetValueOrDefault("autotest", "").Contains("clanclock");
@@ -3727,6 +3753,11 @@ public sealed class Tests
         {
             if (HeatTest(delta)) return;
             _heat = false;
+        }
+        if (_trial)
+        {
+            if (TrialCarsTest(delta)) return;
+            _trial = false;
         }
         if (_itemFloor)
         {

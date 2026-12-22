@@ -978,6 +978,12 @@ public partial class Main : Node3D
 			GetViewport().SetInputAsHandled();
 			return;
 		}
+		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 } && !OnFoot && !Flying)      // the next car to try (D156)
+		{
+			NextTrialCar();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F9 } && _world != null)
 		{
 			// debug dump (D28): screenshot + everything about this spot, for bug reports

@@ -531,7 +531,7 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
             foreach (var mi in meshes)
             {
                 if (Array.IndexOf(wheelMesh, mi) >= 0 || mi == rearPair || mi.Mesh == null || rearFollow.Any(f => f.Mesh == mi)) continue;
-                if (mi.Name.ToString().StartsWith("Kit_")) continue;   // a light bar or roof rack is no taller cabin
+                if (mi.Name.ToString().StartsWith("Kit_") || mi.Name.ToString().StartsWith("Mirror_")) continue;   // a light bar or roof rack is no taller cabin, and an old car with one mirror left isn't heavier on that side (it pulled to it, D156)
                 var a = ToRoot(mi, car) * mi.GetAabb();
                 body = first ? a : body.Merge(a);
                 first = false;

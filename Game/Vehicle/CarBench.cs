@@ -68,7 +68,8 @@ public partial class CarBench : Node3D
         {
             var a = w.GetAabb(); // around its own pivot: the hub must be the middle
             bool left = w.Name.ToString().EndsWith("L"), front = w.Name.ToString()[6] == 'F';
-            Check(a.GetCenter().Length() < 0.03f && left == w.GlobalPosition.X > 0 && front == w.GlobalPosition.Z > 0, $"{n}/{w.Name}: hub in the middle, right corner ({w.GlobalPosition:0.00}, off by {a.GetCenter().Length() * 1000:0} mm)");
+            float off = new Vector2(a.GetCenter().Y, a.GetCenter().Z).Length();      // off the axle: how far out along it a wide tyre reaches doesn't matter
+            Check(off < 0.03f && left == w.GlobalPosition.X > 0 && front == w.GlobalPosition.Z > 0, $"{n}/{w.Name}: hub in the middle, right corner ({w.GlobalPosition:0.00}, off by {off * 1000:0} mm)");
         }
         foreach (var p in parts)
         {

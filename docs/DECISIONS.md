@@ -2564,3 +2564,16 @@ sedan, a full-size police car, an 80s van. Tested on a new car bench (`Game/Vehi
   looked out from above the roof). Models without those parts keep the old places.
 * **Replaced the same day:** daylight showed through the cabins. The three are exported again from BadMotors `41b21e2`, same recipes, closed inside.
 * Not tested: a real map, Forward+ rendering, how it feels to drive. The map packs aren't in git.
+
+## D156 — Six more cars to try, F11 (23 Dec; Tom: "BadMotor. Can we test a few cars?")
+The branch `badmotors-car-test` (D155) is in `main`. Six fresh exports from BadMotors stand beside its three: Maluch, Kanciak, Poldek, Nyska,
+Gazik and the wasteland Maluch; Kanciak and Gazik aged and dirty. Seed and settings of each in `Assets/Vehicles/README.md`.
+* **F11 at the wheel** swaps your car for the next one where it stands, as full a tank; after the ninth, your own again (`MainCars.cs`).
+* **How they drive** (`cars.json`): Kanciak and Poldek, Nyska and Gazik (all wheels) have settings of their own; the Maluch takes the one that
+  had waited for it since D98; the wasteland Maluch is a joke that does 0-50 in 2.2 s.
+* **A car that had lost a mirror pulled to one side** (2.5 m in 250): the body's box, and so the centre of mass, was fitted round the mirrors too.
+  They no longer count.
+* The bench measures a wheel's hub off its axle, not along it: a tractor tyre may stick out.
+* `--autotest=trialcars` drives all nine where you start. The bench passes for all six, on the road and as wrecks.
+* **Not yet:** the doors, hood and boot don't open in the game (they do on the bench), no repainting, no BadMotors cars parked in the streets
+  or as wrecks, no distant versions (BadMotors makes them), the lamps don't light up. Our own city traffic of Maluchs is the obvious next step.

@@ -3,6 +3,30 @@
   "default": "sedan",
   "cars": [
     {
+      "id": "kanciak", "name": "Kanciak and Poldek (D156)", "models": ["Kanciak", "Poldek"],
+      "mass": 1050, "power": 5800, "top_kmh": 150, "drive": "rear",
+      "grip": [1.6, 1.45], "steer": 0.6, "brakes": 38,
+      "suspension": 28, "damping": [2.5, 3.4], "com_y": 0.0, "antiroll": 0.95, "engine": "front", "tank": 45, "consumption": 9.5, "boot": 70, "boot_grid": [9, 7]
+    },
+    {
+      "id": "nyska", "name": "Nyska (D156)", "models": ["Nyska", "Zuczek"],
+      "mass": 1400, "power": 6200, "top_kmh": 110, "drive": "rear",
+      "grip": [1.5, 1.45], "steer": 0.55, "brakes": 45,
+      "suspension": 26, "damping": [2.6, 3.6], "com_y": 0.15, "antiroll": 1.2, "engine": "front", "tank": 55, "consumption": 14, "boot": 250, "boot_grid": [11, 13]
+    },
+    {
+      "id": "gazik", "name": "Gazik (D156)", "models": ["Gazik"],
+      "mass": 1550, "power": 9500, "top_kmh": 105, "drive": "all",
+      "grip": [1.6, 1.55], "steer": 0.55, "brakes": 48,
+      "suspension": 28, "damping": [2.7, 3.6], "com_y": 0.1, "antiroll": 1.15, "engine": "front", "tank": 78, "consumption": 16, "boot": 150, "boot_grid": [9, 8]
+    },
+    {
+      "id": "maluchx", "name": "Wasteland Maluch (D156)", "models": ["MaluchX"],
+      "mass": 850, "power": 6500, "top_kmh": 120, "drive": "all",
+      "grip": [1.65, 1.6], "steer": 0.6, "brakes": 32,
+      "suspension": 26, "damping": [2.5, 3.4], "com_y": 0.05, "antiroll": 1.2, "engine": "rear", "tank": 21, "consumption": 9, "boot": 25, "boot_grid": [6, 4]
+    },
+    {
       "id": "sedan", "name": "Sedan", "models": ["Sedan"],
       "mass": 1300, "power": 8500, "top_kmh": 180, "drive": "front",
       "grip": [1.75, 1.6], "steer": 0.6, "brakes": 45,
