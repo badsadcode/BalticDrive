@@ -66,6 +66,8 @@ godot --path . -- --map=mazowsze --views="68891:639700:60:0:-12;68891:639498:400
 * `--autotest=build` (add `--lang=pl` for Polish) — the four things you build: each placed with its ghost (red at the car first, then turned until it fits) and built with F; barricade boards cut only at the workbench; the crate opened and filled, half an hour of rain bottled, the barricade shot down; the containers file put back (D128).
 * `--autotest=takecar` — out of the car, take the nearest wreck if it runs (else why not), drive it, back to the old car (D99). With `--sb.wrecks.runners=1` every wreck runs.
 * Sandbox settings for any run: `--sandbox=apocalypse` (a preset from `GameData/sandbox.json`) or `--sb.loot.abundance=2` (one setting).
+* The car bench, no map needed (D155): `godot --headless --fixed-fps 60 --path . res://Game/Vehicle/CarBench.tscn -- --cars=a.glb,b.glb` checks car models from `Assets/Vehicles`
+  (names, hubs, hinges, tyres on the road, driving, braking, turning, standing as a wreck) and ends with the number of failures; with a screen and `--shots=DIR` it photographs them.
 * `--autotest=tip` — double lane changes at 50/70/90 km/h, full-lock turns, a handbrake turn: the worst roll and any flips (D97). `--grip=K` and `--antiroll=0` for tuning.
 * `--autotest=leads` — a lead to a guarded stash (D54): map, arrival, guards, stash, the next lead.
 * `--autotest=lean` — leaning left and right, first and third person (D55).

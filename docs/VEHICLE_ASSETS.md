@@ -59,6 +59,11 @@ A new car gets an entry whose `models` matches part of its file name (`small_cla
   leaves a hole, a broken window shows.
 * The paint is tinted per car; dirt and rust go over wrecks (D69).
 
+## What works today (D155)
+Wheels, body collision, glass names, the driver's eye (from `Seat_FL` and `Windshield`) and the headlights (from `Headlight_L/R`). **Not yet:** opening
+doors and lids (the models carry their hinges in the glTF extras, `noor.axis` and `noor.max`), repainting through `Paint`, removing the real parts
+in the workshop. Parts named `Kit_*` (light bar, roof rack) don't count for the collision boxes. Check a new car with the car bench (README, Tests).
+
 ## Noor Interchange
 The spec has the vehicle pivot rule and a `door` marker, but no vehicle part names (and `trunk` means a tree trunk
 there) and no `container` marker. Proposed for v0.6, not yet in the spec: parts `body`, `wheel`, `hood`, `boot`, `seat`,

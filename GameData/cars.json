@@ -9,6 +9,12 @@
       "suspension": 32, "damping": [2.8, 3.8], "com_y": 0.0, "antiroll": 1.0, "engine": "front", "tank": 50, "consumption": 8, "boot": 60, "boot_grid": [9, 6]
     },
     {
+      "id": "fullsize", "name": "Big old saloon", "models": ["Fullsize"],
+      "mass": 1850, "power": 11000, "top_kmh": 175, "drive": "rear",
+      "grip": [1.6, 1.5], "steer": 0.55, "brakes": 55,
+      "suspension": 26, "damping": [2.4, 3.4], "com_y": 0.0, "antiroll": 0.9, "engine": "front", "tank": 80, "consumption": 15, "boot": 90, "boot_grid": [11, 8]
+    },
+    {
       "id": "pickup", "name": "Pickup", "models": ["Pickup"],
       "mass": 1850, "power": 10500, "top_kmh": 160, "drive": "rear",
       "grip": [1.65, 1.5], "steer": 0.55, "brakes": 50,

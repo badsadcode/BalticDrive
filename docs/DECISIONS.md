@@ -2551,3 +2551,15 @@ a notice board, a lantern post, drums, sacks), with colour, normal and metallic-
   normal mid rust on screen.)
 * **Import twice** after dropping in models with textures: Godot unpacks each texture into its own file, and those need their own pass.
 * Next for this pack: walls and sandbags to build yourself (with the workbench and the crate, D128); the other clans' camps.
+
+## D155 — BadMotors cars tried in the game; wheels stand on the road (22 Dec, on the branch `badmotors-car-test`)
+Tom's car generator (`github.com/badsadcode/BadMotors`) exports GLBs that follow `VEHICLE_ASSETS.md`. Three are in `Assets/Vehicles` to try: a 70s
+sedan, a full-size police car, an 80s van. Tested on a new car bench (`Game/Vehicle/CarBench.tscn`), which runs the real `Car` on a flat road.
+* **Tyres sank 4 to 7 cm into the road, on every car, the pickup too.** It's Godot (4.7.2, `vehicle_body_3d.cpp`, `_ray_cast`): the ray starts a
+  wheel radius above the mount, but the hit is scaled as if it started at the mount. The drawn wheel ends up `radius × give / (rest + radius)` too
+  low. `Car` now lifts the drawn wheels by that, and mounts them for the springs' real sag instead of a fixed 8 cm. The bodies stand 4 to 7 cm
+  higher, as modelled; speeds, braking and roll came out the same. If Godot fixes this, the bench will show tyres above the road: remove `Sink`.
+* **Wrecks' wheels** sat about 17 cm up inside the body, since a frozen car never settles. They now stand where the model has them.
+* **The driver's eye and the headlights** come from the model's own parts when it has them (they were fixed for the pickup: in a 1.41 m sedan you
+  looked out from above the roof). Models without those parts keep the old places.
+* Not tested: a real map, Forward+ rendering, how it feels to drive. The map packs aren't in git.

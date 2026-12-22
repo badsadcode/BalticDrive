@@ -146,10 +146,13 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
         foreach (var mi in _model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
             string n = mi.Name.ToString().ToLowerInvariant();
-            if (n.Contains("glass") || n.Contains("wheel") || n.Contains("plate")) continue;
+            if (IsGlass(n) || n.Contains("wheel") || n.Contains("plate")) continue;
             mi.MaterialOverlay = m;
         }
     }
+
+    /// <summary>Glass by its mesh's name (lower case): Synty's *_Glass, or the names of docs/VEHICLE_ASSETS.md.</summary>
+    private static bool IsGlass(string name) => name.Contains("glass") || name.StartsWith("window") || name.StartsWith("windshield") || name.StartsWith("rearwindow");
 
     // ---- the workshop's ghost highlight (D68) ----------------------------------------------------------------------
     private readonly List<(MeshInstance3D Ghost, string Kind, int Wheel)> _ghosts = new();
@@ -224,7 +227,7 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
             string name = mi.Name.ToString().ToLowerInvariant();
             if (name.Contains("plate") || name.Contains("steer")) continue;
             int wheel = Array.FindIndex(_wheels, w => w != null && mi.GetParent() == w);
-            string kind = wheel >= 0 ? "wheel" : name.Contains("glass") ? "glass" : "body";
+            string kind = wheel >= 0 ? "wheel" : IsGlass(name) ? "glass" : "body";
             var g = new MeshInstance3D { Mesh = mi.Mesh, Skeleton = mi.Skeleton, MaterialOverride = new ShaderMaterial { Shader = _ghostShader },
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
             g.SetMeta("ghost", true);
@@ -317,6 +320,10 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
     /// <summary>A truck's rear wheel meshes (D101): each turns and bounces with a physics wheel (2, 3, or -1: the axle
     /// between them), offset to its own hub.</summary>
     private readonly List<(Node3D Holder, int Wheel, Vector3 Offset)> _followers = new();
+    /// <summary>The driver's eyes and the headlights, body space: from the model's Seat_FL, Windshield and Headlight_L/R
+    /// when it has them (docs/VEHICLE_ASSETS.md), else where the pickup has them.</summary>
+    private Vector3 _eye = new(-0.45f, 1.62f, -0.35f);
+    private readonly Vector3[] _lamps = { new(-0.75f, 0.95f, -2.55f), new(0.75f, 0.95f, -2.55f) };
     private Camera3D _cockpit = null!, _chase = null!;
     private readonly SpotLight3D[] _headlights = new SpotLight3D[2];
     private float _steer, _lookYaw, _lookPitch = DefaultPitch, _camYaw, _lookIdle = 99;
@@ -346,14 +353,14 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
         {
             var l = new SpotLight3D
             {
-                Position = new Vector3(i == 0 ? -0.75f : 0.75f, 0.95f, -2.55f), Rotation = new Vector3(-0.05f, 0, 0),
+                Position = _lamps[i], Rotation = new Vector3(-0.05f, 0, 0),
                 SpotRange = 90f, SpotAngle = 32f, LightEnergy = 10f, LightColor = new Color(1f, 0.93f, 0.8f),
                 ShadowEnabled = i == 0, Visible = false,
             };
             AddChild(l);
             _headlights[i] = l;
         }
-        _cockpit = new Camera3D { Position = new Vector3(-0.45f, 1.62f, -0.35f), Near = 0.05f, Far = 30000f, Fov = 72f };
+        _cockpit = new Camera3D { Position = _eye, Near = 0.05f, Far = 30000f, Fov = 72f };
         AddChild(_cockpit);
         _chase = new Camera3D { TopLevel = true, Near = 0.1f, Far = 30000f, Fov = 70f };
         AddChild(_chase);
@@ -524,10 +531,17 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
             foreach (var mi in meshes)
             {
                 if (Array.IndexOf(wheelMesh, mi) >= 0 || mi == rearPair || mi.Mesh == null || rearFollow.Any(f => f.Mesh == mi)) continue;
+                if (mi.Name.ToString().StartsWith("Kit_")) continue;   // a light bar or roof rack is no taller cabin
                 var a = ToRoot(mi, car) * mi.GetAabb();
                 body = first ? a : body.Merge(a);
                 first = false;
             }
+        // Where the driver looks from and the lamps shine, when the model says so.
+        Aabb? Part(string name) => meshes.Find(m => m.Name == name) is { Mesh: not null } m ? ToRoot(m, car!) * m.GetAabb() : null;
+        if (Part("Seat_FL") is { } seat && Part("Windshield") is { } screen)
+            _eye = turn * new Vector3(seat.GetCenter().X, Mathf.Lerp(screen.Position.Y, screen.End.Y, 0.6f), seat.GetCenter().Z);
+        for (int i = 0; i < 2; i++)
+            if (Part(i == 0 ? "Headlight_L" : "Headlight_R") is { } lamp) _lamps[i] = turn * new Vector3(lamp.GetCenter().X, lamp.GetCenter().Y, lamp.End.Z + 0.05f);
         // Lower part solid (bumpers to sills), upper part the cabin, narrower and shorter; in body space (nose -Z).
         var bc = turn * body.GetCenter();
         float low = MathF.Max(body.Position.Y, radius * 0.9f), mid = body.Position.Y + body.Size.Y * 0.55f, top = body.End.Y;
@@ -537,15 +551,19 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
         _bodyLength = body.Size.Z;
         _bodyCentre = bc; _bodyHalf = body.Size * 0.5f; _waist = mid; _wheelRadius = radius;   // for the parts (D67)
 
-        const float rest = 0.25f;
+        const float rest = RestLength;
+        // how far the springs give under the car's own weight: Godot's own figure, and what that really is (see Sink)
+        float sag = 9.8f / (4 * Spec.Suspension);
+        sag += Sink(sag, radius, rest);
+        _sag = sag;
         for (int i = 0; i < 4; i++)
         {
             bool front = i < 2;
             var p = turn * centres[i];
             var w = new VehicleWheel3D
             {
-                // the wheel hangs `rest` below its mount; mount it so the hub sits about where the model has it
-                Position = new Vector3(p.X, p.Y + rest - 0.08f, p.Z), UseAsSteering = front, UseAsTraction = front ? Spec.FrontDriven : Spec.RearDriven,
+                // the wheel hangs `rest` below its mount, less the sag; mount it so the hub sits where the model has it
+                Position = _mounts[i] = new Vector3(p.X, p.Y + rest - sag, p.Z), UseAsSteering = front, UseAsTraction = front ? Spec.FrontDriven : Spec.RearDriven,
                 WheelRadius = radius, WheelRestLength = rest, SuspensionTravel = 0.22f,
                 SuspensionStiffness = Spec.Suspension, SuspensionMaxForce = 16f * Spec.Mass,
                 DampingCompression = Spec.DampCompression, DampingRelaxation = Spec.DampRebound,
@@ -557,7 +575,7 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
         if (car == null || !found) return;
         // Move the wheel meshes onto the physics wheels, hub on the pivot.
         for (int i = 0; i < 4; i++)
-            if (wheelMesh[i] is { } mi) Reparent(mi, _wheels[i], centres[i]);
+            if (wheelMesh[i] is { } mi) { Reparent(mi, _wheels[i], centres[i]); _wheelMeshes[i] = mi; _wheelMeshAt[i] = mi.Transform; }
         if (rearPair != null) Reparent(rearPair, _rearAxle, new Vector3(0, centres[2].Y, centres[2].Z));
         // a truck's rear axles: each mesh on a holder that turns with the physics wheel, at its own hub
         foreach (var (mi, c, axle, side) in rearFollow)
@@ -579,6 +597,37 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
             // model space → turned body space, shifted so the hub sits on the pivot
             mi.Transform = new Transform3D(turn, -(turn * hub)) * toRoot;
         }
+    }
+
+    private const float RestLength = 0.25f;
+    private readonly Vector3[] _mounts = new Vector3[4];
+    private readonly Transform3D[] _wheelMeshAt = new Transform3D[4];
+    private readonly MeshInstance3D?[] _wheelMeshes = new MeshInstance3D?[4];
+
+    /// <summary>
+    /// How far too low Godot draws a wheel whose spring it reports as compressed by <paramref name="give"/>.
+    /// VehicleBody3D casts its ray from a radius above the mount but scales the hit as if it started at the mount
+    /// (vehicle_body_3d.cpp, _ray_cast, 4.7.2), so a loaded wheel sinks into the road: 4 to 7 cm for our cars.
+    /// </summary>
+    private static float Sink(float give, float radius, float rest) => MathF.Max(0, give) * radius / (rest + radius);
+
+    private float _sag;   // how far the springs give under the car's own weight
+
+    /// <summary>The correction for one wheel now, metres up in body space (none in the air: nothing is compressed).
+    /// A frozen car (a wreck, D69) never settles: its wheels would stay up at their mounts, inside the body.</summary>
+    private float WheelLift(int i)
+    {
+        var w = _wheels[i];
+        if (Freeze) return _mounts[i].Y - (RestLength - _sag) - w.Position.Y;
+        return !w.IsInContact() ? 0 : Sink(w.WheelRestLength - (_mounts[i].Y - w.Position.Y), w.WheelRadius, w.WheelRestLength);
+    }
+
+    /// <summary>Puts the drawn wheels on the road (see <see cref="Sink"/>); the physics wheels stay as they are.</summary>
+    private void PlaceWheelMeshes()
+    {
+        for (int i = 0; i < 4; i++)
+            if (_wheelMeshes[i] is { } m)
+                m.Transform = _wheelMeshAt[i] with { Origin = _wheelMeshAt[i].Origin + _wheels[i].Basis.Inverse() * new Vector3(0, WheelLift(i), 0) };
     }
 
     public void SetLights(bool on)
@@ -810,9 +859,11 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
     {
         float dt = (float)delta;
         var rl = _wheels[2].Transform; var rr = _wheels[3].Transform;
+        rl.Origin += new Vector3(0, WheelLift(2), 0); rr.Origin += new Vector3(0, WheelLift(3), 0);
+        PlaceWheelMeshes();
         _rearAxle.Transform = new Transform3D(rl.Basis, (rl.Origin + rr.Origin) * 0.5f);
         foreach (var (h, i, off) in _followers)
-            h.Transform = i < 0 ? new Transform3D(rl.Basis, (rl.Origin + rr.Origin) * 0.5f + off) : new Transform3D(_wheels[i].Transform.Basis, _wheels[i].Transform.Origin + off);
+            h.Transform = i < 0 ? new Transform3D(rl.Basis, (rl.Origin + rr.Origin) * 0.5f + off) : new Transform3D(_wheels[i].Transform.Basis, (i == 2 ? rl : rr).Origin + off);
         _lookIdle += dt;
         if (Driving && _lookIdle > 1.5f && MathF.Abs(Speed) > 3f)
         {
