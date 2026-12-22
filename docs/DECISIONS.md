@@ -2577,3 +2577,10 @@ Gazik and the wasteland Maluch; Kanciak and Gazik aged and dirty. Seed and setti
 * `--autotest=trialcars` drives all nine where you start. The bench passes for all six, on the road and as wrecks.
 * **Not yet:** the doors, hood and boot don't open in the game (they do on the bench), no repainting, no BadMotors cars parked in the streets
   or as wrecks, no distant versions (BadMotors makes them), the lamps don't light up. Our own city traffic of Maluchs is the obvious next step.
+
+## D157 — BadMotors cars 15 % bigger; Shift+F11 tries other sizes (23 Dec; Tom: "a little bit bigger, not sure how much")
+BadMotors makes cars true to life (Kanciak 4.35 x 1.72 x 1.44 m). The Synty cars are 15 to 20 % bigger than life (the sedan 5.18 x 2.17 x 1.64),
+and so the honest ones looked like toys beside them and our people. At 115 % the Kanciak is 5.00 x 1.98 x 1.66.
+* `model_scale` in `cars.json`, by the start of the file name; applied before anything is measured, so wheels, collision, seat and lamps follow.
+  The files stay true to life. Weight and power don't change with size.
+* **Shift+F11** goes through 100 to 130 % on the spot, for all BadMotors cars until the game is closed. When Tom has chosen, the number goes in the file.

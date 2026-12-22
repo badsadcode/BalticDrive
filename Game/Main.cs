@@ -980,7 +980,7 @@ public partial class Main : Node3D
 		}
 		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 } && !OnFoot && !Flying)      // the next car to try (D156)
 		{
-			NextTrialCar();
+			if (e is InputEventKey { ShiftPressed: true }) NextCarSize(); else NextTrialCar();
 			GetViewport().SetInputAsHandled();
 			return;
 		}

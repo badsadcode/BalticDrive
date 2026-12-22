@@ -113,7 +113,7 @@ public partial class CarBench : Node3D
                         var m = w.GetChildren().OfType<MeshInstance3D>().FirstOrDefault();
                         if (m == null) { Check(r.Name.Contains("Pickup") && w.Position.Z > 0, $"{r.Name}: a physics wheel has no mesh"); continue; }
                         // from the hub: the box round a wheel that has rolled a little is bigger than the wheel
-                        float bottom = Middle(m).Y - m.GetAabb().Size.Y * 0.5f;
+                        float bottom = Middle(m).Y - m.GetAabb().Size.Y * m.GlobalBasis.Y.Length() * 0.5f;
                         Check(w.IsInContact() && MathF.Abs(bottom) < 0.03f, $"{r.Name}/{m.Name}: stands on the road (tyre bottom at {bottom * 100:0.0} cm; physics: contact at {w.GetContactPoint().Y * 100:0.0} cm, hub {w.GlobalPosition.Y * 100:0.0} cm, radius {w.WheelRadius * 100:0.0} cm)");
                     }
                     Check(c.Rotation.Length() - MathF.Abs(c.Rotation.Y) < 0.03f, $"{r.Name}: sits level (pitch {Mathf.RadToDeg(c.Rotation.X):0.0}, roll {Mathf.RadToDeg(c.Rotation.Z):0.0} degrees), {c.Spec.Id}, {c.Mass:0} kg, origin {c.Position.Y * 100:0.0} cm up");
@@ -124,7 +124,7 @@ public partial class CarBench : Node3D
             }
             if (phase == 1) foreach (var (name, c) in _wrecks) foreach (var w in c.GetChildren().OfType<VehicleWheel3D>())
                 if (w.GetChildren().OfType<MeshInstance3D>().FirstOrDefault() is { } m)
-                { float b = Middle(m).Y - m.GetAabb().Size.Y * 0.5f; Check(MathF.Abs(b) < 0.03f, $"{name}/{m.Name} on a wreck: tyre bottom at {b * 100:0.0} cm"); }
+                { float b = Middle(m).Y - m.GetAabb().Size.Y * m.GlobalBasis.Y.Length() * 0.5f; Check(MathF.Abs(b) < 0.03f, $"{name}/{m.Name} on a wreck: tyre bottom at {b * 100:0.0} cm"); }
             _phase = phase;
             if (phase == 4) { GD.Print($"[Bench] {_failed} failed"); GetTree().Quit(_failed); }
         }

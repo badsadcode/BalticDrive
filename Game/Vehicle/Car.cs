@@ -452,6 +452,7 @@ public partial class Car : VehicleBody3D, OnFoot.IHittable
         else
         {
             _model.AddChild(car);
+            car.Scale *= CarSpec.ModelScale(Model);      // before anything is measured on it: wheels, body, seat and lamps follow (D157)
             foreach (var n in car.FindChildren("*", "CollisionObject3D", true, false)) n.Free();
         }
 

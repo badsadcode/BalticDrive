@@ -38,6 +38,19 @@ public sealed record CarSpec(string Id, string Name, float Mass, float Power, fl
         return Scaled(_default ?? Fallback);
     }
 
+    private static readonly List<(string Start, float Scale)> _scales = new();
+    /// <summary>A size to try instead of the one in cars.json (Shift+F11, D157); null: as the file says.</summary>
+    public static float? TryScale;
+
+    /// <summary>How much bigger than its file a model is drawn and driven (cars.json "model_scale", D157).</summary>
+    public static float ModelScale(string modelPath)
+    {
+        Load();
+        foreach (var (start, scale) in _scales)
+            if (modelPath.GetFile().StartsWith(start, StringComparison.OrdinalIgnoreCase)) return TryScale ?? scale;
+        return 1f;
+    }
+
     public static CarSpec ById(string id)
     {
         Load();
@@ -60,6 +73,8 @@ public sealed record CarSpec(string Id, string Name, float Mass, float Power, fl
         {
             using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(DataPath));
             string def = doc.RootElement.TryGetProperty("default", out var d) ? d.GetString() ?? "" : "";
+            if (doc.RootElement.TryGetProperty("model_scale", out var ms0))
+                foreach (var s in ms0.EnumerateObject()) _scales.Add((s.Name, (float)s.Value.GetDouble()));
             foreach (var c in doc.RootElement.GetProperty("cars").EnumerateArray())
             {
                 float F(string k, float fallback) => c.TryGetProperty(k, out var v) ? (float)v.GetDouble() : fallback;

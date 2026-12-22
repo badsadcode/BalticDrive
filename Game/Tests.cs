@@ -1620,7 +1620,10 @@ public sealed class Tests
             c.Autopilot = me => (0, me.Speed > 0.4f ? 1 : 0, 0);      // (held on, the brake reverses)
         }
         if (_trialT < 5.5 && _trialAt >= 0 || _trialT < 4.6 || _trialT < 14 && MathF.Abs(c.Speed) > 1) return true;      // (the quick ones take longer to stop)
-        if (++_trialAt > Main.TrialCars.Length) { Log.Info("Test", "trialcars: done"); return false; }
+        if (++_trialAt == 1)
+            foreach (var want in new[] { 1.2f, 1.25f, 1.3f, 1f, 1.05f, 1.1f, 1.15f })      // Shift+F11 all the way round (D157)
+                if (!_main.NextCarSize() || MathF.Abs(Vehicle.CarSpec.ModelScale(_main.Car!.Model) - want) > 0.001f) Log.Error("Test", $"trialcars: size {Vehicle.CarSpec.ModelScale(_main.Car!.Model)}, not {want}");
+        if (_trialAt > Main.TrialCars.Length) { Log.Info("Test", "trialcars: done"); return false; }
         bool ok = _main.NextTrialCar();
         if (!ok) Log.Error("Test", $"trialcars: no car {_trialAt}");
         _trialT = 0;
