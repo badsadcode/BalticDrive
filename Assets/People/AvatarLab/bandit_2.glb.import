@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://55uouleb80g6"
-path="res://.godot/imported/wanderer_realistic.glb-3a432dcdfb849eefb06c1f5426a149ba.scn"
+uid="uid://dwmoeavq1vtod"
+path="res://.godot/imported/bandit_2.glb-9b4727bafc2307a1477ac680b5275804.scn"
 
 [deps]
 
-source_file="res://Assets/People/AvatarLab/wanderer_realistic.glb"
-dest_files=["res://.godot/imported/wanderer_realistic.glb-3a432dcdfb849eefb06c1f5426a149ba.scn"]
+source_file="res://Assets/People/AvatarLab/bandit_2.glb"
+dest_files=["res://.godot/imported/bandit_2.glb-9b4727bafc2307a1477ac680b5275804.scn"]
 
 [params]
 

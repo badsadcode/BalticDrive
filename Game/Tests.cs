@@ -1673,7 +1673,22 @@ public sealed class Tests
                 if (At(3.5)) Shot("row");
                 if (At(4)) { _main.ToggleFreeCamera(); _main.Camera.GlobalPosition = w.GlobalPosition + fwd * 3.4f - right * 2.4f + Vector3.Up * 1.5f; _main.Camera.LookAt(w.GlobalPosition + fwd * 5.5f - right * 2.4f + Vector3.Up * 1.0f); }
                 if (At(5)) { Shot("row_left"); _main.Camera.GlobalPosition += right * 3.6f; }
-                if (At(6)) { Shot("row_right"); _main.ToggleFreeCamera(); foreach (var n in _gearRow) n.QueueFree(); }
+                if (At(6))
+                {
+                    Shot("row_right"); _main.Camera.GlobalPosition -= right * 1.2f + fwd * 0.8f;
+                    foreach (var n in _gearRow) n.QueueFree();
+                    _gearRow.Clear();
+                    for (int i = 0; i < BalticDrive.OnFoot.Bandit.Looks.Length; i++)      // the bandits' looks (D159)
+                    {
+                        var n = new Node3D(); _main.AddChild(n); _gearRow.Add(n);
+                        var at = w.GlobalPosition + fwd * 5.5f + right * ((i - 3.5f) * 0.9f);
+                        var (x, _, z) = WorldOrigin.ToWorld(at);
+                        n.GlobalPosition = at with { Y = _main.World!.Height(x, z) };
+                        n.Rotation = new Vector3(0, w.Yaw + MathF.PI, 0);
+                        if (BalticDrive.OnFoot.CharacterRig.BuildPerson(n, BalticDrive.OnFoot.Bandit.Looks[i]).Skel == null) Log.Error("Test", $"trialgear: look {i} didn't load");
+                    }
+                }
+                if (At(6.8)) { Shot("row_bandits"); _main.ToggleFreeCamera(); foreach (var n in _gearRow) n.QueueFree(); }
                 if (At(7)) { if (!_main.OnFoot) _main.ToggleOnFoot(); }
                 if (At(7.3)) { w.GlobalPosition += fwd * 9 + Vector3.Up * 0.3f; _gearPart = 1; Next(); }
                 return true;

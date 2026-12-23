@@ -2599,3 +2599,11 @@ and so the honest ones looked like toys beside them and our people. At 115 % the
   carrying or talking clips were taken along yet, which the Allotments' people need. Nothing is mixed and matched: clothes are baked into one mesh.
 * `--autotest=trialgear` shows it all, in pictures.
 * **Tom to choose:** chunky or realistic people; whether they replace BadCharacters for bandits and camps, and the guns BadGun's.
+
+## D159 — Bandits are AvatarLab's chunky people (23 Dec; Tom: "for sure NO REALISTIC DUDES or DUDETTES. Chunkies RULE")
+* All people are chunky; the realistic wanderer is out of the game. The choice D158 left open about style is settled; the guns' one isn't.
+* Bandits: five of AvatarLab's bandits and three raiders instead of BadCharacters' eight brick ones (D129), always, not only while trying bodies.
+  No traders, scientists or rookies among them: those are for camps, where a friendly face should not look like the one shooting at you.
+* All fourteen exported again from AvatarLab b7e1d46, which fixes the chunky necklines. The brick bandits' files stay: the `people` self-test uses them.
+* The player and the Allotments' people are still brick. AvatarLab now has jobs and emergency services too, for camps.
+* Correction to D158: NoorArmory's "Clear glass" option exists, but only reflex sights' panes use it; telescopic scopes stay solid with it on (checked).

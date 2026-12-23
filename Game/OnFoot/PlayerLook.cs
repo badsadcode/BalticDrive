@@ -103,7 +103,7 @@ public sealed class PlayerLook
     // ---- AvatarLab's people, to try (D158) --------------------------------------------------------------------------
 
     public const string AvatarFolder = "res://Assets/People/AvatarLab/";
-    public static readonly string[] Avatars = { "rookie", "wanderer", "veteran", "bandit", "scientist", "trader", "raider", "survivor", "wanderer_realistic" };
+    public static readonly string[] Avatars = { "rookie", "wanderer", "veteran", "bandit", "scientist", "trader", "raider", "survivor" };
     /// <summary>One of <see cref="Avatars"/> to be for now, instead of your own look; null: yourself. Not saved.</summary>
     public static string? Trying;
     public static string AvatarPath(string name) => AvatarFolder + name + ".glb";

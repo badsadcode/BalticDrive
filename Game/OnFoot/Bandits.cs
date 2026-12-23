@@ -32,9 +32,8 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     public Vector3 Home;
     /// <summary>The lead whose stash this one guards (D54), 0 for none.</summary>
     public int Guarding;
-    /// <summary>Synty City characters in everyday clothes (not the police one: a bandit in uniform would mislead).</summary>
-    /// <summary>Their bodies (D129, Tom: "brick"): BadCharacters people, survivors and raiders, in git with the game.</summary>
-    public static readonly string[] Looks = Enumerable.Range(1, 8).Select(i => $"res://Assets/People/Bandits/bandit_{i}.glb").ToArray();
+    /// <summary>Their bodies: AvatarLab's bandits and raiders in its chunky style (D159, Tom: "Chunkies RULE"; before that brick, D129).</summary>
+    public static readonly string[] Looks = new[] { "bandit", "bandit_2", "bandit_3", "bandit_4", "bandit_5", "raider", "raider_2", "raider_3" }.Select(PlayerLook.AvatarPath).ToArray();
 
     private readonly BanditField _field;
     private readonly Random _rng;
@@ -62,7 +61,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     {
         _field = field;
         _rng = new Random(seed);
-        // while you try AvatarLab's people, the bandits are some of them, with NoorArmory's guns (D158)
+        // while you try AvatarLab's people, the bandits have NoorArmory's guns (D158)
         Gun = PlayerLook.Trying != null && WeaponDef.Trials.Where(t => t.Id == gun.Id).ToArray() is { Length: > 0 } g ? g[_rng.Next(g.Length)] : gun;
         Name = "Bandit";
     }
@@ -77,8 +76,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.33f, Height = 1.8f }, Position = new Vector3(0, 0.9f, 0) });
         _model = new Node3D { Name = "Model" };
         AddChild(_model);
-        var (skel, tree) = CharacterRig.BuildPerson(_model, PlayerLook.Trying != null
-            ? PlayerLook.AvatarPath(PlayerLook.Avatars[_rng.Next(PlayerLook.Avatars.Length)]) : Looks[_rng.Next(Looks.Length)]);
+        var (skel, tree) = CharacterRig.BuildPerson(_model, Looks[_rng.Next(Looks.Length)]);
         _tree = tree;
         _skel = skel;
         _headBone = skel?.FindBone("Head") ?? -1;
