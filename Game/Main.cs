@@ -984,6 +984,12 @@ public partial class Main : Node3D
 			GetViewport().SetInputAsHandled();
 			return;
 		}
+		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 } && OnFoot && !Flying)      // the next gun or body to try (D158)
+		{
+			if (e is InputEventKey { ShiftPressed: true }) NextTrialBody(); else NextTrialGun();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F9 } && _world != null)
 		{
 			// debug dump (D28): screenshot + everything about this spot, for bug reports

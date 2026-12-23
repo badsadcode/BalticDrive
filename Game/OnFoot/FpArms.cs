@@ -33,7 +33,7 @@ public sealed partial class FpArms : Node3D
         // the player's own body and sleeves (D137): the same look as in third person
         var holder = new Node3D { Name = "Body" };
         AddChild(holder);
-        var (skel, tree) = PlayerLook.Current.Build(holder);
+        var (skel, tree) = PlayerLook.BuildCurrent(holder);
         if (skel == null) return;
         if (tree != null) tree.Active = false;   // posed by the arm IK alone
         foreach (var mi in skel.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
@@ -41,14 +41,15 @@ public sealed partial class FpArms : Node3D
             mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             // only the forearms and hands (Shaders/FpArms.gdshader): the brick body's shoulders and hood rose in front of
             // the eye when aiming
-            var keep = new int[] { -1, -1, -1, -1 };
-            int k = 0;
+            var keep = new int[4];      // a bit per bind
             if (mi.Skin is { } skin)
-                for (int bind = 0; bind < skin.GetBindCount() && k < 4; bind++)
+                for (int bind = 0; bind < skin.GetBindCount() && bind < 128; bind++)
                 {
                     string bone = skin.GetBindName(bind);
                     if (string.IsNullOrEmpty(bone) && skin.GetBindBone(bind) >= 0) bone = skel.GetBoneName(skin.GetBindBone(bind));
-                    if (bone is "LeftLowerArm" or "RightLowerArm" or "LeftHand" or "RightHand") keep[k++] = bind;
+                    // and what hangs on them: AvatarLab's people have fingers (D158)
+                    for (int b = skel.FindBone(bone); b >= 0; b = skel.GetBoneParent(b))
+                        if (skel.GetBoneName(b) is "LeftLowerArm" or "RightLowerArm") { keep[bind / 32] |= 1 << (bind % 32); break; }
                 }
             for (int sf = 0; sf < mi.GetSurfaceOverrideMaterialCount(); sf++)
             {
@@ -68,9 +69,14 @@ public sealed partial class FpArms : Node3D
         _right = new ArmIk(skel, "Right") { HandScale = HandScale };
         _left = new ArmIk(skel, "Left") { HandScale = HandScale };
         // the brick body's forearms (and hoodie sleeves) are thick boxes; this close to the eye they filled the view:
-        // slimmer in first person only (with identity rests the arm runs along x, so y and z are its thickness)
-        foreach (var b in new[] { "LeftLowerArm", "RightLowerArm" })
-            if (skel.FindBone(b) is var i and >= 0) skel.SetBonePoseScale(i, new Vector3(1f, ArmThickness, ArmThickness));
+        // slimmer in first person only, never shorter: AvatarLab's arm bones run along another axis than BadCharacters' (D158)
+        foreach (var side in new[] { "Left", "Right" })
+            if (skel.FindBone(side + "LowerArm") is var i and >= 0 && skel.FindBone(side + "Hand") is var h and >= 0)
+            {
+                var thin = Vector3.One * ArmThickness;
+                thin[(int)skel.GetBoneRest(h).Origin.Abs().MaxAxisIndex()] = 1f;
+                skel.SetBonePoseScale(i, thin);
+            }
         // seen from inside the head: no head, no legs
         foreach (var b in new[] { "Head", "LeftUpperLeg", "RightUpperLeg" })
             if (skel.FindBone(b) is var i and >= 0) skel.SetBonePoseScale(i, Vector3.One * 0.001f);

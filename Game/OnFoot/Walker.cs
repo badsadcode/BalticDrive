@@ -262,7 +262,7 @@ public partial class Walker : CharacterBody3D, IHittable
     private void BuildModel()
     {
         // the player's own BadCharacters body and clothes (D137, the survivor screen), with its own clips
-        var (skel, tree) = PlayerLook.Current.Build(_model);
+        var (skel, tree) = PlayerLook.BuildCurrent(_model);
         _tree = tree;
         _skel = skel;
         if (skel != null)

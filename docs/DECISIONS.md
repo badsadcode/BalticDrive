@@ -2584,3 +2584,18 @@ and so the honest ones looked like toys beside them and our people. At 115 % the
 * `model_scale` in `cars.json`, by the start of the file name; applied before anything is measured, so wheels, collision, seat and lamps follow.
   The files stay true to life. Weight and power don't change with size.
 * **Shift+F11** goes through 100 to 130 % on the spot, for all BadMotors cars until the game is closed. When Tom has chosen, the number goes in the file.
+
+## D158 — NoorArmory's guns and AvatarLab's people to try, F11 on foot (23 Dec; Tom: "we are the test polygon. We need to test our two new creations")
+* **F11 on foot**: the next of nine NoorArmory guns. Each borrows the rounds, sounds and handling of one of our three. **Shift+F11**: you become the
+  next of nine AvatarLab people (not saved); while you are one, new bandits (B) are made of both generators too. READMEs beside the models.
+* **What fitted at once:** gun origin at the grip, +Z to the muzzle, named anchors for the muzzle, sights and second hand; the people's Unity bone
+  names, so the hands' IK, the ragdoll, flinching and get-ups work unchanged. Clips are renamed and retimed on export; crouching, backward and
+  sideways steps are at most 1.8 times as fast as made, so there the feet slide a little.
+* **Changed in the game:** first-person arms keep fingers (a bit mask of bones, not four), and thin the forearm across its own axis (it was fixed
+  to x, which made AvatarLab's arms half as long and the hand miss the gun). A gun without clips of its own is moved by code again, as before D130.
+* **For NoorArmory:** scopes have a solid lens, so you can't aim through one (the scrap rifle is exported without). No Fire/Reload/Cycle clips.
+  The revolver's cylinder and the hammers and triggers are apart but nothing turns them here. Our revolver still holds 8, like the pistol it borrows.
+* **For AvatarLab:** 4 to 5 MB a person, 16 clips in each; a crowd needs one shared clip file and distant versions (it can export both). No sitting,
+  carrying or talking clips were taken along yet, which the Allotments' people need. Nothing is mixed and matched: clothes are baked into one mesh.
+* `--autotest=trialgear` shows it all, in pictures.
+* **Tom to choose:** chunky or realistic people; whether they replace BadCharacters for bandits and camps, and the guns BadGun's.

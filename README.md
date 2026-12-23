@@ -67,6 +67,7 @@ godot --path . -- --map=mazowsze --views="68891:639700:60:0:-12;68891:639498:400
 * `--autotest=takecar` — out of the car, take the nearest wreck if it runs (else why not), drive it, back to the old car (D99). With `--sb.wrecks.runners=1` every wreck runs.
 * Sandbox settings for any run: `--sandbox=apocalypse` (a preset from `GameData/sandbox.json`) or `--sb.loot.abundance=2` (one setting).
 * `--autotest=trialcars` — F11 through every BadMotors car where you start: each settles, is photographed, pulls away and stops (D156).
+* `--autotest=trialgear` — on foot: AvatarLab's people in a row, NoorArmory's guns (hip, sights, shot, reload), the bodies with guns, bandits made of both (D158).
 * The car bench, no map needed (D155): `godot --headless --fixed-fps 60 --path . res://Game/Vehicle/CarBench.tscn -- --cars=a.glb,b.glb` checks car models from `Assets/Vehicles`
   (names, hubs, hinges, tyres on the road, driving, braking, turning, standing as a wreck) and ends with the number of failures; with a screen and `--shots=DIR` it photographs them.
 * `--autotest=tip` — double lane changes at 50/70/90 km/h, full-lock turns, a handbrake turn: the worst roll and any flips (D97). `--grip=K` and `--antiroll=0` for tuning.

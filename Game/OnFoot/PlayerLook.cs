@@ -100,6 +100,18 @@ public sealed class PlayerLook
 
     // ---- building ---------------------------------------------------------------------------------------------------
 
+    // ---- AvatarLab's people, to try (D158) --------------------------------------------------------------------------
+
+    public const string AvatarFolder = "res://Assets/People/AvatarLab/";
+    public static readonly string[] Avatars = { "rookie", "wanderer", "veteran", "bandit", "scientist", "trader", "raider", "survivor", "wanderer_realistic" };
+    /// <summary>One of <see cref="Avatars"/> to be for now, instead of your own look; null: yourself. Not saved.</summary>
+    public static string? Trying;
+    public static string AvatarPath(string name) => AvatarFolder + name + ".glb";
+
+    /// <summary>You as you are now: the avatar being tried, or your own look.</summary>
+    public static (Skeleton3D? Skel, AnimationTree? Tree) BuildCurrent(Node3D model) =>
+        Trying is { } t && ResourceLoader.Exists(AvatarPath(t)) ? CharacterRig.BuildPerson(model, AvatarPath(t)) : Current.Build(model);
+
     /// <summary>The body with this look under <paramref name="model"/>: skeleton and the locomotion tree (CharacterRig).</summary>
     public (Skeleton3D? Skel, AnimationTree? Tree) Build(Node3D model)
     {

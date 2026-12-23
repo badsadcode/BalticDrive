@@ -36,3 +36,9 @@ Desktop.ini
 
 # drops from Tom, like data/inbox: never in git (D152)
 /Inbox/
+
+# textures Godot unpacks from these models on import; the GLBs hold them (D158)
+/Assets/Guns/Armory/*.png
+/Assets/Guns/Armory/*.png.import
+/Assets/People/AvatarLab/*.png
+/Assets/People/AvatarLab/*.png.import

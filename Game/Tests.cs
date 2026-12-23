@@ -1575,7 +1575,7 @@ public sealed class Tests
         if (At(19.8)) { inv.Close(); RestoreKnowledge(); return false; }
         return true;
     }
-    private bool _heat, _allot, _clanClock, _bodyWin, _itemFloor, _trial;
+    private bool _heat, _allot, _clanClock, _bodyWin, _itemFloor, _trial, _gear;
     private string? _woodBackup;
     private Power.Campfires.Fire? _fire;
     private Vector3 _fireSpot;
@@ -1629,6 +1629,103 @@ public sealed class Tests
         _trialT = 0;
         return true;
     }
+
+    private double _gearT = -1, _gearFrom;
+    private int _gearAt = -1, _gearPart;
+    private readonly List<Node3D> _gearRow = new();
+    /// <summary>--autotest=trialgear (D158): AvatarLab's people in a row; F11 through NoorArmory's guns (hip, sights, a shot, a reload);
+    /// Shift+F11 through the bodies (standing, walking, first person, all with a gun); then bandits made of both, one shot dead.</summary>
+    private bool TrialGearTest(double delta)
+    {
+        if (_gearT < 0)
+        {
+            if (_settledFor < 2 || _main.Car == null) return true;
+            _gearT = 0; _main.ToggleOnFoot(); return true;
+        }
+        var w = _main.Walker!; var g = w.Guns;
+        double before = _gearT - _gearFrom; _gearT += delta;
+        double t = _gearT - _gearFrom;
+        bool At(double x) => before < x && t >= x;
+        void Next() { _gearAt++; _gearFrom = _gearT; }
+        var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw)); var right = fwd.Cross(Vector3.Up);
+        switch (_gearPart)
+        {
+            case 0:      // the row
+                if (At(0.5)) w.GlobalPosition += fwd * 7 + Vector3.Up * 0.3f;
+                if (At(1.5))
+                {
+                    for (int i = 0; i <= BalticDrive.OnFoot.PlayerLook.Avatars.Length; i++)      // (the last is you, to compare)
+                    {
+                        var n = new Node3D(); _main.AddChild(n); _gearRow.Add(n);
+                        var at = w.GlobalPosition + fwd * 5.5f + right * ((i - BalticDrive.OnFoot.PlayerLook.Avatars.Length / 2f) * 0.95f);
+                        var (x, _, z) = WorldOrigin.ToWorld(at);
+                        n.GlobalPosition = at with { Y = _main.World!.Height(x, z) };
+                        n.Rotation = new Vector3(0, w.Yaw + MathF.PI, 0);
+                        var hold = new Node3D(); n.AddChild(hold);
+                        var (skel, tree) = i < BalticDrive.OnFoot.PlayerLook.Avatars.Length ? BalticDrive.OnFoot.CharacterRig.BuildPerson(hold, BalticDrive.OnFoot.PlayerLook.AvatarPath(BalticDrive.OnFoot.PlayerLook.Avatars[i])) : BalticDrive.OnFoot.PlayerLook.Current.Build(hold);
+                        if (skel == null || tree == null) { Log.Error("Test", $"trialgear: body {i} didn't load"); continue; }
+                        tree.Set("parameters/stand/blend_position", new Vector2(0, i % 3 == 1 ? 1.7f : 0));
+                        float head = skel.GetBoneGlobalRest(skel.FindBone("Head")).Origin.Y;
+                        Log.Info("Test", $"trialgear: {(i < BalticDrive.OnFoot.PlayerLook.Avatars.Length ? BalticDrive.OnFoot.PlayerLook.Avatars[i] : "you")}: {skel.GetBoneCount()} bones, head bone at {head:0.00} m, {n.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().Sum(m => m.Mesh.GetFaces().Length / 3)} triangles");
+                    }
+                    w.SetView(true); w.Face(w.GlobalPosition + fwd * 5.5f + Vector3.Up * 1.0f);
+                }
+                if (At(3.5)) Shot("row");
+                if (At(4)) { _main.ToggleFreeCamera(); _main.Camera.GlobalPosition = w.GlobalPosition + fwd * 3.4f - right * 2.4f + Vector3.Up * 1.5f; _main.Camera.LookAt(w.GlobalPosition + fwd * 5.5f - right * 2.4f + Vector3.Up * 1.0f); }
+                if (At(5)) { Shot("row_left"); _main.Camera.GlobalPosition += right * 3.6f; }
+                if (At(6)) { Shot("row_right"); _main.ToggleFreeCamera(); foreach (var n in _gearRow) n.QueueFree(); }
+                if (At(7)) { if (!_main.OnFoot) _main.ToggleOnFoot(); }
+                if (At(7.3)) { w.GlobalPosition += fwd * 9 + Vector3.Up * 0.3f; _gearPart = 1; Next(); }
+                return true;
+            case 1:      // the guns
+                if (At(0.1))
+                {
+                    if (!_main.NextTrialGun()) Log.Error("Test", $"trialgear: no gun {_gearAt}");
+                    if (g.Current is not { } d) { Log.Info("Test", "trialgear: hands empty after the last gun"); _gearPart = 2; g.TestAim = false; _gearAt = -1; Next(); return true; }
+                    Log.Info("Test", $"trialgear: {d.Shown} as {d.Id}: sight {d.Sight.Y:0.000}, muzzle {d.Muzzle}, left hand {d.LeftGrip}, slide {d.Slide}, bolt {d.Bolt} knob {d.BoltKnob}, mag {d.Mag}");
+                    w.SetView(true); w.Face(w.GlobalPosition + fwd * 30 + Vector3.Up * 1.7f);
+                }
+                if (g.Current is not { } gun) return true;
+                if (At(1.1)) { Shot("gun_" + gun.Shown + "_1hip"); g.TestAim = true; }
+                if (At(1.9)) { Shot("gun_" + gun.Shown + "_2aim"); _gearFired = g.Fired; g.TestTrigger = true; }
+                if (At(2.1)) g.TestTrigger = false;
+                if (At(2.2)) g.TestAim = false;
+                if (At(2.55)) Shot("gun_" + gun.Shown + "_3after");
+                if (At(3.6)) g.StartReload();
+                if (At(3.6 + gun.ReloadTime / 2)) Shot("gun_" + gun.Shown + "_4reload");
+                if (At(3.9 + gun.ReloadTime)) { Log.Info("Test", $"trialgear: {gun.Shown}: fired {g.Fired - _gearFired}, {g.Status}"); Next(); }
+                return true;
+            case 2:      // the bodies
+                if (At(0.1))
+                {
+                    if (!_main.NextTrialBody()) Log.Error("Test", $"trialgear: no body {_gearAt}");
+                    if (BalticDrive.OnFoot.PlayerLook.Trying == null) { Log.Info("Test", "trialgear: yourself again"); w.Autopilot = null; w.CameraOrbit = 0; _main.NextTrialBody(); _gearPart = 3; Next(); return true; }
+                    g.Take(_gearAt % 3 == 2 ? null : BalticDrive.OnFoot.WeaponDef.Trials[_gearAt * 2 % BalticDrive.OnFoot.WeaponDef.Trials.Length]);
+                    w.SetView(false); w.Autopilot = _ => (_gearT - _gearFrom is > 1.4 and < 2.4 ? new Vector2(0, 0.45f) : Vector2.Zero, false);
+                    w.CameraOrbit = 2.5f;
+                }
+                if (At(1.2)) Shot("body_" + _gearAt + "_1stand");
+                if (At(2.2)) { Shot("body_" + _gearAt + "_2walk"); w.CameraOrbit = 0; }
+                if (At(2.5)) w.SetView(true);
+                if (At(3.3)) { Shot("body_" + _gearAt + "_3eyes"); Next(); }
+                return true;
+            default:      // the bandits
+                var f = _main.Bandits!;
+                if (At(0.5)) { w.SetView(true); g.Take(null); w.Body.Health = 100; Log.Info("Test", $"trialgear: {f.SpawnAhead(w.GlobalPosition, w.Yaw, 9)} bandits");
+                    _gearFoe = f.SpawnOne(w.GlobalPosition + fwd * 4.5f); foreach (var b in f.All.Where(b => b.Gun.Shown != null)) Log.Info("Test", $"trialgear: bandit with {b.Gun.Shown ?? b.Gun.Id}"); }
+                _gearFoe ??= f.All.FirstOrDefault(b => b.Gun.Shown != null);
+                if (_gearFoe is not { } foe) { if (t > 3) { Log.Error("Test", "trialgear: no bandits"); return false; } return true; }
+                w.Face(foe.GlobalPosition + Vector3.Up);
+                w.Body.Health = 100;
+                if (At(1.5)) Shot("bandits");
+                if (At(2)) { var b = foe; var to = (b.GlobalPosition + Vector3.Up * 1.2f - w.GlobalPosition).Normalized(); for (int i = 0; i < 8 && !b.Dead; i++) b.Hit(new BalticDrive.OnFoot.BulletHit(b.GlobalPosition + Vector3.Up * 1.2f, -to, to * 300f, 0.008f, 9f, 60f)); Log.Info("Test", $"trialgear: shot dead: {b.Dead}"); }
+                if (At(2.4)) Shot("bandit_falls");
+                if (At(4.5)) { Shot("bandit_down"); BalticDrive.OnFoot.PlayerLook.Trying = null; Log.Info("Test", "trialgear: done"); return false; }
+                return true;
+        }
+    }
+    private int _gearFired;
+    private BalticDrive.OnFoot.Bandit? _gearFoe;
 
     private double _floorT = -1;
     private readonly List<Dropped.Thing> _floorLaid = new();
@@ -2120,6 +2217,7 @@ public sealed class Tests
         _heat = Main.Args.GetValueOrDefault("autotest", "").Contains("heat");
         _allot = Main.Args.GetValueOrDefault("autotest", "").Contains("allotments");
         _trial = Main.Args.GetValueOrDefault("autotest", "") == "trialcars";
+        _gear = Main.Args.GetValueOrDefault("autotest", "") == "trialgear";
         _itemFloor = Main.Args.GetValueOrDefault("autotest", "") == "itemfloor";
         _bodyWin = Main.Args.GetValueOrDefault("autotest", "").Contains("bodywindow");
         _clanClock = Main.Args.GetValueOrDefault("autotest", "").Contains("clanclock");
@@ -3761,6 +3859,11 @@ public sealed class Tests
         {
             if (TrialCarsTest(delta)) return;
             _trial = false;
+        }
+        if (_gear)
+        {
+            if (TrialGearTest(delta)) return;
+            _gear = false;
         }
         if (_itemFloor)
         {

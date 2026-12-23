@@ -61,8 +61,9 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     public Bandit(BanditField field, WeaponDef gun, int seed)
     {
         _field = field;
-        Gun = gun;
         _rng = new Random(seed);
+        // while you try AvatarLab's people, the bandits are some of them, with NoorArmory's guns (D158)
+        Gun = PlayerLook.Trying != null && WeaponDef.Trials.Where(t => t.Id == gun.Id).ToArray() is { Length: > 0 } g ? g[_rng.Next(g.Length)] : gun;
         Name = "Bandit";
     }
 
@@ -76,7 +77,8 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.33f, Height = 1.8f }, Position = new Vector3(0, 0.9f, 0) });
         _model = new Node3D { Name = "Model" };
         AddChild(_model);
-        var (skel, tree) = CharacterRig.BuildPerson(_model, Looks[_rng.Next(Looks.Length)]);
+        var (skel, tree) = CharacterRig.BuildPerson(_model, PlayerLook.Trying != null
+            ? PlayerLook.AvatarPath(PlayerLook.Avatars[_rng.Next(PlayerLook.Avatars.Length)]) : Looks[_rng.Next(Looks.Length)]);
         _tree = tree;
         _skel = skel;
         _headBone = skel?.FindBone("Head") ?? -1;
