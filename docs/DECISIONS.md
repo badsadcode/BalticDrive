@@ -2646,7 +2646,7 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * **Bandits leave the gun they were holding** and a few rounds for it; it is gone from beside the body once you take it.
 * **In the world:** police crates 1 in 2, camps 1 in 7, hardware shops and garages 1 in 8 (home-made ones), petrol stations 1 in 15, a gang's stash 6 in 10,
   and in homes about 1 wardrobe in 70 and 1 drawer in 200. All follow the sandbox's loot setting but the bandits' and the stash.
-* **Dying:** the guns still stay with you and everything else lies by the body (D55, Tom's pick then). Now that guns are things this could change: Tom's to say.
+* **Dying:** the guns still stay with you and everything else lies by the body (D55, Tom's pick then). Changed the same day: D163.
 * **Each gun is itself** (`WeaponDef.Tune`), on top of its kind's handling: the assault rifle 600 a minute, 42 damage and more kick against the drum gun's 900 and 26;
   the para carbine quicker, jumpier and wider; the scrap rifle weaker, louder and less true than the infantry rifle; the steel pistol steadier and slower;
   the revolver 58 damage, six rounds, a heavy kick; the scrap pistol fires a **shell** (new item): nine pellets of 17, half a metre wide either way at ten metres.
@@ -2654,3 +2654,20 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * Test: `--autotest=gunlife --startgun=revolver`. It found that six buttons on a gun's card pushed the inventory window off the screen (keys now have their own row),
   and that the ammunition line stood on the weight line when aiming (one line now).
 * Left for later: camp guards with random guns: camp people have no poses for holding one yet.
+
+## D163 — When you die, your guns lie by the body too (23 Dec; Tom: "Leave them by the body")
+* Everything in the pack stays with the body, guns with their loaded rounds; you wake with empty hands. Taken back, each gun takes the first free key.
+* `gunlife` checks it. Two self-tests started together fought over one scratch clock file, and one of them never began: each has its own now.
+
+## D164 — Smooth people, and skin and cloth shaders: a trial (23 Dec; Tom: "a quick test with smooth shading on the characters, and maybe we could work on a skin and clothes shaders")
+* **F12** (or `--people=flat|smooth|shaded`) goes round three looks for everybody at once: flat as before, smooth, and smooth with the shaders. **Flat stays
+  the default until Tom picks.** `--autotest=shading` photographs the same people in all three.
+* **Smooth** (`PersonShading`): only the normals change, not the shape: at each corner the mean of the faces turning less than 55 degrees, the rule of
+  AvatarLab's own "smooth" switch. Sharp edges stay, so they are still chunky; the brick people hardly change, being nearly all sharp edges.
+  Made in the game from the flat meshes, once each, so that one key can compare them; these copies have no distant versions. Once chosen, it should be
+  baked in by exporting from AvatarLab with the switch on.
+* **Shaders** (`Shaders/People`): skin lets light creep round the edge, a little warm, with a soft shine and a touch of colour in cheeks and hands; cloth is
+  matt, with light caught by loose fibres at the edge and, on the brick people, threads; leather is shinier and worn; trouser legs and boots are dusty. Glass is left alone.
+* **What is skin and what is cloth:** the brick people say it by material name. AvatarLab's have one texture for everything, so a mask of 1 to 3 KB
+  each (`Assets/People/AvatarLab/masks`, `tools/people/avatarlab_masks.py`) says it; worth asking AvatarLab to export it itself.
+* First-person arms get the smooth normals but keep their own simple shader for now.

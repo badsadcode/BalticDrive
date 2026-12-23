@@ -127,6 +127,7 @@ public sealed class PlayerLook
     /// <summary>Puts this look on a skeleton built from the same body: the face, the garments, the colours.</summary>
     public void Dress(Skeleton3D skel)
     {
+        PersonShading.Undo(skel);
         // what the body file brought: its own head (face 0) and nothing else worn
         foreach (var mi in skel.GetChildren().OfType<MeshInstance3D>().Where(m => m.HasMeta("garment")).ToList()) { skel.RemoveChild(mi); mi.QueueFree(); }
         var head = skel.FindChildren("*_Head", "MeshInstance3D", false, false).OfType<MeshInstance3D>().FirstOrDefault();
@@ -141,6 +142,7 @@ public sealed class PlayerLook
             mi.Skeleton = mi.GetPathTo(skel);
         }
         Tint(skel);
+        PersonShading.Apply(skel);
         Attach(skel);
     }
 

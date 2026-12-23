@@ -280,6 +280,7 @@ public partial class Walker : CharacterBody3D, IHittable
             _own.Add((mi, src.Name.ToString().StartsWith("Arms")));
         }
         root.Free();
+        PersonShading.Apply(skel);
     }
 
     /// <summary>What is seen of the body from here: all of it in third person; in first person nothing, or (AvatarLab's people) the body without its

@@ -202,12 +202,12 @@ public sealed partial class Survival : Node
         Down?.Invoke(_cause);
     }
 
-    /// <summary>What you had on you (D55; the guns are things in the pack since D162, and still stay): food, water, medkits and every spare round come off into the package left
-    /// where you fell. The guns and what's loaded in them stay with you (Tom's pick).</summary>
+    /// <summary>What you had on you (D55): all of it comes off into the package left where you fell, the guns too, with what's
+    /// loaded in them (Tom, D163; while they weren't things they stayed with you).</summary>
     public Loot PackUp()
     {
-        var loot = new Loot(0, "", 0, 0, Array.Empty<(string, int)>(), Pack.Stacks.Where(s => WeaponDef.OfItem(s.Id) == null).ToList());      // (spare rounds are in the pack, D151)
-        Pack.Stacks.RemoveAll(s => WeaponDef.OfItem(s.Id) == null);
+        var loot = new Loot(0, "", 0, 0, Array.Empty<(string, int)>(), Pack.Stacks.Select(s => s with { Slot = 0 }).ToList());      // (on no key any more)
+        Pack.Stacks.Clear();
         return loot;
     }
 

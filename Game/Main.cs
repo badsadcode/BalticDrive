@@ -990,6 +990,12 @@ public partial class Main : Node3D
 			GetViewport().SetInputAsHandled();
 			return;
 		}
+		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F12 } && _world != null)      // how people are shaded, to try (D164)
+		{
+			ShowNote(Core.Lang.T("n.people_" + BalticDrive.OnFoot.PersonShading.Next(GetTree()).ToString().ToLowerInvariant()));
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F9 } && _world != null)
 		{
 			// debug dump (D28): screenshot + everything about this spot, for bug reports

@@ -670,6 +670,78 @@ public sealed class Tests
         return true;
     }
 
+    private double _shadeT = -1;
+    private bool _shade;
+    private int _shadeStep;
+    private readonly List<Node3D> _shadeFolk = new();
+
+    /// <summary>--autotest=shading (D164): five of AvatarLab's people and one brick one in a row, standing still, photographed flat, smooth
+    /// and with the skin and cloth shaders: the row, then each from close by. The evening: --hour=18.</summary>
+    private bool ShadingTest(double delta)
+    {
+        if (_shadeT < 0)
+        {
+            if (_settledFor < 2.0 || _main.Car == null) return true;
+            _shadeT = 0;
+            _main.ToggleOnFoot();
+            return true;
+        }
+        _shadeT += delta;
+        var w = _main.Walker!;
+        var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw));
+        var side = new Vector3(fwd.Z, 0, -fwd.X);
+        if (_shadeStep == 0)
+        {
+            if (_shadeT < 1) return true;
+            string[] names = { "wanderer", "survivor", "trader", "raider_2", "bandit_5", "" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var hold = new Node3D();
+                _main.AddChild(hold);
+                var at = w.GlobalPosition + fwd * 4.5f + side * ((i - 2.5f) * 1.0f + 1.5f);
+                var (x, _, z) = WorldOrigin.ToWorld(at);
+                hold.GlobalPosition = at with { Y = _main.World!.Height(x, z) };
+                hold.LookAt(hold.GlobalPosition - fwd, Vector3.Up);
+                var turned = new Node3D(); hold.AddChild(turned);
+                var (skel, tree) = names[i] == "" ? OnFoot.PlayerLook.Default().Build(turned) : CharacterRigOf(turned, names[i]);
+                if (skel == null) { Log.Error("Test", $"shading: {names[i]} didn't load"); continue; }
+                if (tree != null) tree.Active = false;
+                var anim = turned.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().FirstOrDefault();
+                if (anim != null) { anim.Play("Idle"); anim.Seek(0.5, true); anim.Pause(); }
+                _shadeFolk.Add(hold);
+            }
+            _peopleCam = new Camera3D { Near = 0.05f };
+            _main.AddChild(_peopleCam);
+            foreach (var l in _main.FindChildren("*", "CanvasLayer", true, false).OfType<CanvasLayer>()) l.Visible = false;
+            w.Visible = false;
+            _shadeStep = 1; _shadeT = 0;
+            return true;
+        }
+        int looks = 3, views = _shadeFolk.Count + 1, k = _shadeStep - 1;
+        if (k >= looks * views) { Log.Info("Test", $"shading: done, {looks * views} pictures"); return false; }
+        int view = k % views;
+        if (_shadeT - delta <= 0 || _shadeT < 0.05)
+        {
+            if (view == 0)
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                while ((int)OnFoot.PersonShading.Current != k / views) OnFoot.PersonShading.Next(_main.GetTree());
+                Log.Info("Test", $"shading: {OnFoot.PersonShading.Current}, changed in {System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:0} ms");
+            }
+            var on = view == 0 ? w.GlobalPosition + fwd * 4.5f + side * 1.5f + Vector3.Up * 0.95f : _shadeFolk[view - 1].GlobalPosition + Vector3.Up * 1.42f;
+            _peopleCam!.Fov = view == 0 ? 38 : 32;
+            _peopleCam.GlobalPosition = view == 0 ? on - fwd * 4.6f + Vector3.Up * 0.5f : on - fwd * 1.5f + side * 0.55f + Vector3.Up * 0.05f;
+            _peopleCam.LookAt(on, Vector3.Up);
+            _peopleCam.MakeCurrent();
+        }
+        if (_shadeT < (view == 0 ? 1.2 : 0.6)) return true;
+        Shot($"shade_{view}_{k / views}_{OnFoot.PersonShading.Current}");
+        _shadeStep++; _shadeT = 0;
+        return true;
+    }
+    private static (Skeleton3D? Skel, AnimationTree? Tree) CharacterRigOf(Node3D under, string name) =>
+        BalticDrive.OnFoot.CharacterRig.BuildPerson(under, BalticDrive.OnFoot.PlayerLook.AvatarPath(name));
+
     private double _fridgeT = -1;
     private bool _fridge;
     private Power.Generators.Gen? _fridgeGen;
@@ -1905,7 +1977,18 @@ public sealed class Tests
         if (At(14)) { Check("a shell is one hit, not nine", g.Hits == _gunLifeHits + 1); Shot("gunlife_5_pellets"); g.TestAim = false; g.StartReload(); }
         if (At(16.8)) { Check("another shell in", pack.Stacks[g.Own(2)].Load == 1 && pack.Count("shells") == 5); g.Take(OnFoot.WeaponDef.Every.First(d => d.Key == "assault_rifle")); Check("F11's gun is lent, not yours", g.InHand == 0 && !pack.Stacks.Any(s => s.Id == "gun_assault_rifle")); }
         if (At(17.4)) { w.Body.Damage(500); }
-        if (At(19)) { _main.Respawn(); Check("dead and awake: your guns are still yours, the rest is with the body", pack.Stacks.Count == 4 && pack.Stacks.All(s => s.Id.StartsWith("gun_"))); Say("end: " + Bag()); }
+        if (At(19))
+        {
+            string had = Bag(); int guns = pack.Stacks.Count(s => s.Id.StartsWith("gun_")), loaded = pack.Stacks.Sum(s => s.Load);
+            _main.Respawn();
+            Check("dead and awake: nothing on you, empty hands", pack.Stacks.Count == 0 && g.Current == null);
+            var left = _main.Caches!.Live.First(c => c.Key.StartsWith("death:"));
+            var inv = _main.Caches.Contents(left);
+            Check("all your guns lie by the body, loaded as they were, on no key", guns == 4 && inv.Stacks.Count(s => s.Id.StartsWith("gun_")) == guns && inv.Stacks.Sum(s => s.Load) == loaded && inv.Stacks.All(s => s.Slot == 0));
+            inv.MoveAllTo(pack);
+            Check("taken back: keys 1 to 3 again", inv.IsEmpty && g.Own(1) >= 0 && g.Own(2) >= 0 && g.Own(3) >= 0);
+            Say("before: " + had); Say("end: " + Bag());
+        }
         if (At(20))
         {
             // the odds, over a thousand of each
@@ -2365,7 +2448,7 @@ public sealed class Tests
             // self-tests practise too (D113): their XP goes to a scratch file, never the player's
             Items.Skills.FilePath = "user://skills_selftest.json";
             Factions.ClanWorld.SavePath = "user://clans_selftest.json";
-            Core.WorldClock.FilePath = "user://clock_selftest.json";   // and their play time (D115)
+            Core.WorldClock.FilePath = $"user://clock_selftest_{Main.Args["autotest"]}.json";   // and their play time (D115); one each, two tests can run at once
             string cf = ProjectSettings.GlobalizePath(Core.WorldClock.FilePath);
             if (System.IO.File.Exists(cf)) System.IO.File.Delete(cf);
             Core.WorldClock.Reset();
@@ -2396,6 +2479,7 @@ public sealed class Tests
         _fridge = Main.Args.GetValueOrDefault("autotest", "").Contains("fridge");
         _build = Main.Args.GetValueOrDefault("autotest", "") == "build";
         _people = Main.Args.GetValueOrDefault("autotest", "") == "people";
+        _shade = Main.Args.GetValueOrDefault("autotest", "") == "shading";
         _gunsLook = Main.Args.GetValueOrDefault("autotest", "") == "gunlineup";
         _treesLook = Main.Args.GetValueOrDefault("autotest", "") == "treelineup";
         _looks = Main.Args.GetValueOrDefault("autotest", "") == "looks";
@@ -4097,6 +4181,12 @@ public sealed class Tests
         {
             if (GunLineup(delta)) return;
             _gunsLook = false;
+            Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
+        }
+        if (_shade)
+        {
+            if (ShadingTest(delta)) return;
+            _shade = false;
             Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
         }
         if (_people)

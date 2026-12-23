@@ -39,6 +39,7 @@ public sealed partial class FpArms : Node3D
         AddChild(holder);
         var (skel, tree) = PlayerLook.BuildArms(holder);
         if (skel == null) return;
+        PersonShading.Apply(skel, false);        // smooth or not as everybody, but in a material of their own
         if (tree != null) tree.Active = false;   // posed by the arm IK alone
         foreach (var mi in skel.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
