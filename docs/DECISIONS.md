@@ -2633,3 +2633,4 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * A bandit leaves rounds for the gun they carried (an assault rifle: rifle rounds). One with the single-shot scrap pistol reloads after each shot.
 * The ids "mosin", "ak" and "pistol" stay: saves and loot use them.
 * BadGun's five guns, their exporter and `WeaponDef.BadGun` are removed; they are in the history before this. Nothing else uses them.
+* Bandits carry the scrap rifle and scrap pistol too (Tom, 23 Dec: "Yes, scrap fits them"; for BadGun's guns he had not wanted that style).
