@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "Interwar drum gun",
+  "type": "smg",
+  "style": "drum",
+  "seed": 7,
+  "params": {},
+  "mats": {},
+  "wear": 0.35,
+  "dirt": 0.2,
+  "detail": "mid",
+  "attachments": {
+    "mag": {
+      "type": "drum_mag",
+      "mats": {
+        "body": {
+          "type": "blued",
+          "color": "#26292d"
+        }
+      }
+    },
+    "stock": {
+      "type": "stock_wood",
+      "mats": {
+        "body": {
+          "type": "walnut",
+          "color": "#5a3520"
+        },
+        "metal": {
+          "type": "blued",
+          "color": "#1e2228"
+        }
+      }
+    }
+  }
+}

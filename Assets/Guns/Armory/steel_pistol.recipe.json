@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "name": "Wartime steel pistol",
+  "type": "pistol",
+  "style": "steel",
+  "seed": 7,
+  "params": {},
+  "mats": {},
+  "wear": 0.35,
+  "dirt": 0.2,
+  "detail": "mid",
+  "attachments": {
+    "mag": {
+      "type": "pistol_mag",
+      "mats": {
+        "base": {
+          "type": "parkerized",
+          "color": "#33352f"
+        }
+      }
+    }
+  }
+}

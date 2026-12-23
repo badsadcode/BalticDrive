@@ -43,7 +43,7 @@ public partial class Walker : CharacterBody3D, IHittable
         {
             if (_aimOverride == value) return;
             _aimOverride = value;
-            _model.Visible = !(FirstPerson || value);
+            ShowBody();
             if (Active) ActiveCamera.Current = true;
         }
     }
@@ -103,7 +103,7 @@ public partial class Walker : CharacterBody3D, IHittable
             if (_tpHold != null) _tpHold.Active = false;
             if (_bend != null) _bend.Angle = 0;
             if (_tpGun != null) _tpGun.Visible = false;
-            _model.Visible = true;
+            ShowBody();
             _ragdoll.Start(LastShot.LengthSquared() > 1e-4f ? LastShot.Normalized() * 45f : Vector3.Zero, _fp.GlobalPosition + Vector3.Down * 0.4f);
             if (_ragdoll.Head is { } head) _eyeOnHead = head.GlobalTransform.AffineInverse() * _fp.GlobalTransform;
             _fp.Near = 0.03f;
@@ -254,10 +254,47 @@ public partial class Walker : CharacterBody3D, IHittable
     public void Redress()
     {
         foreach (var c in _model.GetChildren()) { _model.RemoveChild(c); c.QueueFree(); }
+        _own.Clear();
         _tpGun?.QueueFree(); _tpGun = null; _tpHold = null; _tpDef = null; _bend = null; _ragdoll = null; _skel = null; _tree = null;
         BuildModel();
         Guns.RebuildArms();
+        ShowBody();
     }
+
+    /// <summary>Your own body seen from inside (D160): AvatarLab's people come with one that has no head. Its meshes hang on the same skeleton;
+    /// the arms are apart, for when a gun brings the first-person ones.</summary>
+    private readonly System.Collections.Generic.List<(MeshInstance3D Mesh, bool Arms)> _own = new();
+    /// <summary>How far the body stands behind the eye in first person: a chunky chest is broad.</summary>
+    private const float OwnBodyBack = 0.1f;
+
+    private void AddOwnBody(Skeleton3D skel)
+    {
+        if (PlayerLook.Trying is not { } t || PlayerLook.AvatarPath(t).Replace(".glb", "_FP_Body.glb") is var path && !ResourceLoader.Exists(path)) return;
+        var root = ResourceLoader.Load<PackedScene>(path).Instantiate<Node3D>();
+        foreach (var src in root.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+        {
+            var mi = new MeshInstance3D { Name = "Own_" + src.Name, Mesh = src.Mesh, Skin = src.Skin, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            skel.AddChild(mi);
+            mi.Skeleton = mi.GetPathTo(skel);
+            _own.Add((mi, src.Name.ToString().StartsWith("Arms")));
+        }
+        root.Free();
+    }
+
+    /// <summary>What is seen of the body from here: all of it in third person; in first person nothing, or (AvatarLab's people) the body without its
+    /// head, and the whole one's shadow.</summary>
+    private void ShowBody()
+    {
+        bool inside = (FirstPerson || _aimOverride) && !Dead;
+        _model.Visible = !inside || _own.Count > 0;
+        if (_own.Count == 0 || _skel == null) return;
+        foreach (var mi in _skel.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+            if (!mi.Name.ToString().StartsWith("Own_")) mi.CastShadow = inside ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : GeometryInstance3D.ShadowCastingSetting.On;
+        _ownArms = Guns?.Current == null;
+        foreach (var (mi, arms) in _own) mi.Visible = inside && (!arms || _ownArms);
+        _model.Position = _model.Position with { Z = inside ? OwnBodyBack : 0 };
+    }
+    private bool _ownArms = true;
 
     private void BuildModel()
     {
@@ -267,13 +304,14 @@ public partial class Walker : CharacterBody3D, IHittable
         _skel = skel;
         if (skel != null)
         {
+            AddOwnBody(skel);
             // the lean bends the spine before the hands find the gun (modifiers run in order)
             _bend = new LeanBendModifier(skel, () => -GlobalBasis.Z);
             skel.AddChild(_bend);
             // the gun in the hands, seen in third person (D49): its own model, the hands put on it after the animation
             _tpGun = new Node3D { Name = "TpGun", Visible = false };
             AddChild(_tpGun);
-            _tpHold = new GunHold(skel, () => _tpDef != null && _tpGun.Visible ? GunHold.Goals(_tpGun, _tpDef) : null) { Active = false };
+            _tpHold = new GunHold(skel, () => _tpDef != null && _tpGun.Visible ? GunHold.Goals(_tpGun, _tpDef, _shoulder > 0.1f ? "grip_gun" : "grip_gun_safe") : null) { Active = false };
             skel.AddChild(_tpHold);
             _ragdoll = Ragdoll.Build(skel);   // last: it overrides the lean and the hands once it runs (D56)
             return;
@@ -404,7 +442,7 @@ public partial class Walker : CharacterBody3D, IHittable
     public void SetView(bool firstPerson)
     {
         FirstPerson = firstPerson;
-        _model.Visible = !(firstPerson || _aimOverride);   // (a body seen from inside its own head: later, with arms and weapons)
+        ShowBody();
         ActiveCamera.Current = true;
     }
 
@@ -497,6 +535,7 @@ public partial class Walker : CharacterBody3D, IHittable
         _cycle?.Update((float)delta, Speed, Crouching, IsOnFloor());
         UpdateAnimations((float)delta);
         UpdateThirdPersonGun((float)delta);
+        if (_own.Count > 0 && _ownArms != (Guns.Current == null)) ShowBody();      // a gun came out or went away
         if (_skel != null) CharacterRig.GroundFeet(_model, _skel, _crouchBlend, (float)delta);
     }
 

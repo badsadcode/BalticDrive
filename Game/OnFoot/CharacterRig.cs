@@ -61,6 +61,7 @@ public static class CharacterRig
         var skel = root.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault();
         var player = root.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().FirstOrDefault();
         if (skel == null) { root.QueueFree(); return (null, null); }
+        HandGrips.Mark(skel, glb);
         if (player == null) return (skel, null);
         foreach (var c in new[] { "Idle", "Walk", "Run", "Sprint", "Crouch", "CrouchWalk", "WalkBackward", "StrafeLeft", "StrafeRight", "CrouchWalkBackward" })
             if (player.HasAnimation(c)) player.GetAnimation(c).LoopMode = Animation.LoopModeEnum.Linear;

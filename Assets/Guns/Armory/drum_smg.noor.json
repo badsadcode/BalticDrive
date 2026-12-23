@@ -1,0 +1,86 @@
+{
+  "noor_interchange": "0.4",
+  "id": "ca49e13e-e39b-58b9-8a24-2af4b06b3e18",
+  "name": "drum_smg",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "drum_smg.recipe.json",
+    "seed": 7,
+    "sha256": "efd06cb7692787841373920fbbdd1c5b1c7e24d43539faa5050199a133d5ebdb"
+  },
+  "created": "2026-12-23T16:34:35.916Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0284,
+      -0.1105,
+      -0.3175
+    ],
+    "max": [
+      0.0284,
+      0.1005,
+      0.44
+    ]
+  },
+  "files": [
+    {
+      "path": "drum_smg.glb",
+      "role": "model",
+      "sha256": "7d5bc2b8af0c45b12f831b1ec53d580be601170f36c0cbf870618aaf18c93fcf"
+    },
+    {
+      "path": "drum_smg.recipe.json",
+      "role": "recipe",
+      "sha256": "efd06cb7692787841373920fbbdd1c5b1c7e24d43539faa5050199a133d5ebdb"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 7934
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "long guns",
+    "wartime",
+    "smg",
+    "police",
+    "swat",
+    "soldier",
+    "ww2",
+    "gangster",
+    "compact",
+    "pdw"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "smg",
+    "style": "drum",
+    "mass": 4.92,
+    "feed": "magazine",
+    "rounds": 52,
+    "calibre": "pistol",
+    "action": "auto",
+    "clips": [
+      "Fire",
+      "Cycle",
+      "Reload"
+    ]
+  }
+}

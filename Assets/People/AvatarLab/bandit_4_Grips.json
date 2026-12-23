@@ -1,0 +1,152 @@
+{
+ "about": "Weapon axes: origin in the middle of the grip, +Y up, +Z towards the target, metres. Parent the weapon to hand_r_socket, moved by minus the position of the right-hand grip, and give it weaponScale. For the left hand, bring hand_l_socket to: place of the marker + position (metres), with this rotation (quaternion x y z w), both along the axes of the weapon.",
+ "weaponScale": 1.1712,
+ "bones": "unity",
+ "sockets": true,
+ "grips": [
+  {
+   "clip": "grip_gun",
+   "label": "Gun grip, finger on the trigger",
+   "use": "Pistols and rifles",
+   "hand": "right",
+   "point": "grip",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "clip": "grip_gun_fire",
+   "label": "Gun grip, trigger pulled",
+   "use": "Blend in from grip_gun for each shot",
+   "hand": "right",
+   "point": "grip",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "clip": "grip_gun_safe",
+   "label": "Gun grip, finger off the trigger",
+   "use": "Carrying and sprinting",
+   "hand": "right",
+   "point": "grip",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "clip": "grip_handguard",
+   "label": "Left hand under the handguard",
+   "use": "Long guns without a foregrip",
+   "hand": "left",
+   "point": "hand_l_grip",
+   "position": [
+    0.0105,
+    0.001,
+    0
+   ],
+   "rotation": [
+    -0.4019,
+    0.2711,
+    0.4891,
+    -0.7251
+   ]
+  },
+  {
+   "clip": "grip_foregrip",
+   "label": "Left hand on a vertical foregrip",
+   "use": "Long guns with a foregrip",
+   "hand": "left",
+   "point": "hand_l_grip",
+   "position": [
+    0.0147,
+    0,
+    0.0031
+   ],
+   "rotation": [
+    0,
+    -0.1045,
+    0,
+    0.9945
+   ]
+  },
+  {
+   "clip": "grip_support",
+   "label": "Left hand around the right hand",
+   "use": "Handguns held with both hands",
+   "hand": "left",
+   "point": "hand_l_grip",
+   "position": [
+    0.0205,
+    -0.0252,
+    0.0543
+   ],
+   "rotation": [
+    0,
+    -0.1736,
+    0,
+    0.9848
+   ]
+  },
+  {
+   "clip": "grip_handle_r",
+   "label": "Right hand on a handle",
+   "use": "Swords, axes, bats, tools, poles, bows",
+   "hand": "right",
+   "point": "grip",
+   "position": [
+    0,
+    -0.0226,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "clip": "grip_handle_l",
+   "label": "Left hand on a handle",
+   "use": "Swords, axes, bats, tools, poles, bows",
+   "hand": "left",
+   "point": "hand_l_grip",
+   "position": [
+    0,
+    -0.0226,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

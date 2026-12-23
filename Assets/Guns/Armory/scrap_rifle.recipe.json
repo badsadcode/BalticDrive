@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "Survivor's scrap rifle",
+  "type": "rifle_scrap",
+  "style": "rifle",
+  "seed": 7,
+  "params": {},
+  "mats": {},
+  "wear": 0.6,
+  "dirt": 0.45,
+  "detail": "mid",
+  "attachments": {
+    "sling": {
+      "type": "sling",
+      "mats": {
+        "strap": {
+          "type": "webbing",
+          "color": "#4b4a38"
+        }
+      }
+    },
+    "scope": {
+      "type": "vintage_scope"
+    }
+  }
+}

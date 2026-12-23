@@ -11,6 +11,12 @@ what has been checked on Tom's PC (RTX 3080) and what has not.
 Where it's going: **`docs/CAMPAIGN.md`** — the single-player story (Tom, 20 Nov 2026): escape post-apocalyptic
 Warsaw and drive across Europe to find your friends. A concept; its open questions are Tom's.
 
+## On trial since 23 Dec (D155–D160)
+
+F11 at the wheel: BadMotors cars. F11 on foot: NoorArmory's guns; Shift+F11: AvatarLab's people as your body. Bandits are AvatarLab's for good (D159).
+How to export again is in the README beside the models. Not run yet: dying while you are an AvatarLab body. Tom's to choose: the cars' size, whether
+NoorArmory's guns replace BadGun's, who goes chunky next, NoorArmory's additions to the Interchange spec.
+
 ## All of Poland (30 Nov, D133–D134)
 
 * `map/poland`: 82,224 tiles, 6.8 GB in 136 paks, every voivodeship; the game opens it by default. Views at Walne and

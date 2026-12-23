@@ -2607,3 +2607,20 @@ and so the honest ones looked like toys beside them and our people. At 115 % the
 * All fourteen exported again from AvatarLab b7e1d46, which fixes the chunky necklines. The brick bandits' files stay: the `people` self-test uses them.
 * The player and the Allotments' people are still brick. AvatarLab now has jobs and emergency services too, for camps.
 * Correction to D158: NoorArmory's "Clear glass" option exists, but only reflex sights' panes use it; telescopic scopes stay solid with it on (checked).
+
+## D160 — Scopes to look through, moving parts, hands that hold the gun, boots when you look down (23 Dec; Tom: "Bring both in")
+New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158 asked them for.
+* **Guns:** the scrap rifle has its scope and you aim through it. Hammers, slides, bolts, the revolver's cylinder and magazines move by the guns' own
+  clips. Rounds and calibre come from each gun's manifest: the revolver holds 6, the assault rifle 30, the drum gun 52; ammunition is counted per gun.
+* **The scope's view:** the eye goes into the tube, close to the front lens. From behind it, true to life, the picture was the size of a coin.
+  The reticle is drawn by the game; the arms are hidden meanwhile.
+* **Hands:** AvatarLab's people hold guns by their own grips (`HandGrips.cs`, `ArmIk`): the socket goes where the sheet says, the fingers take the
+  clip's pose, the gun is sized to the hands (about 1.1). Bandits, third person and first person alike. The brick people are as before.
+  Godot's importer fills each finger clip up with the rest pose of the whole body: only that hand's fingers may be taken from it, or people
+  stand in a T-pose with the gun in the air.
+* **First person:** chunky hands at full size covered the sights of pistols and the infantry rifle, so there they are 72 % and 1.2 cm lower; sleeves
+  are slimmed in the shader; the short arms may stretch to twice their length (nobody sees the shoulder), or the left hand hangs short of the gun.
+* **Your own body** in first person: headless, 10 cm back; its shadow is the whole person's. AvatarLab bodies only.
+* Left out: NoorArmory's distant versions (Godot makes its own on import), its throwables, ammunition and tools (nothing uses them yet).
+* **Still open:** AvatarLab's files have no Noor Interchange manifest. NoorArmory proposes three additions to the spec (a "weapon" kind, the grip as
+  origin, movement data): Tom's to decide. Whether these guns replace BadGun's: too.

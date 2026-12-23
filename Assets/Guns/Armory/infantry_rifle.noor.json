@@ -1,0 +1,86 @@
+{
+  "noor_interchange": "0.4",
+  "id": "1c1d515c-d554-5f51-9d37-ae0435b3a985",
+  "name": "infantry_rifle",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "infantry_rifle.recipe.json",
+    "seed": 7,
+    "sha256": "2e9a6cde290c9f7297b9c9d11014079bc5005f9cd92c04b38fe83a7e9b4c7695"
+  },
+  "created": "2026-12-23T16:34:31.364Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0663,
+      -0.1526,
+      -0.3208
+    ],
+    "max": [
+      0.0281,
+      0.104,
+      0.77
+    ]
+  },
+  "files": [
+    {
+      "path": "infantry_rifle.glb",
+      "role": "model",
+      "sha256": "fbadf5b8944b5e404dc496d85143bbabd91cdfe8d877f50f45b30a5e198f11ad"
+    },
+    {
+      "path": "infantry_rifle.recipe.json",
+      "role": "recipe",
+      "sha256": "2e9a6cde290c9f7297b9c9d11014079bc5005f9cd92c04b38fe83a7e9b4c7695"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 5380
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "long guns",
+    "wartime",
+    "rifle_bolt",
+    "soldier",
+    "ww1",
+    "ww2",
+    "hunter",
+    "sniper",
+    "marksman",
+    "historical",
+    "modern"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "rifle_bolt",
+    "style": "infantry",
+    "mass": 4.17,
+    "feed": "clip",
+    "rounds": 5,
+    "calibre": "rifle",
+    "action": "bolt",
+    "clips": [
+      "Fire",
+      "Cycle"
+    ]
+  }
+}

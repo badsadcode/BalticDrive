@@ -1,0 +1,85 @@
+{
+  "noor_interchange": "0.4",
+  "id": "7b368b35-aa94-5c5d-9873-b3ab5f009182",
+  "name": "service_pistol",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "service_pistol.recipe.json",
+    "seed": 7,
+    "sha256": "da1ae9ff3ea048c2c7f9628578826054404e2bff593f3cccce98f67450977472"
+  },
+  "created": "2026-12-23T16:34:37.160Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0153,
+      -0.0767,
+      -0.057
+    ],
+    "max": [
+      0.0168,
+      0.0747,
+      0.1732
+    ]
+  },
+  "files": [
+    {
+      "path": "service_pistol.glb",
+      "role": "model",
+      "sha256": "8b5d8fca373f158a8c634cd8f4d9049bc448e82f4cb04f823841a9fc743f3113"
+    },
+    {
+      "path": "service_pistol.recipe.json",
+      "role": "recipe",
+      "sha256": "da1ae9ff3ea048c2c7f9628578826054404e2bff593f3cccce98f67450977472"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 2018
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "handguns",
+    "coldwar",
+    "pistol",
+    "sidearm",
+    "police",
+    "soldier",
+    "modern",
+    "service",
+    "compact"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "pistol",
+    "style": "classic",
+    "mass": 1.08,
+    "feed": "magazine",
+    "rounds": 15,
+    "calibre": "pistol",
+    "action": "semi",
+    "clips": [
+      "Fire",
+      "Cycle",
+      "Reload"
+    ]
+  }
+}

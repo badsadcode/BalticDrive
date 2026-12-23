@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "name": "Paratrooper carbine",
+  "type": "rifle_stamped",
+  "style": "folding",
+  "seed": 7,
+  "params": {},
+  "mats": {},
+  "wear": 0.35,
+  "dirt": 0.2,
+  "detail": "mid",
+  "attachments": {
+    "mag": {
+      "type": "steel_mag"
+    },
+    "stock": {
+      "type": "stock_folding"
+    }
+  }
+}

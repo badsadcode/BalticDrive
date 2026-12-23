@@ -1685,12 +1685,24 @@ public sealed class Tests
                         var (x, _, z) = WorldOrigin.ToWorld(at);
                         n.GlobalPosition = at with { Y = _main.World!.Height(x, z) };
                         n.Rotation = new Vector3(0, w.Yaw + MathF.PI, 0);
-                        if (BalticDrive.OnFoot.CharacterRig.BuildPerson(n, BalticDrive.OnFoot.Bandit.Looks[i]).Skel == null) Log.Error("Test", $"trialgear: look {i} didn't load");
+                        var hold = new Node3D(); n.AddChild(hold);
+                        if (BalticDrive.OnFoot.CharacterRig.BuildPerson(hold, BalticDrive.OnFoot.Bandit.Looks[i]).Skel == null) Log.Error("Test", $"trialgear: look {i} didn't load");
+                        else if (n.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is { } sk)
+                        {
+                            // a gun in the hands, by the grips made for them (D160)
+                            var gunDef = BalticDrive.OnFoot.WeaponDef.Trials[i % BalticDrive.OnFoot.WeaponDef.Trials.Length].For(BalticDrive.OnFoot.HandGrips.Of(BalticDrive.OnFoot.Bandit.Looks[i]));
+                            var holder = new Node3D(); _main.AddChild(holder); _gearRow.Add(holder);
+                            holder.GlobalTransform = new Transform3D(new Basis(Vector3.Up, w.Yaw + MathF.PI), n.GlobalPosition + Vector3.Up * 1.25f - fwd * 0.3f - right * 0.1f);
+                            if (BalticDrive.OnFoot.GunModel.Make(gunDef) is { } gm) holder.AddChild(gm);
+                            sk.AddChild(new BalticDrive.OnFoot.GunHold(sk, () => BalticDrive.OnFoot.GunHold.Goals(holder, gunDef)));
+                        }
                     }
                 }
-                if (At(6.8)) { Shot("row_bandits"); _main.ToggleFreeCamera(); foreach (var n in _gearRow) n.QueueFree(); }
-                if (At(7)) { if (!_main.OnFoot) _main.ToggleOnFoot(); }
-                if (At(7.3)) { w.GlobalPosition += fwd * 9 + Vector3.Up * 0.3f; _gearPart = 1; Next(); }
+                if (At(6.8)) { Shot("row_bandits"); _main.Camera.GlobalPosition = w.GlobalPosition + fwd * 4.1f - right * 2.6f + Vector3.Up * 1.5f; _main.Camera.LookAt(w.GlobalPosition + fwd * 5.3f - right * 2.3f + Vector3.Up * 1.2f); }
+                for (int k = 0; k < 4; k++) if (At(7.4 + k * 0.6)) { Shot("row_hands_" + k); _main.Camera.GlobalPosition += right * 1.75f; }
+                if (At(9.8)) { _main.ToggleFreeCamera(); foreach (var n in _gearRow) n.QueueFree(); }
+                if (At(10)) { if (!_main.OnFoot) _main.ToggleOnFoot(); }
+                if (At(10.3)) { w.GlobalPosition += fwd * 9 + Vector3.Up * 0.3f; _gearPart = 1; Next(); }
                 return true;
             case 1:      // the guns
                 if (At(0.1))
@@ -1716,13 +1728,18 @@ public sealed class Tests
                     if (!_main.NextTrialBody()) Log.Error("Test", $"trialgear: no body {_gearAt}");
                     if (BalticDrive.OnFoot.PlayerLook.Trying == null) { Log.Info("Test", "trialgear: yourself again"); w.Autopilot = null; w.CameraOrbit = 0; _main.NextTrialBody(); _gearPart = 3; Next(); return true; }
                     g.Take(_gearAt % 3 == 2 ? null : BalticDrive.OnFoot.WeaponDef.Trials[_gearAt * 2 % BalticDrive.OnFoot.WeaponDef.Trials.Length]);
-                    w.SetView(false); w.Autopilot = _ => (_gearT - _gearFrom is > 1.4 and < 2.4 ? new Vector2(0, 0.45f) : Vector2.Zero, false);
+                    w.SetView(false); w.Face(w.GlobalPosition + new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw)) * 9 + Vector3.Up * 1.3f); w.Autopilot = _ => (_gearT - _gearFrom is > 1.4 and < 2.4 ? new Vector2(0, 0.45f) : Vector2.Zero, false);
                     w.CameraOrbit = 2.5f;
                 }
                 if (At(1.2)) Shot("body_" + _gearAt + "_1stand");
                 if (At(2.2)) { Shot("body_" + _gearAt + "_2walk"); w.CameraOrbit = 0; }
                 if (At(2.5)) w.SetView(true);
-                if (At(3.3)) { Shot("body_" + _gearAt + "_3eyes"); Next(); }
+                if (At(3.3)) { Shot("body_" + _gearAt + "_3eyes"); w.Face(w.GlobalPosition + new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw)) * 0.75f); }
+                if (At(3.9)) { Shot("body_" + _gearAt + "_4feet"); w.Face(w.GlobalPosition + new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw)) * 30 + Vector3.Up * 1.7f); if (g.Current == null) Next(); else g.TestAim = true; }
+                if (At(4.7)) { Shot("body_" + _gearAt + "_5aim"); g.TestTrigger = true; }
+                if (At(4.85)) { g.TestTrigger = false; g.TestAim = false; }
+                if (At(5.35)) { Shot("body_" + _gearAt + "_6after"); g.StartReload(); }
+                if (At(5.35 + (g.Current?.ReloadTime ?? 0) * 0.3)) { Shot("body_" + _gearAt + "_7reload"); Next(); }
                 return true;
             default:      // the bandits
                 var f = _main.Bandits!;

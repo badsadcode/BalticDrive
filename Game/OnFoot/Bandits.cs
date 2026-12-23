@@ -57,12 +57,15 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         _moveTo = at;   // (it used to start walking to the map's origin)
     }
 
+    private readonly string _look;
     public Bandit(BanditField field, WeaponDef gun, int seed)
     {
         _field = field;
         _rng = new Random(seed);
         // while you try AvatarLab's people, the bandits have NoorArmory's guns (D158)
         Gun = PlayerLook.Trying != null && WeaponDef.Trials.Where(t => t.Id == gun.Id).ToArray() is { Length: > 0 } g ? g[_rng.Next(g.Length)] : gun;
+        _look = Looks[_rng.Next(Looks.Length)];
+        Gun = Gun.For(HandGrips.Of(_look));      // sized for these hands (D160)
         Name = "Bandit";
     }
 
@@ -76,7 +79,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.33f, Height = 1.8f }, Position = new Vector3(0, 0.9f, 0) });
         _model = new Node3D { Name = "Model" };
         AddChild(_model);
-        var (skel, tree) = CharacterRig.BuildPerson(_model, Looks[_rng.Next(Looks.Length)]);
+        var (skel, tree) = CharacterRig.BuildPerson(_model, _look);
         _tree = tree;
         _skel = skel;
         _headBone = skel?.FindBone("Head") ?? -1;
@@ -644,7 +647,8 @@ public sealed partial class GunHold : SkeletonModifier3D
 
     /// <summary>The hands' goals for a gun held by <paramref name="holder"/> (barrel along the holder's -Z): the right
     /// on the grip, the left on the handguard, or cupping the right on a pistol.</summary>
-    public static (HandGoal Right, HandGoal Left) Goals(Node3D holder, WeaponDef gun)
+    /// <param name="grip">the right hand's grip, for people who have them (D160): "grip_gun", "_fire" or "_safe"</param>
+    public static (HandGoal Right, HandGoal Left) Goals(Node3D holder, WeaponDef gun, string grip = "grip_gun")
     {
         var b = holder.GlobalTransform.Basis.Orthonormalized();
         Vector3 F = -b.Z, U = b.Y, R = b.X;
@@ -653,7 +657,10 @@ public sealed partial class GunHold : SkeletonModifier3D
         var left = gun.TwoHandedPistol
             ? new HandGoal(Local(gun.LeftGrip), F * 0.8f + R * 0.3f - U * 0.25f, R, -U - R * 0.6f, 0.85f)
             : new HandGoal(Local(gun.LeftGrip), F * 0.7f + R * 0.5f, U * 0.8f + R * 0.4f, -U - R * 0.5f, 0.8f);
-        return (right, left);
+        // the gun's own axes: the model is turned half round inside its holder
+        var axes = b * new Basis(Vector3.Up, MathF.PI);
+        return (right with { Pose = grip, At = new Transform3D(axes, right.Grip) },
+            left with { Pose = gun.TwoHandedPistol ? "grip_support" : "grip_handguard", At = new Transform3D(axes, left.Grip) });
     }
 }
 

@@ -1,0 +1,87 @@
+{
+  "noor_interchange": "0.4",
+  "id": "8e624813-aeba-51d9-bc4c-90e090c928a7",
+  "name": "para_carbine",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "para_carbine.recipe.json",
+    "seed": 7,
+    "sha256": "ae4a93ef7a6f586d4101842a2c84861a88e8a9654ef6b67c164a6cab01c93158"
+  },
+  "created": "2026-12-23T16:34:34.710Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0436,
+      -0.1416,
+      -0.3152
+    ],
+    "max": [
+      0.0235,
+      0.1264,
+      0.395
+    ]
+  },
+  "files": [
+    {
+      "path": "para_carbine.glb",
+      "role": "model",
+      "sha256": "868327c65690d3eec18cb5a809f9e5d4b8dbc09a584e52c9f6253704ec382559"
+    },
+    {
+      "path": "para_carbine.recipe.json",
+      "role": "recipe",
+      "sha256": "ae4a93ef7a6f586d4101842a2c84861a88e8a9654ef6b67c164a6cab01c93158"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 4909
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "long guns",
+    "coldwar",
+    "rifle_stamped",
+    "assault",
+    "soldier",
+    "guerrilla",
+    "cold",
+    "war",
+    "vietnam",
+    "militia",
+    "survivor"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "rifle_stamped",
+    "style": "folding",
+    "mass": 4.8,
+    "feed": "magazine",
+    "rounds": 30,
+    "calibre": "rifle_short",
+    "action": "auto",
+    "clips": [
+      "Fire",
+      "Cycle",
+      "Reload"
+    ]
+  }
+}

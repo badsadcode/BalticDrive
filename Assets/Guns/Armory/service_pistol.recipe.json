@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Cold War service pistol",
+  "type": "pistol",
+  "style": "classic",
+  "seed": 7,
+  "params": {},
+  "mats": {},
+  "wear": 0.35,
+  "dirt": 0.2,
+  "detail": "mid",
+  "attachments": {
+    "mag": {
+      "type": "pistol_mag"
+    }
+  }
+}

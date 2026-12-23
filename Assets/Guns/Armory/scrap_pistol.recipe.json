@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Raider's scrap pistol",
+  "type": "pistol_scrap",
+  "style": "pipe",
+  "seed": 7,
+  "params": {},
+  "mats": {},
+  "wear": 0.6,
+  "dirt": 0.45,
+  "detail": "mid",
+  "attachments": {}
+}

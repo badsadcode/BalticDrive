@@ -1,0 +1,87 @@
+{
+  "noor_interchange": "0.4",
+  "id": "7d8b5d1d-3d9a-53a6-85a6-f745096fa538",
+  "name": "assault_rifle",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "assault_rifle.recipe.json",
+    "seed": 7,
+    "sha256": "0eb9d7aac1ce56f4cbb1572e8398cc428fcbc40402f5a025e62647628ce28e66"
+  },
+  "created": "2026-12-23T16:34:33.465Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0436,
+      -0.1416,
+      -0.3215
+    ],
+    "max": [
+      0.0235,
+      0.1264,
+      0.555
+    ]
+  },
+  "files": [
+    {
+      "path": "assault_rifle.glb",
+      "role": "model",
+      "sha256": "c6248af326c31a5ec158866f9793ac5cb78713baee26028ebcd65acd6141f48b"
+    },
+    {
+      "path": "assault_rifle.recipe.json",
+      "role": "recipe",
+      "sha256": "0eb9d7aac1ce56f4cbb1572e8398cc428fcbc40402f5a025e62647628ce28e66"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 4939
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "long guns",
+    "coldwar",
+    "rifle_stamped",
+    "assault",
+    "soldier",
+    "guerrilla",
+    "cold",
+    "war",
+    "vietnam",
+    "militia",
+    "survivor"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "rifle_stamped",
+    "style": "classic",
+    "mass": 5.05,
+    "feed": "magazine",
+    "rounds": 30,
+    "calibre": "rifle_short",
+    "action": "auto",
+    "clips": [
+      "Fire",
+      "Cycle",
+      "Reload"
+    ]
+  }
+}

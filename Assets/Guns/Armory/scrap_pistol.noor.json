@@ -1,0 +1,86 @@
+{
+  "noor_interchange": "0.4",
+  "id": "39af1ad5-2e19-5902-a2c4-ea8a75187a6c",
+  "name": "scrap_pistol",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "scrap_pistol.recipe.json",
+    "seed": 7,
+    "sha256": "c293d597898ff3b00e4945c4fe5e51ceec82a3660d88b7c20af89cdfa3ecc019"
+  },
+  "created": "2026-12-23T16:34:41.175Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0172,
+      -0.0762,
+      -0.067
+    ],
+    "max": [
+      0.0172,
+      0.088,
+      0.165
+    ]
+  },
+  "files": [
+    {
+      "path": "scrap_pistol.glb",
+      "role": "model",
+      "sha256": "b095bdb1e451281e55cde441db71157ea16880ce7605996ebf91c5f193f48c32"
+    },
+    {
+      "path": "scrap_pistol.recipe.json",
+      "role": "recipe",
+      "sha256": "c293d597898ff3b00e4945c4fe5e51ceec82a3660d88b7c20af89cdfa3ecc019"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 1297
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "handguns",
+    "fiction",
+    "pistol_scrap",
+    "post-apocalyptic",
+    "wasteland",
+    "raider",
+    "makeshift",
+    "survivor",
+    "zombie",
+    "junk",
+    "fictional"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "pistol_scrap",
+    "style": "pipe",
+    "mass": 1.44,
+    "feed": "single",
+    "rounds": 1,
+    "calibre": "shotgun",
+    "action": "break",
+    "clips": [
+      "Fire",
+      "Cycle"
+    ]
+  }
+}

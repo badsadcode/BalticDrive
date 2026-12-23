@@ -108,6 +108,10 @@ public sealed class PlayerLook
     public static string? Trying;
     public static string AvatarPath(string name) => AvatarFolder + name + ".glb";
 
+    /// <summary>The arms seen in first person: the avatar's own finer ones (D160), or a copy of your own look.</summary>
+    public static (Skeleton3D? Skel, AnimationTree? Tree) BuildArms(Node3D model) =>
+        Trying is { } t && AvatarPath(t).Replace(".glb", "_FP_Arms.glb") is var arms && ResourceLoader.Exists(arms) ? CharacterRig.BuildPerson(model, arms) : BuildCurrent(model);
+
     /// <summary>You as you are now: the avatar being tried, or your own look.</summary>
     public static (Skeleton3D? Skel, AnimationTree? Tree) BuildCurrent(Node3D model) =>
         Trying is { } t && ResourceLoader.Exists(AvatarPath(t)) ? CharacterRig.BuildPerson(model, AvatarPath(t)) : Current.Build(model);

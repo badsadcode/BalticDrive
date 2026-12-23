@@ -1,0 +1,85 @@
+{
+  "noor_interchange": "0.4",
+  "id": "75b77eaa-2611-58e9-acd3-ee0d88bfcb38",
+  "name": "steel_pistol",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "steel_pistol.recipe.json",
+    "seed": 7,
+    "sha256": "028d760157cf37aced99fa3c87bd9855e857596c2b22f1a3a4927fa0c86ff976"
+  },
+  "created": "2026-12-23T16:34:38.513Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0164,
+      -0.0767,
+      -0.0532
+    ],
+    "max": [
+      0.0164,
+      0.0717,
+      0.1802
+    ]
+  },
+  "files": [
+    {
+      "path": "steel_pistol.glb",
+      "role": "model",
+      "sha256": "5970f35d82fb7ed8035bdfc51b5624578c7b7cbb02398c6c850fbffa1fb2ae3a"
+    },
+    {
+      "path": "steel_pistol.recipe.json",
+      "role": "recipe",
+      "sha256": "028d760157cf37aced99fa3c87bd9855e857596c2b22f1a3a4927fa0c86ff976"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 2381
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "handguns",
+    "wartime",
+    "pistol",
+    "sidearm",
+    "police",
+    "soldier",
+    "modern",
+    "service",
+    "compact"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "pistol",
+    "style": "steel",
+    "mass": 1.19,
+    "feed": "magazine",
+    "rounds": 15,
+    "calibre": "pistol",
+    "action": "semi",
+    "clips": [
+      "Fire",
+      "Cycle",
+      "Reload"
+    ]
+  }
+}

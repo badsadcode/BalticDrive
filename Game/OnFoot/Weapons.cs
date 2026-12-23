@@ -22,8 +22,14 @@ public sealed record WeaponDef(
     Vector3 Hip, Vector3 Sight, Vector3 Muzzle, Vector3 Ejection, string? Slide, string? Mag, string? Bolt, string? Flash,
     float Boom, float Pitch, string? Texture = null, float Eye = 0.18f,
     Vector3 RightGrip = default, Vector3 LeftGrip = default, bool TwoHandedPistol = false, float BulletGrams = 8f, float Damage = 30f,
-    bool Clips = false, Vector3 BoltKnob = default, string[]? Looks = null, float BoltTravel = 1.1f, string? Shown = null)
+    bool Clips = false, Vector3 BoltKnob = default, string[]? Looks = null, float BoltTravel = 1.1f, string? Shown = null,
+    string? Calibre = null, bool Scope = false)
 {
+    /// <summary>What tells one gun's loaded rounds from another's.</summary>
+    public string Key => Shown ?? Id;
+    /// <summary>This gun as big as these hands want it (AvatarLab's chunky hands: about a tenth more than life, D160).</summary>
+    public WeaponDef For(HandGrips? hands) => hands == null ? this : this with { Scale = Scale * hands.Scale };
+
     public static readonly WeaponDef[] All =
     {
         // a WW2 bolt-action rifle (the Mosin's place): 5 rounds from a stripper clip, the bolt worked after each shot
@@ -57,7 +63,7 @@ public sealed record WeaponDef(
 
     /// <summary>A NoorArmory gun: the grip at the origin, the muzzle, sight line, ejection port and second hand from its
     /// anchors; the slide (or a self-loader's bolt), the bolt and the magazine are nodes that <see cref="Weapons"/> moves,
-    /// as it did before BadGun's guns brought clips of their own.</summary>
+    /// or its own Fire, Cycle and Reload clips do (D160). What it holds and fires is in its Noor Interchange manifest.</summary>
     private static WeaponDef Armory((string File, string Like, string Name) g)
     {
         var like = All.First(d => d.Id == g.Like);
@@ -78,11 +84,26 @@ public sealed record WeaponDef(
             var a = bm.GetAabb();
             knob = new Vector3(a.Position.X, a.GetCenter().Y, a.GetCenter().Z);      // +X is the gun's left here too
         }
-        float sight = At("scope_sight_eye", At("sight_eye", new Vector3(0, 0.09f, 0))).Y;
+        // iron sights: only their height counts, the gun is held as far off as the one it handles like; a telescope: the eye goes into its
+        // tube, close to the front lens (from behind the tube, true to life, the picture is as small as a coin at arm's length)
+        var sight = new Vector3(0, At("sight_eye", new Vector3(0, 0.09f, 0)).Y, 0);
+        bool scope = Has("scope_sight_eye") != null;
+        if (scope) sight = At("scope_scope_lens", At("scope_sight_eye", sight));
+        int rounds = like.Magazine; string? calibre = null;
+        string papers = ArmoryFolder + g.File + ".noor.json";
+        if (FileAccess.FileExists(papers))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(FileAccess.GetFileAsString(papers));
+            var facts = doc.RootElement.GetProperty("noorarmory");
+            if (facts.TryGetProperty("rounds", out var n) && n.GetInt32() > 0) rounds = n.GetInt32();
+            if (facts.TryGetProperty("calibre", out var c)) calibre = c.GetString();
+        }
+        bool clips = root.FindChildren("*", "AnimationPlayer", true, false).Count > 0;
         var r = like with
         {
-            Name = g.Name, Shown = g.File, Scene = path, Looks = null, Clips = false, Texture = null,
-            Sight = new Vector3(0, sight, 0), Muzzle = At("muzzle_point", new Vector3(0, 0.07f, 0.4f)), Ejection = At("eject_point", Vector3.Zero),
+            Name = g.Name, Shown = g.File, Scene = path, Looks = null, Clips = clips, Texture = null, Magazine = rounds, Calibre = calibre,
+            Scope = scope, Eye = scope ? 0.09f : like.Eye, AimFov = scope ? 20 : like.AimFov,
+            Sight = sight, Muzzle = At("muzzle_point", new Vector3(0, 0.07f, 0.4f)), Ejection = At("eject_point", Vector3.Zero),
             RightGrip = Vector3.Zero, LeftGrip = At("hand_l_grip", new Vector3(0, 0.03f, 0.28f)),
             Slide = works ? null : Has("slide") ?? Has("bolt"), Bolt = works ? Has("bolt") : null, Mag = Has("attachment_mag"), BoltKnob = knob, BoltTravel = 0.075f,
         };
@@ -136,13 +157,15 @@ public partial class Weapons : Node3D
     private readonly Walker _w;
     private Camera3D _eye = null!;
     private Node3D _holder = null!, _model = null!;
-    private WeaponDef? _def;
+    private WeaponDef? _def, _asked;      // the gun in the hands, and before it was sized for them
     /// <summary>What's loaded in each gun. The spare rounds are things in your pack (D151): <see cref="Round"/>.</summary>
     private readonly Dictionary<string, (int Mag, int Reserve)> _ammo = new();
 
     /// <summary>The item a gun takes: the submachine gun fires pistol rounds, as its comment always said.</summary>
     public static string Round(string gun) => gun == "mosin" ? "rounds_rifle" : "rounds_pistol";
-    private int Spare(string gun) => _w.Body?.Pack.Count(Round(gun)) ?? 0;
+    /// <summary>The same for any gun: one that says its calibre goes by that.</summary>
+    public static string Round(WeaponDef gun) => gun.Calibre == null ? Round(gun.Id) : gun.Calibre.StartsWith("rifle") ? "rounds_rifle" : "rounds_pistol";
+    private int Spare(WeaponDef gun) => _w.Body?.Pack.Count(Round(gun)) ?? 0;
 
     /// <summary>A new session's spare rounds, into the pack: what the guns used to carry by themselves.</summary>
     public static void Stock(Items.Inventory pack)
@@ -166,7 +189,7 @@ public partial class Weapons : Node3D
     private Vector3 _kickPos; private Vector3 _kickRot;
     private bool _triggerHeld, _needBolt;
     public bool Aiming { get; private set; }
-    public string Status => _def == null ? "" : $"{_def.Name}  {_ammo[_def.Id].Mag} / {Spare(_def.Id)}" + (_reload >= 0 ? "  reloading" : _needBolt ? "  (bolt)" : "");
+    public string Status => _def == null ? "" : $"{_def.Name}  {_ammo[_def.Key].Mag} / {Spare(_def)}" + (_reload >= 0 ? "  reloading" : _needBolt ? "  (bolt)" : "");
     public WeaponDef? Current => _def;
     /// <summary>Shot within the last half second (the third-person gun comes up to the shoulder, D49).</summary>
     public bool Firing => Time.GetTicksMsec() - _lastShotMs < 500;
@@ -217,7 +240,7 @@ public partial class Weapons : Node3D
     public string LastHit = "";
     private Label _hudAmmo = null!, _hitNote = null!;
     private float _hitTime = -1;
-    private Control _cross = null!;
+    private Control _cross = null!, _reticle = null!;
     private CanvasLayer _ui = null!;
 
     /// <summary>Getting in the car: the crosshair, ammo and hit note go (Tom: the crosshair stayed on screen). The
@@ -237,6 +260,7 @@ public partial class Weapons : Node3D
         _arms = new FpArms();
         _eye.AddChild(_arms);
         _arms.Visible = shown && _arms.Ready;
+        if (_asked != null) Take(_asked);      // another body, other hands (D160)
     }
 
     public override void _Ready()
@@ -268,6 +292,19 @@ public partial class Weapons : Node3D
             _cross.DrawCircle(Vector2.Zero, 1.5f, c);
         };
         ui.AddChild(_cross);
+        // a telescope's reticle (D160)
+        _reticle = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        _reticle.SetAnchorsPreset(Control.LayoutPreset.Center);
+        _reticle.Draw += () =>
+        {
+            var c = new Color(0, 0, 0, 0.85f);
+            foreach (var d in new[] { Vector2.Down, Vector2.Left, Vector2.Right })
+            {
+                _reticle.DrawLine(d * 5, d * 60, c, 1.5f);
+                _reticle.DrawLine(d * 60, d * 200, c, 5);
+            }
+        };
+        ui.AddChild(_reticle);
         _hudAmmo = new Label { HorizontalAlignment = HorizontalAlignment.Right };
         _hudAmmo.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 10);
         _hudAmmo.OffsetBottom = -36;
@@ -317,7 +354,9 @@ public partial class Weapons : Node3D
     public void Take(WeaponDef? def)
     {
         if (_model != null) { _model.QueueFree(); _model = null!; }
-        _def = def;
+        _def = def?.For(PlayerLook.Trying is { } t ? HandGrips.Of(PlayerLook.AvatarPath(t)) : null);
+        _asked = def;
+        if (def != null) _ammo.TryAdd(def.Key, (def.Magazine, 0));
         _slide = _mag = _bolt = _flash = null; _anim = null;
         _reload = -1; _boltCycle = -1; _needBolt = false;
         if (_def == null) return;
@@ -397,8 +436,8 @@ public partial class Weapons : Node3D
     public void StartReload()
     {
         if (_def == null || _reload >= 0 || _boltCycle >= 0) return;
-        var (mag, _) = _ammo[_def.Id];
-        if (mag >= _def.Magazine || Spare(_def.Id) <= 0) return;
+        var (mag, _) = _ammo[_def.Key];
+        if (mag >= _def.Magazine || Spare(_def) <= 0) return;
         _reload = 0;
         Play(_mech, "reload");
         Clip("Reload", _def.ReloadTime);
@@ -427,7 +466,7 @@ public partial class Weapons : Node3D
         bool show = _def != null && _w.Active;
         _hudAmmo.Visible = show;
         _hudAmmo.Text = Status + (_aim > 0.5f ? Holding ? $"\nholding breath {new string('|', (int)MathF.Ceiling(Breath * 10))}" : Gasp > 0 ? "\ncatching breath..." : "\nShift: hold breath" : "");
-        if (!show) { _holder.Visible = false; _arms.Visible = false; _cross.Visible = false;   // no gun: no arms rig either (Tom's T-pose twin)
+        if (!show) { _holder.Visible = false; _arms.Visible = false; _cross.Visible = _reticle.Visible = false;   // no gun: no arms rig either (Tom's T-pose twin)
             _w.AimOverride = false; _w.AimSway = Vector2.Zero; return; }
         bool aim = (Aiming || TestAim) && _reload < 0;
         // aiming is always first person (the brief); the walker goes back to its own view on release
@@ -435,6 +474,7 @@ public partial class Weapons : Node3D
         _holder.Visible = _w.FirstPerson || aim;
         _aim = Mathf.MoveToward(_aim, aim ? 1f : 0f, dt / 0.16f);
         _cross.Visible = _aim < 0.5f;
+        _reticle.Visible = _def.Scope && _aim > 0.95f;
         // holding the breath: a little more zoom (D65)
         _w.AimSway = Breathe(dt, _aim > 0.5f) * Smooth(_aim);
         _eye.Fov = Mathf.Lerp(75f, _def.AimFov * Mathf.Lerp(1f, 0.82f, Smooth(_hold)), Smooth(_aim));
@@ -443,7 +483,7 @@ public partial class Weapons : Node3D
         bool trigger = _triggerHeld || TestTrigger;
         if (trigger && _cooldown <= 0 && _reload < 0 && _boltCycle < 0 && !_needBolt)
         {
-            if (_ammo[_def.Id].Mag > 0) Fire();
+            if (_ammo[_def.Key].Mag > 0) Fire();
             else if (!_dryClicked) { Play(_mech, "dry"); _dryClicked = true; }
         }
         if (!trigger) _dryClicked = false;
@@ -456,17 +496,17 @@ public partial class Weapons : Node3D
             _reload += dt / _def.ReloadTime;
             if (_reload >= 1)
             {
-                var (mag, res) = _ammo[_def.Id];
-                int take = Math.Min(_def.Magazine - mag, Spare(_def.Id));
-                if (take > 0) _w.Body!.Pack.Remove(Round(_def.Id), take);      // out of the pack (D151)
-                _ammo[_def.Id] = (mag + take, res);
+                var (mag, res) = _ammo[_def.Key];
+                int take = Math.Min(_def.Magazine - mag, Spare(_def));
+                if (take > 0) _w.Body!.Pack.Remove(Round(_def), take);      // out of the pack (D151)
+                _ammo[_def.Key] = (mag + take, res);
                 _reload = -1;
                 _needBolt = false;   // loading works the bolt
             }
         }
 
         // the gun's pose: hip or sights, then sway, bob, recoil, reload dip
-        var hip = _def.Hip;
+        var hip = _def.Hip + (HandGrips.On(_arms.Skeleton) != null ? new Vector3(0.02f, -0.03f, -0.08f) : Vector3.Zero);      // big hands: a little further off (D160)
         var ads = new Vector3(0, 0, -_def.Eye) - SightLocal();        // the rear sight on the eye's line (a rifle at the cheek, a pistol at arm's length)
         var pos = hip.Lerp(ads, Smooth(_aim));
         float walk = _w.Speed > 0.3f && _w.IsOnFloor() ? 1f : 0f;
@@ -536,7 +576,7 @@ public partial class Weapons : Node3D
     /// </summary>
     private void PoseArms()
     {
-        _arms.Visible = _holder.Visible && _arms.Ready;
+        _arms.Visible = _holder.Visible && _arms.Ready && !(_def is { Scope: true } && _aim > 0.7f);      // (the eye is in the tube: the arms are behind it)
         if (!_arms.Visible || _def == null) return;
         var d = _def;
         var b = _holder.GlobalTransform.Basis;
@@ -546,11 +586,15 @@ public partial class Weapons : Node3D
         var left = d.TwoHandedPistol
             ? new HandGoal(Local(d.LeftGrip), F * 0.8f + R * 0.3f - U * 0.25f, R, -U - R * 0.6f, 0.85f)
             : new HandGoal(Local(d.LeftGrip), F * 0.7f + R * 0.5f, U * 0.8f + R * 0.4f, -U - R * 0.5f, 0.8f);
+        // hands with grips of their own take hold of the gun exactly (D160)
+        var axes = b.Orthonormalized() * new Basis(Vector3.Up, MathF.PI);
+        right = right with { Pose = _flashTime > -0.05f ? "grip_gun_fire" : "grip_gun", At = new Transform3D(axes, right.Grip) };
+        left = left with { Pose = d.TwoHandedPistol ? "grip_support" : "grip_handguard", At = new Transform3D(axes, left.Grip) };
         // reload: the left hand down to the magazine and back
         if (_reload >= 0 && _mag != null)
         {
             float w = Mathf.Clamp(MathF.Sin(MathF.Min(1f, _reload) * MathF.PI) * 1.6f, 0f, 1f);
-            left = left with { Grip = left.Grip.Lerp(_mag.GlobalPosition - U * 0.04f, w), Dir = left.Dir.Lerp(F * 0.3f + U, w), Palm = left.Palm.Lerp(R, w) };
+            left = left with { Grip = left.Grip.Lerp(_mag.GlobalPosition - U * 0.04f, w), Dir = left.Dir.Lerp(F * 0.3f + U, w), Palm = left.Palm.Lerp(R, w), Hold = 1f - w };
         }
         // the bolt (Mosin): the right hand leaves the grip for the bolt knob
         if (_boltCycle >= 0 && _bolt != null)
@@ -564,7 +608,7 @@ public partial class Weapons : Node3D
             {
                 Grip = right.Grip.Lerp(knob, w), Dir = right.Dir.Lerp(F - U * 0.45f, w), Palm = right.Palm.Lerp(-R * 0.6f - U * 0.4f, w),
                 // straight down: the arm here points up, forward and in, so "back" lay along it and the elbow flipped up
-                Pole = right.Pole.Lerp(-U + R * 0.15f, w), Curl = Mathf.Lerp(0.9f, 0.6f, w),
+                Pole = right.Pole.Lerp(-U + R * 0.15f, w), Curl = Mathf.Lerp(0.9f, 0.6f, w), Hold = 1f - w,
             };
         }
         _arms.Pose(right, left);
@@ -592,8 +636,8 @@ public partial class Weapons : Node3D
         var d = _def!;
         if (d.Mode != FireMode.Auto && !_semiReady) return;
         _semiReady = false;
-        var (mag, res) = _ammo[d.Id];
-        _ammo[d.Id] = (mag - 1, res);
+        var (mag, res) = _ammo[d.Key];
+        _ammo[d.Key] = (mag - 1, res);
         _cooldown = d.Mode == FireMode.Bolt ? 0.3f : 60f / d.Rpm;   // a bolt gun waits for its bolt instead
         if (d.Mode == FireMode.Bolt) _needBolt = true;
         // the bullet leaves along the view (where the sights point), with the eye's spread when hip-firing

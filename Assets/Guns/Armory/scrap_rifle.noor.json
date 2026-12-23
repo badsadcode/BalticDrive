@@ -1,0 +1,87 @@
+{
+  "noor_interchange": "0.4",
+  "id": "97a8f99e-97c2-5b3d-b454-dd45bd6a1b77",
+  "name": "scrap_rifle",
+  "kind": "prop",
+  "generator": {
+    "tool": "NoorArmory",
+    "version": "0.1.0",
+    "determinism": "same_platform"
+  },
+  "recipe": {
+    "file": "scrap_rifle.recipe.json",
+    "seed": 7,
+    "sha256": "790429d95d010b927ddcb873cf7fe8c4e899a01adbaebe3b77827daee0cac8d6"
+  },
+  "created": "2026-12-23T16:34:32.442Z",
+  "space": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right",
+    "units": "meters"
+  },
+  "bounds": {
+    "min": [
+      -0.0603,
+      -0.1494,
+      -0.336
+    ],
+    "max": [
+      0.0281,
+      0.1478,
+      0.54
+    ]
+  },
+  "files": [
+    {
+      "path": "scrap_rifle.glb",
+      "role": "model",
+      "sha256": "5ca161c2d7bba35c9edddf80cc047e598833c2a36115af1013c994f5e719f6b9"
+    },
+    {
+      "path": "scrap_rifle.recipe.json",
+      "role": "recipe",
+      "sha256": "790429d95d010b927ddcb873cf7fe8c4e899a01adbaebe3b77827daee0cac8d6"
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "triangles": 6416
+    }
+  ],
+  "collision": "none",
+  "markers": {},
+  "tags": [
+    "weapon",
+    "long guns",
+    "fiction",
+    "rifle_scrap",
+    "post-apocalyptic",
+    "wasteland",
+    "raider",
+    "makeshift",
+    "survivor",
+    "zombie",
+    "junk",
+    "pipe",
+    "fictional"
+  ],
+  "validation": {
+    "gltf_validator": "not_run"
+  },
+  "noorarmory": {
+    "pivot": "grip",
+    "type": "rifle_scrap",
+    "style": "rifle",
+    "mass": 4.53,
+    "feed": "magazine",
+    "rounds": 8,
+    "calibre": "rifle_short",
+    "action": "bolt",
+    "clips": [
+      "Fire",
+      "Cycle"
+    ]
+  }
+}
