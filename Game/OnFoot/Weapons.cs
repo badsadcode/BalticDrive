@@ -12,8 +12,8 @@ public enum FireMode { Semi, Auto, Bolt }
 /// <summary>
 /// One gun's identity (D40, the on-foot brief: a bolt-action rifle, an automatic, a pistol). Model space: the barrel
 /// along +Z, Y up; <see cref="Sight"/> is the point on the rear sight that the eye looks along when aiming;
-/// <see cref="Muzzle"/> the barrel's end; both in the model's own units. Since D130 the guns are BadGun's: those points,
-/// the hands' places and the moving parts are read from the GLB's sockets (<see cref="BadGun"/>), and the gun's own
+/// <see cref="Muzzle"/> the barrel's end; both in the model's own units. Since D161 the guns are NoorArmory's: those points,
+/// the hands' places and the moving parts are read from the GLB's anchors (<see cref="Armory"/>), and the gun's own
 /// clips (Fire, Reload, Cycle) move its parts (<see cref="Clips"/>). The ids stay "mosin", "ak", "pistol" (saves, loot).
 /// </summary>
 public sealed record WeaponDef(
@@ -22,7 +22,7 @@ public sealed record WeaponDef(
     Vector3 Hip, Vector3 Sight, Vector3 Muzzle, Vector3 Ejection, string? Slide, string? Mag, string? Bolt, string? Flash,
     float Boom, float Pitch, string? Texture = null, float Eye = 0.18f,
     Vector3 RightGrip = default, Vector3 LeftGrip = default, bool TwoHandedPistol = false, float BulletGrams = 8f, float Damage = 30f,
-    bool Clips = false, Vector3 BoltKnob = default, string[]? Looks = null, float BoltTravel = 1.1f, string? Shown = null,
+    bool Clips = false, Vector3 BoltKnob = default, float BoltTravel = 1.1f, string? Shown = null,
     string? Calibre = null, bool Scope = false)
 {
     /// <summary>What tells one gun's loaded rounds from another's.</summary>
@@ -30,43 +30,44 @@ public sealed record WeaponDef(
     /// <summary>This gun as big as these hands want it (AvatarLab's chunky hands: about a tenth more than life, D160).</summary>
     public WeaponDef For(HandGrips? hands) => hands == null ? this : this with { Scale = Scale * hands.Scale };
 
-    public static readonly WeaponDef[] All =
+    /// <summary>How the three kinds of gun behave: speed, rounds, recoil, sound. The ids are the game's three slots (saves, loot).</summary>
+    private static readonly WeaponDef[] Handling =
     {
-        // a WW2 bolt-action rifle (the Mosin's place): 5 rounds from a stripper clip, the bolt worked after each shot
-        BadGun(new("mosin", "Rifle", "res://Assets/Guns/rifle.glb", 1f, FireMode.Bolt, 50, 860,
+        // a WW2 bolt-action rifle: 5 rounds from a stripper clip, the bolt worked after each shot
+        new("mosin", "Rifle", "", 1f, FireMode.Bolt, 50, 860,
             5, 25, 3.4f, 0.055f, 0.012f, 0.09f, 55, new Vector3(0.17f, -0.17f, -0.3f), default, default, default, null, null, null, null,
-            1.0f, 0.75f, Eye: 0.28f, BulletGrams: 9.6f, Damage: 95f)),
-        // a WW2 drum-fed submachine gun (the AK's place): fast, short-ranged, pistol rounds
-        BadGun(new("ak", "Submachine gun", "res://Assets/Guns/smg.glb", 1f, FireMode.Auto, 900, 490,
+            1.0f, 0.75f, Eye: 0.28f, BulletGrams: 9.6f, Damage: 95f),
+        // an automatic: fast, short-ranged
+        new("ak", "Submachine gun", "", 1f, FireMode.Auto, 900, 490,
             71, 142, 2.6f, 0.009f, 0.008f, 0.03f, 60, new Vector3(0.16f, -0.16f, -0.28f), default, default, default, null, null, null, null,
-            0.6f, 1.15f, Eye: 0.24f, BulletGrams: 5.5f, Damage: 26f)),
-        // a WW2 pistol; bandits carry one of three looks (Tom kept the three that look different)
-        BadGun(new("pistol", "Pistol", "res://Assets/Guns/pistol.glb", 1f, FireMode.Semi, 400, 360,
+            0.6f, 1.15f, Eye: 0.24f, BulletGrams: 5.5f, Damage: 26f),
+        // a pistol
+        new("pistol", "Pistol", "", 1f, FireMode.Semi, 400, 360,
             8, 32, 1.8f, 0.03f, 0.01f, 0.05f, 62, new Vector3(0.15f, -0.14f, -0.36f), default, default, default, null, null, null, null,
-            0.55f, 1.35f, Eye: 0.42f, TwoHandedPistol: true, Damage: 24f,
-            Looks: new[] { "res://Assets/Guns/pistol.glb", "res://Assets/Guns/pistol_b.glb", "res://Assets/Guns/pistol_c.glb" })),
+            0.55f, 1.35f, Eye: 0.42f, TwoHandedPistol: true, Damage: 24f),
     };
 
-    // ---- NoorArmory's guns, to try (D158) ----------------------------------------------------------------------------
-
     public const string ArmoryFolder = "res://Assets/Guns/Armory/";
-    /// <summary>File, the gun whose rounds, sounds and handling it borrows, the name shown.</summary>
+    /// <summary>File, the kind of gun it is, the name shown. The first of each kind is the one on its key (1, 2, 3).</summary>
     private static readonly (string File, string Like, string Name)[] ArmoryGuns =
     {
         ("infantry_rifle", "mosin", "Infantry rifle"), ("scrap_rifle", "mosin", "Scrap rifle"),
-        ("assault_rifle", "ak", "Assault rifle"), ("para_carbine", "ak", "Paratrooper carbine"), ("drum_smg", "ak", "Drum gun"),
+        ("drum_smg", "ak", "Drum gun"), ("assault_rifle", "ak", "Assault rifle"), ("para_carbine", "ak", "Paratrooper carbine"),
         ("service_pistol", "pistol", "Service pistol"), ("steel_pistol", "pistol", "Steel pistol"), ("revolver", "pistol", "Revolver"), ("scrap_pistol", "pistol", "Scrap pistol"),
     };
-    private static WeaponDef[]? _trials;
-    /// <summary>The guns F11 goes through on foot; read from their files the first time.</summary>
-    public static WeaponDef[] Trials => _trials ??= ArmoryGuns.Where(g => ResourceLoader.Exists(ArmoryFolder + g.File + ".glb")).Select(Armory).ToArray();
+    /// <summary>Every gun in the game, NoorArmory's (D161): bandits carry any of them, F11 on foot goes through them.</summary>
+    public static readonly WeaponDef[] Every = ArmoryGuns.Where(g => ResourceLoader.Exists(ArmoryFolder + g.File + ".glb")).Select(Armory).ToArray();
+    /// <summary>The three on your keys, one of each kind.</summary>
+    public static readonly WeaponDef[] All = Handling.Select(h => Every.FirstOrDefault(g => g.Id == h.Id) ?? h).ToArray();
+    /// <summary>Any gun of a kind ("mosin", "ak", "pistol").</summary>
+    public static WeaponDef AnyOf(string id, Random rng) => Every.Where(g => g.Id == id).ToArray() is { Length: > 0 } g ? g[rng.Next(g.Length)] : All.First(d => d.Id == id);
 
     /// <summary>A NoorArmory gun: the grip at the origin, the muzzle, sight line, ejection port and second hand from its
     /// anchors; the slide (or a self-loader's bolt), the bolt and the magazine are nodes that <see cref="Weapons"/> moves,
     /// or its own Fire, Cycle and Reload clips do (D160). What it holds and fires is in its Noor Interchange manifest.</summary>
     private static WeaponDef Armory((string File, string Like, string Name) g)
     {
-        var like = All.First(d => d.Id == g.Like);
+        var like = Handling.First(d => d.Id == g.Like);
         string path = ArmoryFolder + g.File + ".glb";
         var root = ResourceLoader.Load<PackedScene>(path).Instantiate<Node3D>();
         Vector3 At(string name, Vector3 fallback)
@@ -101,44 +102,11 @@ public sealed record WeaponDef(
         bool clips = root.FindChildren("*", "AnimationPlayer", true, false).Count > 0;
         var r = like with
         {
-            Name = g.Name, Shown = g.File, Scene = path, Looks = null, Clips = clips, Texture = null, Magazine = rounds, Calibre = calibre,
+            Name = g.Name, Shown = g.File, Scene = path, Clips = clips, Texture = null, Magazine = rounds, Calibre = calibre,
             Scope = scope, Eye = scope ? 0.09f : like.Eye, AimFov = scope ? 20 : like.AimFov,
             Sight = sight, Muzzle = At("muzzle_point", new Vector3(0, 0.07f, 0.4f)), Ejection = At("eject_point", Vector3.Zero),
             RightGrip = Vector3.Zero, LeftGrip = At("hand_l_grip", new Vector3(0, 0.03f, 0.28f)),
             Slide = works ? null : Has("slide") ?? Has("bolt"), Bolt = works ? Has("bolt") : null, Mag = Has("attachment_mag"), BoltKnob = knob, BoltTravel = 0.075f,
-        };
-        root.Free();
-        return r;
-    }
-
-    /// <summary>A BadGun weapon (D130): the sight line's height (SOCKET_ADS is an eye position, and on the leaf-sighted
-    /// rifle it sits 23 cm ahead of the trigger: only its height is used; the line runs over the grip, and
-    /// <see cref="Eye"/> is then how far in front of the eye the grip is held), muzzle, ejection port and both hands from its sockets (SOCKET_ADS,
-    /// _Muzzle, _Eject, _Hand_Grip, _Hand_Support), its moving parts by name (Slide, Magazine, BoltHandle; the bolt's
-    /// knob is the handle's outermost point on the right), and its own clips to move them.</summary>
-    private static WeaponDef BadGun(WeaponDef d)
-    {
-        if (!ResourceLoader.Exists(d.Scene) || ResourceLoader.Load<PackedScene>(d.Scene) is not { } ps) return d;
-        var root = ps.Instantiate<Node3D>();
-        Transform3D In(Node n)
-        {
-            var t = Transform3D.Identity;
-            for (Node? p = n; p != null && p != root; p = p.GetParent()) if (p is Node3D q) t = q.Transform * t;
-            return t;
-        }
-        Vector3 At(string name, Vector3 fallback) => root.FindChild(name, true, false) is Node3D n ? In(n).Origin : fallback;
-        string? Has(string name) => root.FindChild(name, true, false) != null ? name : null;
-        var knob = Vector3.Zero;
-        if (root.FindChild("BoltHandle", true, false) is MeshInstance3D bm && bm.Mesh != null)
-        {
-            var a = bm.Mesh.GetAabb();
-            knob = new Vector3(a.Position.X, a.GetCenter().Y, a.GetCenter().Z);   // BadGun's +X is the gun's left: the knob sticks out to -X
-        }
-        var r = d with
-        {
-            Sight = new Vector3(0, At("SOCKET_ADS", new Vector3(0, 0.08f, 0)).Y, 0), Muzzle = At("SOCKET_Muzzle", new Vector3(0, 0.05f, 0.4f)), Ejection = At("SOCKET_Eject", Vector3.Zero),
-            RightGrip = At("SOCKET_Hand_Grip", Vector3.Zero), LeftGrip = At("SOCKET_Hand_Support", new Vector3(0, 0, 0.3f)),
-            Slide = Has("Slide"), Mag = Has("Magazine"), Bolt = Has("BoltHandle"), Clips = true, BoltKnob = knob,
         };
         root.Free();
         return r;
@@ -162,19 +130,21 @@ public partial class Weapons : Node3D
     private readonly Dictionary<string, (int Mag, int Reserve)> _ammo = new();
 
     /// <summary>The item a gun takes: the submachine gun fires pistol rounds, as its comment always said.</summary>
-    public static string Round(string gun) => gun == "mosin" ? "rounds_rifle" : "rounds_pistol";
+    /// <param name="gun">a kind of gun ("mosin", "ak", "pistol": the one on its key) or one gun's own <see cref="WeaponDef.Key"/></param>
+    public static string Round(string gun) => (WeaponDef.Every.FirstOrDefault(d => d.Key == gun) ?? WeaponDef.All.FirstOrDefault(d => d.Id == gun)) is { } d
+        ? Round(d) : "rounds_pistol";
     /// <summary>The same for any gun: one that says its calibre goes by that.</summary>
-    public static string Round(WeaponDef gun) => gun.Calibre == null ? Round(gun.Id) : gun.Calibre.StartsWith("rifle") ? "rounds_rifle" : "rounds_pistol";
+    public static string Round(WeaponDef gun) => gun.Calibre == null ? (gun.Id == "mosin" ? "rounds_rifle" : "rounds_pistol") : gun.Calibre.StartsWith("rifle") ? "rounds_rifle" : "rounds_pistol";
     private int Spare(WeaponDef gun) => _w.Body?.Pack.Count(Round(gun)) ?? 0;
 
     /// <summary>A new session's spare rounds, into the pack: what the guns used to carry by themselves.</summary>
     public static void Stock(Items.Inventory pack)
     {
-        foreach (var g in WeaponDef.All.GroupBy(d => Round(d.Id)))
+        foreach (var g in WeaponDef.All.GroupBy(Round))
             pack.Add(g.Key, g.Sum(d => d.Reserve));
     }
     private Node3D? _slide, _mag, _bolt, _flash;
-    private AnimationPlayer? _anim;   // a BadGun gun's own clips (D130)
+    private AnimationPlayer? _anim;   // the gun's own clips (D130)
     private Vector3 _slideRest, _magRest, _boltRest;
     private Quaternion _boltRot;
     private OmniLight3D _flashLight = null!;
@@ -278,7 +248,7 @@ public partial class Weapons : Node3D
         _shot = new AudioStreamPlayer { Bus = "Master", VolumeDb = -4 };
         _mech = new AudioStreamPlayer { Bus = "Master", VolumeDb = -8 };
         AddChild(_shot); AddChild(_mech);
-        foreach (var d in WeaponDef.All) _ammo[d.Id] = (d.Magazine, 0);
+        foreach (var d in WeaponDef.All) _ammo[d.Key] = (d.Magazine, 0);
         // HUD: a small crosshair (hip fire only: aiming uses the sights) and the ammo
         var ui = _ui = new CanvasLayer { Name = "GunHud", Layer = 2 };
         AddChild(ui);
@@ -350,7 +320,7 @@ public partial class Weapons : Node3D
         Take(id == null || same ? null : WeaponDef.All.FirstOrDefault(d => d.Id == id));
     }
 
-    /// <summary>This gun in the hands (null: none). NoorArmory's come this way too (D158).</summary>
+    /// <summary>This gun in the hands (null: none). F11 comes this way (D158).</summary>
     public void Take(WeaponDef? def)
     {
         if (_model != null) { _model.QueueFree(); _model = null!; }
@@ -382,7 +352,7 @@ public partial class Weapons : Node3D
             if (_bolt != null) { _boltRest = _bolt.Position; _boltRot = _bolt.Quaternion; }
             if (_flash != null) _flash.Visible = false;
             if (_def.Clips) _anim = inst.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().FirstOrDefault();
-            // every gun clip plays once: Godot's importer loops any clip whose name ends in "cycle" or "loop", so BadGun's
+            // every gun clip plays once: Godot's importer loops any clip whose name ends in "cycle" or "loop", so the guns'
             // "Cycle" (work the bolt) kept working the bolt after every shot until a reload (Tom, 14 Dec)
             if (_anim != null)
                 foreach (var clip in _anim.GetAnimationList())
@@ -539,13 +509,13 @@ public partial class Weapons : Node3D
             float c = _boltCycle;
             float up = c < 0.2f ? c / 0.2f : c > 0.8f ? (1 - c) / 0.2f : 1f;
             float back = c < 0.2f ? 0 : c < 0.5f ? (c - 0.2f) / 0.3f : c < 0.8f ? 1 - (c - 0.5f) / 0.3f : 0;
-            if (!_def.Clips)   // a BadGun gun's Cycle clip works its own bolt (D130)
+            if (!_def.Clips)   // the gun's Cycle clip works its own bolt (D130)
             {
                 _bolt.Quaternion = _boltRot * new Quaternion(Vector3.Forward, -1.3f * up);
                 _bolt.Position = _boltRest + new Vector3(0, 0, -_def.BoltTravel * back);
             }
             rot += new Vector3(0.05f, 0, 0.35f) * MathF.Sin(c * MathF.PI);
-            // the rifle dips off the cheek while the hand works; the BadGun rifle is held closer, so it comes down further,
+            // the rifle dips off the cheek while the hand works; NoorArmory's rifle is held closer, so it comes down further,
             // out and round to the right, or the hand on the bolt lifts the elbow across the face (D130)
             pos += (_def.BoltKnob != Vector3.Zero ? new Vector3(0.08f, -0.16f, -0.04f) : new Vector3(0.02f, -0.06f, 0.03f)) * MathF.Sin(c * MathF.PI);
         }
@@ -600,7 +570,7 @@ public partial class Weapons : Node3D
         if (_boltCycle >= 0 && _bolt != null)
         {
             float w = Mathf.Clamp(MathF.Sin(_boltCycle * MathF.PI) * 2f, 0f, 1f);
-            // the handle's knob: right side, rear end of the bolt (the Synty Mosin's bolt mesh z -1.55..-0.2; BadGun's from its mesh)
+            // the handle's knob: right side, rear end of the bolt (the Synty Mosin's bolt mesh z -1.55..-0.2; these from their mesh)
             var knob = _bolt.ToGlobal(d.BoltKnob != Vector3.Zero ? d.BoltKnob : new Vector3(-0.5f, -0.02f, -1.3f));
             // the hand comes to the knob from behind, fingers forward-down; the elbow stays low and back (a forward
             // elbow put the forearm across the face: Tom saw it bend the wrong way)

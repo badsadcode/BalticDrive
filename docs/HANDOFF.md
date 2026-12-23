@@ -13,9 +13,8 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
 
 ## On trial since 23 Dec (D155–D160)
 
-F11 at the wheel: BadMotors cars. F11 on foot: NoorArmory's guns; Shift+F11: AvatarLab's people as your body. Bandits are AvatarLab's for good (D159).
-How to export again is in the README beside the models. Not run yet: dying while you are an AvatarLab body. Tom's to choose: the cars' size, whether
-NoorArmory's guns replace BadGun's, who goes chunky next, NoorArmory's additions to the Interchange spec.
+F11 at the wheel: BadMotors cars. F11 on foot: all of NoorArmory's guns, which are the game's own since D161; Shift+F11: AvatarLab's people as your body. Bandits are AvatarLab's for good (D159).
+How to export again is in the README beside the models. Not run yet: dying while you are an AvatarLab body. Tom's to choose: the cars' size, who goes chunky next, NoorArmory's additions to the Interchange spec.
 
 ## All of Poland (30 Nov, D133–D134)
 
@@ -161,7 +160,7 @@ storks; per-car handling (`GameData/cars.json`), parked cars, trucks, wrecks you
      first), never one navmesh for all of Mazowsze.
      DONE (D129): bandits are BadCharacters people (brick, Tom's pick), in git (`Assets/People/Bandits`, made by
      `tools/people/export_bandits.ts` from BadCharacters cloned beside this folder). Still Synty: the player's body and
-     every gun. DONE (D130): the guns are BadGun's (Assets/Guns, tools/guns/export_guns.ts). Next: a brick player,
+     every gun. DONE (D130, D161): the guns are NoorArmory's (Assets/Guns/Armory, tools/guns/export_armory.ts). Next: a brick player,
      with character customization (Tom: later).
   4. Loot caches: placed from what the world already knows (BadBuilding shop_entrance markers, kiosks, garages,
      gate passages and yards, car parks, fuel stations), a pickup prompt and a small inventory; picked-up caches

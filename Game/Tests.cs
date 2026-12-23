@@ -254,9 +254,9 @@ public sealed class Tests
     private int _gunsStep;
     private Camera3D? _gunsCam;
 
-    /// <summary>--autotest=gunlineup (D130): the game's BadGun guns (Assets/Guns/*.glb, or a folder given by
+    /// <summary>--autotest=gunlineup (D130): the game's guns (Assets/Guns/Armory/*.glb, or a folder given by
     /// --guns=res://...) hung in rows of three on the street, muzzles to the right, pistols at 2.5x, each with its name
-    /// and length; a shot of each pair of rows.</summary>
+    /// and length; a shot of each row.</summary>
     private bool GunLineup(double delta)
     {
         if (_gunsT < 0)
@@ -275,13 +275,13 @@ public sealed class Tests
         if (_gunsStep == 0)
         {
             if (_gunsT < 1) return true;
-            string folder = Main.Args.GetValueOrDefault("guns", "res://Assets/Guns");
-            var names = DirAccess.GetFilesAt(folder).Where(f => f.EndsWith(".glb")).Select(f => f[..^4]).OrderBy(f => f).ToArray();
+            string folder = Main.Args.GetValueOrDefault("guns", "res://Assets/Guns/Armory");
+            var names = DirAccess.GetFilesAt(folder).Select(f => f.TrimSuffix(".import")).Where(f => f.EndsWith(".glb")).Select(f => f[..^4]).Distinct().OrderBy(f => f).ToArray();
             var basis = new Basis(Vector3.Up.Cross(side), Vector3.Up, side);   // +Z (muzzle) to the right, +Y up
             for (int i = 0; i < names.Length; i++)
             {
                 int row = i / 3, col = i % 3;
-                bool pistol = names[i].StartsWith("pistol");
+                bool pistol = names[i].Contains("pistol") || names[i] == "revolver";
                 var scene = ResourceLoader.Load<PackedScene>($"{folder}/{names[i]}.glb");
                 if (scene == null) { Log.Error("Test", $"guns: {names[i]} didn't load"); continue; }
                 var g = scene.Instantiate<Node3D>();
@@ -308,11 +308,11 @@ public sealed class Tests
             _gunsStep = 1; _gunsT = 0;
             return true;
         }
-        string[] shots = { "guns_bolt", "guns_auto", "guns_pistols" };
+        string[] shots = { "guns_row_1", "guns_row_2", "guns_row_3" };
         int k = _gunsStep - 1;
         if (k < shots.Length)
         {
-            var mid = (RowAt(k * 2) + RowAt(k * 2 + 1)) / 2 + Vector3.Down * 0.08f;
+            var mid = RowAt(k) + Vector3.Down * 0.08f;
             _gunsCam!.GlobalPosition = mid - fwd * 2.6f;
             _gunsCam.LookAt(mid, Vector3.Up);
             if (_gunsT < 0.6) return true;
@@ -1690,7 +1690,7 @@ public sealed class Tests
                         else if (n.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().FirstOrDefault() is { } sk)
                         {
                             // a gun in the hands, by the grips made for them (D160)
-                            var gunDef = BalticDrive.OnFoot.WeaponDef.Trials[i % BalticDrive.OnFoot.WeaponDef.Trials.Length].For(BalticDrive.OnFoot.HandGrips.Of(BalticDrive.OnFoot.Bandit.Looks[i]));
+                            var gunDef = BalticDrive.OnFoot.WeaponDef.Every[i % BalticDrive.OnFoot.WeaponDef.Every.Length].For(BalticDrive.OnFoot.HandGrips.Of(BalticDrive.OnFoot.Bandit.Looks[i]));
                             var holder = new Node3D(); _main.AddChild(holder); _gearRow.Add(holder);
                             holder.GlobalTransform = new Transform3D(new Basis(Vector3.Up, w.Yaw + MathF.PI), n.GlobalPosition + Vector3.Up * 1.25f - fwd * 0.3f - right * 0.1f);
                             if (BalticDrive.OnFoot.GunModel.Make(gunDef) is { } gm) holder.AddChild(gm);
@@ -1727,7 +1727,7 @@ public sealed class Tests
                 {
                     if (!_main.NextTrialBody()) Log.Error("Test", $"trialgear: no body {_gearAt}");
                     if (BalticDrive.OnFoot.PlayerLook.Trying == null) { Log.Info("Test", "trialgear: yourself again"); w.Autopilot = null; w.CameraOrbit = 0; _main.NextTrialBody(); _gearPart = 3; Next(); return true; }
-                    g.Take(_gearAt % 3 == 2 ? null : BalticDrive.OnFoot.WeaponDef.Trials[_gearAt * 2 % BalticDrive.OnFoot.WeaponDef.Trials.Length]);
+                    g.Take(_gearAt % 3 == 2 ? null : BalticDrive.OnFoot.WeaponDef.Every[_gearAt * 2 % BalticDrive.OnFoot.WeaponDef.Every.Length]);
                     w.SetView(false); w.Face(w.GlobalPosition + new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw)) * 9 + Vector3.Up * 1.3f); w.Autopilot = _ => (_gearT - _gearFrom is > 1.4 and < 2.4 ? new Vector2(0, 0.45f) : Vector2.Zero, false);
                     w.CameraOrbit = 2.5f;
                 }

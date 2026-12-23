@@ -3,17 +3,17 @@ using BalticDrive.OnFoot;
 
 namespace BalticDrive;
 
-/// <summary>Trying out the studio's generators on foot (D158): F11 the next gun from NoorArmory, Shift+F11 the next body from AvatarLab.</summary>
+/// <summary>On foot (D158, D161): F11 the next of all the guns, Shift+F11 the next body from AvatarLab.</summary>
 public partial class Main
 {
 	private int _trialGun = -1, _trialBody = -1;
 
-	/// <summary>The next NoorArmory gun in your hands; after the last, empty hands. 1 to 3 give you the game's own as ever.</summary>
+	/// <summary>The next NoorArmory gun in your hands; after the last, empty hands. 1 to 3 give you the three on the keys as ever.</summary>
 	public bool NextTrialGun()
 	{
-		if (!OnFoot || _walker is not { Dead: false } w || WeaponDef.Trials.Length == 0) return false;
-		_trialGun = (_trialGun + 1) % (WeaponDef.Trials.Length + 1);
-		var def = _trialGun < WeaponDef.Trials.Length ? WeaponDef.Trials[_trialGun] : null;
+		if (!OnFoot || _walker is not { Dead: false } w || WeaponDef.Every.Length == 0) return false;
+		_trialGun = (_trialGun + 1) % (WeaponDef.Every.Length + 1);
+		var def = _trialGun < WeaponDef.Every.Length ? WeaponDef.Every[_trialGun] : null;
 		w.Guns.Take(def);
 		ShowNote(def != null ? Lang.T("n.trial_gun", def.Name) : Lang.T("n.trial_gun_none"), 5);
 		return true;

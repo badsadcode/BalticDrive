@@ -62,10 +62,8 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     {
         _field = field;
         _rng = new Random(seed);
-        // while you try AvatarLab's people, the bandits have NoorArmory's guns (D158)
-        Gun = PlayerLook.Trying != null && WeaponDef.Trials.Where(t => t.Id == gun.Id).ToArray() is { Length: > 0 } g ? g[_rng.Next(g.Length)] : gun;
         _look = Looks[_rng.Next(Looks.Length)];
-        Gun = Gun.For(HandGrips.Of(_look));      // sized for these hands (D160)
+        Gun = gun.For(HandGrips.Of(_look));      // sized for these hands (D160)
         Name = "Bandit";
     }
 
@@ -89,7 +87,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         // the gun, as the player's: the model turned to look down -Z and scaled to metres
         _holder = new Node3D { Name = "Gun" };
         AddChild(_holder);
-        if (GunModel.Make(Gun, _rng.Next(16)) is { } model) _holder.AddChild(model);
+        if (GunModel.Make(Gun) is { } model) _holder.AddChild(model);
         _flash = new OmniLight3D { LightColor = new Color(1f, 0.72f, 0.38f), LightEnergy = 0, OmniRange = 14, OmniAttenuation = 1.6f, ShadowEnabled = false };
         _holder.AddChild(_flash);
         _flash.Position = new Vector3(-Gun.Muzzle.X, Gun.Muzzle.Y, -Gun.Muzzle.Z) * Gun.Scale;
@@ -534,7 +532,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         return GetWorld3D().DirectSpaceState.IntersectRay(q).Count == 0;
     }
 
-    private int Burst() => Gun.Mode switch
+    private int Burst() => Gun.Magazine == 1 ? 1 : Gun.Mode switch
     {
         FireMode.Auto => 3 + _rng.Next(3),
         FireMode.Semi => 2 + _rng.Next(2),
@@ -545,7 +543,7 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     {
         // automatic: no faster than the old AK's 600 a minute (D131: the 900-a-minute submachine gun killed you from
         // full health in 3 s at 5 m)
-        _cooldown = Gun.Mode switch { FireMode.Auto => MathF.Max(60f / Gun.Rpm, 0.1f), FireMode.Semi => 0.35f + (float)_rng.NextDouble() * 0.2f, _ => 2.2f };
+        _cooldown = Gun.Magazine == 1 ? Gun.ReloadTime : Gun.Mode switch { FireMode.Auto => MathF.Max(60f / Gun.Rpm, 0.1f), FireMode.Semi => 0.35f + (float)_rng.NextDouble() * 0.2f, _ => 2.2f };
         var muzzle = _holder.ToGlobal(new Vector3(-Gun.Muzzle.X, Gun.Muzzle.Y, -Gun.Muzzle.Z) * Gun.Scale);
         var target = t.Aim;
         var dir = (target - muzzle).Normalized();
@@ -668,10 +666,9 @@ public sealed partial class GunHold : SkeletonModifier3D
 /// (D40), no collision, muzzle flash part hidden.</summary>
 public static class GunModel
 {
-    /// <param name="look">which of the gun's looks (D130: three pistols), if it has more than one</param>
-    public static Node3D? Make(WeaponDef gun, int look = 0)
+    public static Node3D? Make(WeaponDef gun)
     {
-        string path = gun.Looks is { Length: > 0 } l ? l[look % l.Length] : gun.Scene;
+        string path = gun.Scene;
         if (!ResourceLoader.Exists(path) || ResourceLoader.Load<PackedScene>(path) is not { } ps) return null;
         var inst = ps.Instantiate<Node3D>();
         foreach (var body in inst.FindChildren("*", "CollisionObject3D", true, false)) body.Free();
@@ -789,7 +786,7 @@ public sealed partial class BanditField : Node3D
         Fell?.Invoke(b);
         // what they had on them: a few rounds for their gun, sometimes food or a medkit
         var loot = new Loot(_rng.NextDouble() < 0.4 ? 1 : 0, "tin of beans", _rng.NextDouble() < 0.3 ? 1 : 0, _rng.NextDouble() < 0.25 ? 1 : 0,
-            new[] { (b.Gun.Id, b.Gun.Mode == FireMode.Auto ? 20 : b.Gun.Mode == FireMode.Semi ? 10 : 5) });
+            new[] { (b.Gun.Key, b.Gun.Mode == FireMode.Auto ? 20 : b.Gun.Mode == FireMode.Semi ? 10 : 5) });
         _caches?.Drop(b.GlobalPosition, loot, Core.Lang.T("loot.pockets"));
     }
 
@@ -863,7 +860,7 @@ public sealed partial class BanditField : Node3D
         {
             double roll = _rng.NextDouble();
             string id = lead != 0 ? (i == 0 ? "mosin" : roll < 0.7 ? "ak" : "pistol") : roll < 0.5 ? "ak" : roll < 0.8 ? "pistol" : "mosin";
-            var gun = WeaponDef.All.First(d => d.Id == id);
+            var gun = WeaponDef.AnyOf(id, _rng);
             var p = Spot(at + new Vector3((float)_rng.NextDouble() * spread - spread / 2, 0, (float)_rng.NextDouble() * spread - spread / 2), false) ?? at;
             var b = new Bandit(this, gun, _rng.Next()) { Guarding = lead };
             AddChild(b);

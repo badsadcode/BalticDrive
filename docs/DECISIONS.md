@@ -2624,3 +2624,12 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * Left out: NoorArmory's distant versions (Godot makes its own on import), its throwables, ammunition and tools (nothing uses them yet).
 * **Still open:** AvatarLab's files have no Noor Interchange manifest. NoorArmory proposes three additions to the spec (a "weapon" kind, the grip as
   origin, movement data): Tom's to decide. Whether these guns replace BadGun's: too.
+
+## D161 — NoorArmory's guns are the game's guns (23 Dec; Tom: "Yes, replace them")
+* **1, 2, 3** are the infantry rifle, the drum gun and the service pistol: the nearest to BadGun's rifle, drum submachine gun and pistol (D130).
+  F11 on foot still goes through all nine. Bandits carry any gun of their kind, not three pistol looks and one of the rest.
+* What changes in play: the drum gun holds 52, not 71; the pistol 15, not 8. Speed, damage, recoil and sound are the old three's (`WeaponDef.Handling`),
+  shared by every gun of a kind: an assault rifle still kicks and hits like the submachine gun, though it takes rifle rounds.
+* A bandit leaves rounds for the gun they carried (an assault rifle: rifle rounds). One with the single-shot scrap pistol reloads after each shot.
+* The ids "mosin", "ak" and "pistol" stay: saves and loot use them.
+* BadGun's five guns, their exporter and `WeaponDef.BadGun` are removed; they are in the history before this. Nothing else uses them.
