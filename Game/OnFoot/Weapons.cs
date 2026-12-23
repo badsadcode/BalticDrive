@@ -23,10 +23,32 @@ public sealed record WeaponDef(
     float Boom, float Pitch, string? Texture = null, float Eye = 0.18f,
     Vector3 RightGrip = default, Vector3 LeftGrip = default, bool TwoHandedPistol = false, float BulletGrams = 8f, float Damage = 30f,
     bool Clips = false, Vector3 BoltKnob = default, float BoltTravel = 1.1f, string? Shown = null,
-    string? Calibre = null, bool Scope = false)
+    string? Calibre = null, bool Scope = false, int Pellets = 1, float HipSpread = 0.012f, float AimSpread = 0.0006f)
 {
-    /// <summary>What tells one gun's loaded rounds from another's.</summary>
+    /// <summary>What tells one gun from another.</summary>
     public string Key => Shown ?? Id;
+
+    // ---- as a thing you carry (D162) -----------------------------------------------------------------------------------
+
+    /// <summary>Its item (<c>GameData/items.json</c>).</summary>
+    public string Item => "gun_" + Key;
+    /// <summary>The gun an item is, or null.</summary>
+    public static WeaponDef? OfItem(string id) => id.StartsWith("gun_") ? Every.FirstOrDefault(g => g.Item == id) : null;
+    /// <summary>Its name in the player's language.</summary>
+    public string Title => Items.ItemDb.Get(Item)?.Name is { Length: > 0 } n ? char.ToUpper(n[0]) + n[1..] : Name;
+    /// <summary>One lying about somewhere, with whatever was left in it: often nothing.</summary>
+    public Items.ItemStack Found(Random rng) => new(Item, 1, Load: rng.NextDouble() < 0.35 ? 0 : rng.Next(0, Magazine + 1));
+    /// <summary>A few loose rounds that go with it: about half a magazine of a big one, a couple of loads of a small one.</summary>
+    public int Handful(Random rng) { int about = Math.Clamp(Magazine, 4, 20); return rng.Next(about / 2, about + 1); }
+    /// <summary>A direction as this gun really throws it: a shell's pellets fan out, a bullet goes where it's told.</summary>
+    public Vector3 Scatter(Vector3 dir)
+    {
+        if (Pellets <= 1) return dir;
+        var side = dir.Cross(MathF.Abs(dir.Y) > 0.95f ? Vector3.Right : Vector3.Up).Normalized(); var up = side.Cross(dir);
+        float a = (float)GD.RandRange(0, Math.Tau), r = PelletSpread * MathF.Sqrt((float)GD.RandRange(0.0, 1.0));
+        return (dir + side * MathF.Cos(a) * r + up * MathF.Sin(a) * r).Normalized();
+    }
+    private const float PelletSpread = 0.05f;      // half a metre round the middle at ten metres
     /// <summary>This gun as big as these hands want it (AvatarLab's chunky hands: about a tenth more than life, D160).</summary>
     public WeaponDef For(HandGrips? hands) => hands == null ? this : this with { Scale = Scale * hands.Scale };
 
@@ -47,6 +69,27 @@ public sealed record WeaponDef(
             0.55f, 1.35f, Eye: 0.42f, TwoHandedPistol: true, Damage: 24f),
     };
 
+    /// <summary>What makes each gun itself (D162), on top of its kind: what it fires, how hard it hits and kicks, how true it shoots.
+    /// The infantry rifle, the drum gun and the service pistol are their kinds as they come.</summary>
+    private static WeaponDef Tune(WeaponDef d) => d.Shown switch
+    {
+        // a drum gun: a hose. Fast, light on the shoulder, loose
+        "drum_smg" => d with { AimSpread = 0.0016f, HipSpread = 0.016f, ReloadTime = 3.0f },
+        // slower, harder, louder than the drum gun, and good across a field
+        "assault_rifle" => d with { Rpm = 600, MuzzleVelocity = 715, BulletGrams = 7.9f, Damage = 42, RecoilPitch = 0.017f, RecoilYaw = 0.010f, Kick = 0.045f, Boom = 0.85f, Pitch = 0.92f, ReloadTime = 2.5f, AimSpread = 0.0009f },
+        // the same with a short barrel: a bit quicker, jumpier and wider
+        "para_carbine" => d with { Rpm = 650, MuzzleVelocity = 660, BulletGrams = 7.9f, Damage = 39, RecoilPitch = 0.021f, RecoilYaw = 0.015f, Kick = 0.05f, Boom = 0.9f, Pitch = 1.0f, ReloadTime = 2.3f, AimSpread = 0.0016f, HipSpread = 0.014f },
+        // eight rounds of the short cartridge from a barrel somebody made: hits less than the real rifle, misses more, barks
+        "scrap_rifle" => d with { MuzzleVelocity = 600, BulletGrams = 7.9f, Damage = 62, RecoilPitch = 0.048f, RecoilYaw = 0.022f, Kick = 0.08f, Boom = 1.1f, Pitch = 0.68f, ReloadTime = 3.0f, AimSpread = 0.0045f, HipSpread = 0.02f },
+        // heavier than the service pistol: steadier, slower
+        "steel_pistol" => d with { Rpm = 320, Damage = 28, RecoilPitch = 0.026f, RecoilYaw = 0.008f, Boom = 0.6f, Pitch = 1.25f },
+        // six, and each one counts
+        "revolver" => d with { Rpm = 140, MuzzleVelocity = 300, BulletGrams = 10.2f, Damage = 58, RecoilPitch = 0.062f, RecoilYaw = 0.016f, Kick = 0.09f, Boom = 0.8f, Pitch = 1.0f, ReloadTime = 3.4f, AimSpread = 0.001f },
+        // a pipe with a shell in it: nine pellets, once. Nasty across a room, useless across a street
+        "scrap_pistol" => d with { Rpm = 60, MuzzleVelocity = 300, BulletGrams = 3.2f, Damage = 17, Pellets = 9, RecoilPitch = 0.095f, RecoilYaw = 0.03f, Kick = 0.13f, Boom = 1.15f, Pitch = 0.72f, ReloadTime = 2.2f, AimSpread = 0.006f, HipSpread = 0.02f },
+        _ => d,
+    };
+
     public const string ArmoryFolder = "res://Assets/Guns/Armory/";
     /// <summary>File, the kind of gun it is, the name shown. The first of each kind is the one on its key (1, 2, 3).</summary>
     private static readonly (string File, string Like, string Name)[] ArmoryGuns =
@@ -57,7 +100,7 @@ public sealed record WeaponDef(
     };
     /// <summary>Every gun in the game, NoorArmory's (D161): bandits carry any of them, F11 on foot goes through them.</summary>
     public static readonly WeaponDef[] Every = ArmoryGuns.Where(g => ResourceLoader.Exists(ArmoryFolder + g.File + ".glb")).Select(Armory).ToArray();
-    /// <summary>The three on your keys, one of each kind.</summary>
+    /// <summary>One of each kind: what the self-tests ask for by "mosin", "ak" and "pistol". (The keys are for your own guns: D162.)</summary>
     public static readonly WeaponDef[] All = Handling.Select(h => Every.FirstOrDefault(g => g.Id == h.Id) ?? h).ToArray();
     /// <summary>Any gun of a kind ("mosin", "ak", "pistol").</summary>
     public static WeaponDef AnyOf(string id, Random rng) => Every.Where(g => g.Id == id).ToArray() is { Length: > 0 } g ? g[rng.Next(g.Length)] : All.First(d => d.Id == id);
@@ -109,7 +152,7 @@ public sealed record WeaponDef(
             Slide = works ? null : Has("slide") ?? Has("bolt"), Bolt = works ? Has("bolt") : null, Mag = Has("attachment_mag"), BoltKnob = knob, BoltTravel = 0.075f,
         };
         root.Free();
-        return r;
+        return Tune(r);
     }
 }
 
@@ -126,22 +169,109 @@ public partial class Weapons : Node3D
     private Camera3D _eye = null!;
     private Node3D _holder = null!, _model = null!;
     private WeaponDef? _def, _asked;      // the gun in the hands, and before it was sized for them
-    /// <summary>What's loaded in each gun. The spare rounds are things in your pack (D151): <see cref="Round"/>.</summary>
-    private readonly Dictionary<string, (int Mag, int Reserve)> _ammo = new();
+    /// <summary>What's loaded in the guns that aren't yours: F11's and the self-tests'. Your own keep it on their
+    /// <see cref="Items.ItemStack.Load"/> (D162). The spare rounds are things in your pack (D151): <see cref="Round"/>.</summary>
+    private readonly Dictionary<string, int> _lent = new();
+    /// <summary>Which of your guns is in your hands: the one on key 1 to 3; 0: none, or one that isn't yours.</summary>
+    private int _slot;
+    private Items.Inventory? _pack;
+
+    /// <summary>The rounds in the gun in your hands.</summary>
+    private int Loaded
+    {
+        get => _def == null ? 0 : _slot > 0 ? Own(_slot) is >= 0 and var i ? _pack!.Stacks[i].Load : 0 : _lent.GetValueOrDefault(_def.Key, _def.Magazine);
+        set
+        {
+            if (_def == null) return;
+            if (_slot == 0) _lent[_def.Key] = value;
+            else if (Own(_slot) is >= 0 and var i) _pack!.Set(i, _pack.Stacks[i] with { Load = value });
+        }
+    }
+
+    // ---- your own guns (D162) ------------------------------------------------------------------------------------------
+
+    /// <summary>The place in your pack of the gun on a key, or -1.</summary>
+    public int Own(int key) => _pack?.Stacks.FindIndex(s => s.Slot == key && WeaponDef.OfItem(s.Id) != null) ?? -1;
+
+    /// <summary>The key of the gun in your hands, 0 if it isn't one of yours.</summary>
+    public int InHand => _def == null ? 0 : _slot;
+    /// <summary>Standing on your own feet: guns can be taken out.</summary>
+    public bool CanHold => _w.Active;
+
+    /// <summary>The pack your guns are in: each found gets the first free key; one that leaves it leaves your hands.</summary>
+    public void Carry(Items.Inventory pack)
+    {
+        _pack = pack;
+        pack.Changed += Sort;
+        Sort();
+    }
+
+    private void Sort()
+    {
+        if (_pack == null) return;
+        if (_slot > 0 && _def != null && !(Own(_slot) is >= 0 and var h && _pack.Stacks[h].Id == _def.Item)) Hold(null, 0);
+        var taken = new HashSet<int>();
+        for (int i = 0; i < _pack.Stacks.Count; i++)
+            if (_pack.Stacks[i].Slot is var k and > 0 && !taken.Add(k)) _pack.Stacks[i] = _pack.Stacks[i] with { Slot = 0 };
+        for (int i = 0; i < _pack.Stacks.Count; i++)
+            if (_pack.Stacks[i].Slot == 0 && WeaponDef.OfItem(_pack.Stacks[i].Id) != null && Enumerable.Range(1, 3).FirstOrDefault(k => !taken.Contains(k)) is var free and > 0)
+            {
+                taken.Add(free);
+                _pack.Stacks[i] = _pack.Stacks[i] with { Slot = free };
+            }
+    }
+
+    /// <summary>Key 1, 2 or 3: the gun on it into your hands, or away again if it's there.</summary>
+    public void TakeOwn(int key)
+    {
+        int i = Own(key);
+        if (i < 0) { _w.Body?.Say(Core.Lang.T("gun.none", key)); return; }
+        if (_def != null && _slot == key) Hold(null, 0);
+        else Hold(WeaponDef.OfItem(_pack!.Stacks[i].Id), key);
+    }
+
+    /// <summary>Puts a gun of yours on a key; what was there takes its old one.</summary>
+    public void PutOnKey(int index, int key)
+    {
+        if (_pack == null || index < 0 || index >= _pack.Stacks.Count || _pack.Stacks[index].Slot is var was && was == key) return;
+        int other = Own(key);
+        if (_slot == was && was > 0) _slot = key; else if (_slot == key && key > 0) _slot = was;
+        bool gone = _slot == 0 && _def != null && other >= 0 && was == 0 && _asked?.Item == _pack.Stacks[other].Id;      // (it was in your hands and has no key now)
+        if (other >= 0) _pack.Stacks[other] = _pack.Stacks[other] with { Slot = was };
+        if (gone) Hold(null, 0);
+        _pack.Set(index, _pack.Stacks[index] with { Slot = key });
+    }
+
+    /// <summary>The rounds out of a gun of yours, back into the pack (as many as fit).</summary>
+    public int Unload(int index)
+    {
+        if (_pack == null || index < 0 || index >= _pack.Stacks.Count || WeaponDef.OfItem(_pack.Stacks[index].Id) is not { } gun) return 0;
+        var s = _pack.Stacks[index];
+        if (_slot > 0 && s.Slot == _slot) _reload = -1;
+        int n = _pack.Add(Round(gun), s.Load, squeeze: false);      // (new piles go to the end: the gun keeps its place)
+        if (n > 0) { _pack.Set(index, s with { Load = s.Load - n }); Play(_mech, "reload"); }
+        return n;
+    }
 
     /// <summary>The item a gun takes: the submachine gun fires pistol rounds, as its comment always said.</summary>
-    /// <param name="gun">a kind of gun ("mosin", "ak", "pistol": the one on its key) or one gun's own <see cref="WeaponDef.Key"/></param>
+    /// <param name="gun">a kind of gun ("mosin", "ak", "pistol": the first of it) or one gun's own <see cref="WeaponDef.Key"/></param>
     public static string Round(string gun) => (WeaponDef.Every.FirstOrDefault(d => d.Key == gun) ?? WeaponDef.All.FirstOrDefault(d => d.Id == gun)) is { } d
         ? Round(d) : "rounds_pistol";
     /// <summary>The same for any gun: one that says its calibre goes by that.</summary>
-    public static string Round(WeaponDef gun) => gun.Calibre == null ? (gun.Id == "mosin" ? "rounds_rifle" : "rounds_pistol") : gun.Calibre.StartsWith("rifle") ? "rounds_rifle" : "rounds_pistol";
+    public static string Round(WeaponDef gun) => gun.Calibre == "shotgun" ? "shells" : gun.Calibre == null ? (gun.Id == "mosin" ? "rounds_rifle" : "rounds_pistol") : gun.Calibre.StartsWith("rifle") ? "rounds_rifle" : "rounds_pistol";
     private int Spare(WeaponDef gun) => _w.Body?.Pack.Count(Round(gun)) ?? 0;
 
-    /// <summary>A new session's spare rounds, into the pack: what the guns used to carry by themselves.</summary>
+    /// <summary>What a new session starts with (D162): one gun, any of them, loaded, and a few loads more.
+    /// <c>--startgun=revolver</c> chooses; <c>--startgun=none</c>: empty hands.</summary>
     public static void Stock(Items.Inventory pack)
     {
-        foreach (var g in WeaponDef.All.GroupBy(Round))
-            pack.Add(g.Key, g.Sum(d => d.Reserve));
+        if (WeaponDef.Every.Length == 0) return;
+        string want = Main.Args.GetValueOrDefault("startgun", "");
+        if (want == "none") return;
+        var gun = WeaponDef.Every.FirstOrDefault(g => g.Key == want) ?? WeaponDef.Every[new Random().Next(WeaponDef.Every.Length)];
+        pack.Add(new Items.ItemStack(gun.Item, 1, Load: gun.Magazine));
+        pack.Add(Round(gun), Math.Clamp(gun.Magazine * 3, 10, 60));
+        Core.Log.Info("Weapons", $"you start with: {gun.Name}, {gun.Magazine} loaded, {Math.Clamp(gun.Magazine * 3, 10, 60)} {Round(gun)}");
     }
     private Node3D? _slide, _mag, _bolt, _flash;
     private AnimationPlayer? _anim;   // the gun's own clips (D130)
@@ -159,7 +289,7 @@ public partial class Weapons : Node3D
     private Vector3 _kickPos; private Vector3 _kickRot;
     private bool _triggerHeld, _needBolt;
     public bool Aiming { get; private set; }
-    public string Status => _def == null ? "" : $"{_def.Name}  {_ammo[_def.Key].Mag} / {Spare(_def)}" + (_reload >= 0 ? "  reloading" : _needBolt ? "  (bolt)" : "");
+    public string Status => _def == null ? "" : $"{_def.Title}  {Loaded} / {Spare(_def)}" + (_reload >= 0 ? "  reloading" : _needBolt ? "  (bolt)" : "");
     public WeaponDef? Current => _def;
     /// <summary>Shot within the last half second (the third-person gun comes up to the shoulder, D49).</summary>
     public bool Firing => Time.GetTicksMsec() - _lastShotMs < 500;
@@ -230,7 +360,7 @@ public partial class Weapons : Node3D
         _arms = new FpArms();
         _eye.AddChild(_arms);
         _arms.Visible = shown && _arms.Ready;
-        if (_asked != null) Take(_asked);      // another body, other hands (D160)
+        if (_asked != null) Hold(_asked, _slot);      // another body, other hands (D160)
     }
 
     public override void _Ready()
@@ -248,7 +378,6 @@ public partial class Weapons : Node3D
         _shot = new AudioStreamPlayer { Bus = "Master", VolumeDb = -4 };
         _mech = new AudioStreamPlayer { Bus = "Master", VolumeDb = -8 };
         AddChild(_shot); AddChild(_mech);
-        foreach (var d in WeaponDef.All) _ammo[d.Key] = (d.Magazine, 0);
         // HUD: a small crosshair (hip fire only: aiming uses the sights) and the ammo
         var ui = _ui = new CanvasLayer { Name = "GunHud", Layer = 2 };
         AddChild(ui);
@@ -320,13 +449,19 @@ public partial class Weapons : Node3D
         Take(id == null || same ? null : WeaponDef.All.FirstOrDefault(d => d.Id == id));
     }
 
-    /// <summary>This gun in the hands (null: none). F11 comes this way (D158).</summary>
+    /// <summary>A gun that isn't yours in the hands, with rounds to try it (null: none): F11 comes this way (D158), and the self-tests.</summary>
     public void Take(WeaponDef? def)
     {
+        if (def != null && Spare(def) < def.Magazine) _pack?.Add(Round(def), def.Magazine * 2);
+        Hold(def, 0);
+    }
+
+    private void Hold(WeaponDef? def, int slot)
+    {
+        _slot = slot;
         if (_model != null) { _model.QueueFree(); _model = null!; }
         _def = def?.For(PlayerLook.Trying is { } t ? HandGrips.Of(PlayerLook.AvatarPath(t)) : null);
         _asked = def;
-        if (def != null) _ammo.TryAdd(def.Key, (def.Magazine, 0));
         _slide = _mag = _bolt = _flash = null; _anim = null;
         _reload = -1; _boltCycle = -1; _needBolt = false;
         if (_def == null) return;
@@ -380,9 +515,7 @@ public partial class Weapons : Node3D
         if (!_w.Active) return;
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
-            if (k.Keycode == Key.Key1) Equip("mosin");
-            else if (k.Keycode == Key.Key2) Equip("ak");
-            else if (k.Keycode == Key.Key3) Equip("pistol");
+            if (k.Keycode is Key.Key1 or Key.Key2 or Key.Key3) TakeOwn((int)(k.Keycode - Key.Key0));
             else if (k.Keycode == Key.R && Main.Instance?.Placing != true) StartReload();   // R turns what you're placing (D128)
         }
         if (e is InputEventMouseButton mb && Input.MouseMode == Input.MouseModeEnum.Captured)
@@ -406,8 +539,7 @@ public partial class Weapons : Node3D
     public void StartReload()
     {
         if (_def == null || _reload >= 0 || _boltCycle >= 0) return;
-        var (mag, _) = _ammo[_def.Key];
-        if (mag >= _def.Magazine || Spare(_def) <= 0) return;
+        if (Loaded >= _def.Magazine || Spare(_def) <= 0) return;
         _reload = 0;
         Play(_mech, "reload");
         Clip("Reload", _def.ReloadTime);
@@ -435,7 +567,8 @@ public partial class Weapons : Node3D
         _ui.Visible = true;
         bool show = _def != null && _w.Active;
         _hudAmmo.Visible = show;
-        _hudAmmo.Text = Status + (_aim > 0.5f ? Holding ? $"\nholding breath {new string('|', (int)MathF.Ceiling(Breath * 10))}" : Gasp > 0 ? "\ncatching breath..." : "\nShift: hold breath" : "");
+        // (one line: a second one stood on the weight and food above it)
+        _hudAmmo.Text = (_aim > 0.5f ? Holding ? $"holding breath {new string('|', (int)MathF.Ceiling(Breath * 10))}      " : Gasp > 0 ? "catching breath...      " : "Shift: hold breath      " : "") + Status;
         if (!show) { _holder.Visible = false; _arms.Visible = false; _cross.Visible = _reticle.Visible = false;   // no gun: no arms rig either (Tom's T-pose twin)
             _w.AimOverride = false; _w.AimSway = Vector2.Zero; return; }
         bool aim = (Aiming || TestAim) && _reload < 0;
@@ -453,7 +586,7 @@ public partial class Weapons : Node3D
         bool trigger = _triggerHeld || TestTrigger;
         if (trigger && _cooldown <= 0 && _reload < 0 && _boltCycle < 0 && !_needBolt)
         {
-            if (_ammo[_def.Key].Mag > 0) Fire();
+            if (Loaded > 0) Fire();
             else if (!_dryClicked) { Play(_mech, "dry"); _dryClicked = true; }
         }
         if (!trigger) _dryClicked = false;
@@ -466,10 +599,8 @@ public partial class Weapons : Node3D
             _reload += dt / _def.ReloadTime;
             if (_reload >= 1)
             {
-                var (mag, res) = _ammo[_def.Key];
-                int take = Math.Min(_def.Magazine - mag, Spare(_def));
-                if (take > 0) _w.Body!.Pack.Remove(Round(_def), take);      // out of the pack (D151)
-                _ammo[_def.Key] = (mag + take, res);
+                int take = Math.Min(_def.Magazine - Loaded, Spare(_def));
+                if (take > 0) { _w.Body!.Pack.Remove(Round(_def), take); Loaded += take; }      // out of the pack (D151)
                 _reload = -1;
                 _needBolt = false;   // loading works the bolt
             }
@@ -606,23 +737,25 @@ public partial class Weapons : Node3D
         var d = _def!;
         if (d.Mode != FireMode.Auto && !_semiReady) return;
         _semiReady = false;
-        var (mag, res) = _ammo[d.Key];
-        _ammo[d.Key] = (mag - 1, res);
+        Loaded--;
         _cooldown = d.Mode == FireMode.Bolt ? 0.3f : 60f / d.Rpm;   // a bolt gun waits for its bolt instead
         if (d.Mode == FireMode.Bolt) _needBolt = true;
         // the bullet leaves along the view (where the sights point), with the eye's spread when hip-firing
         var basis = _eye.GlobalTransform.Basis;
         var dir = -basis.Z;
-        float spread = Mathf.Lerp(0.012f, 0.0006f, _aim) * (1f - Items.Skills.Bonus("shooting"));   // D113
+        float spread = Mathf.Lerp(d.HipSpread, d.AimSpread, _aim) * (1f - Items.Skills.Bonus("shooting"));   // D113
         dir = (dir + basis.X * (float)GD.RandRange(-spread, spread) + basis.Y * (float)GD.RandRange(-spread, spread)).Normalized();
         var from = _aim > 0.5f ? _eye.GlobalPosition : _holder.ToGlobal(MuzzleLocal());
         // the shared bullets (D47): what it hits answers back here, for the HUD and the self-tests
-        Ballistics.Get(this).Fire(from, dir * d.MuzzleVelocity + _w.Velocity, d.BulletGrams / 1000f, d.Damage, _w.GetRid(), (said, h, surface) =>
-        {
-            if (said != null) { ShowHit($"{said}, {h.Range:0} m"); TargetHits++; LastTarget = said; Items.Skills.Add("shooting", 6); }
-            Hits++;
-            LastHit = $"{surface} at {h.Range:F1} m";
-        });
+        bool hit = false, counted = false;      // a shell's pellets are one shot (D162)
+        for (int i = 0; i < d.Pellets; i++)
+            Ballistics.Get(this).Fire(from, d.Scatter(dir) * d.MuzzleVelocity + _w.Velocity, d.BulletGrams / 1000f, d.Damage, _w.GetRid(), (said, h, surface) =>
+            {
+                if (said != null) { ShowHit($"{said}, {h.Range:0} m"); if (!counted) { TargetHits++; Items.Skills.Add("shooting", 6); } counted = true; LastTarget = said; }
+                if (!hit) Hits++;
+                hit = true;
+                LastHit = $"{surface} at {h.Range:F1} m";
+            }, quiet: i > 0);
         Shot?.Invoke(from, d);
         Fired++;
         _lastShotMs = Time.GetTicksMsec();

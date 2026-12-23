@@ -8,14 +8,14 @@ public partial class Main
 {
 	private int _trialGun = -1, _trialBody = -1;
 
-	/// <summary>The next NoorArmory gun in your hands; after the last, empty hands. 1 to 3 give you the three on the keys as ever.</summary>
+	/// <summary>The next NoorArmory gun in your hands; after the last, empty hands. 1 to 3 take out your own (D162).</summary>
 	public bool NextTrialGun()
 	{
 		if (!OnFoot || _walker is not { Dead: false } w || WeaponDef.Every.Length == 0) return false;
 		_trialGun = (_trialGun + 1) % (WeaponDef.Every.Length + 1);
 		var def = _trialGun < WeaponDef.Every.Length ? WeaponDef.Every[_trialGun] : null;
 		w.Guns.Take(def);
-		ShowNote(def != null ? Lang.T("n.trial_gun", def.Name) : Lang.T("n.trial_gun_none"), 5);
+		ShowNote(def != null ? Lang.T("n.trial_gun", def.Title) : Lang.T("n.trial_gun_none"), 5);
 		return true;
 	}
 

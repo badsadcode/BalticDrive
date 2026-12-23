@@ -222,6 +222,12 @@ public partial class YouColumn : PanelContainer
         if (d.Food > 0) facts.Add(Core.Lang.T("card.food", d.Food.ToString("0")));
         if (d.Drink > 0) facts.Add(Core.Lang.T("card.drink", d.Drink.ToString("0")));
         if (d.Heal > 0) facts.Add(Core.Lang.T("card.heals", d.Heal.ToString("0")));
+        var gun = BalticDrive.OnFoot.WeaponDef.OfItem(d.Id);
+        if (gun != null)
+        {
+            facts.Add(Core.Lang.T("card.loaded", s.Load, gun.Magazine));
+            facts.Add(Core.Lang.T("card.takes", ItemDb.Get(BalticDrive.OnFoot.Weapons.Round(gun))?.Plural ?? ""));
+        }
         if (Freshness.Perishable(d))
         {
             double age = Freshness.AgeDays(s.Made);
@@ -248,6 +254,24 @@ public partial class YouColumn : PanelContainer
         if (grid == Pack && usable?.Invoke(d) == true)
             acts.AddChild(ColumnParts.Small(Core.Lang.T(d.Category switch { "food" => "act.eat", "drink" => "act.drink", "fuel" => "act.pour", "book" => "act.read", _ => "act.use" }),
                 () => _screen.Use(s.Id, stage > 0 ? stage : null)));
+        if (grid == Pack && gun != null && _screen.Guns is { } guns)
+        {
+            if (guns.CanHold && s.Slot > 0) acts.AddChild(ColumnParts.Small(Core.Lang.T(guns.InHand == s.Slot ? "act.gun_away" : "act.gun_out"), () => { guns.TakeOwn(s.Slot); _screen.Refresh(); }));
+            if (s.Load > 0) acts.AddChild(ColumnParts.Small(Core.Lang.T("act.unload"), () => { if (guns.Unload(index) == 0) _screen.Flash(Core.Lang.T("inv.no_room")); _screen.Refresh(); }));
+            // which key it's on, in a row of its own (in one row the card pushed the window off the screen)
+            var keys = new HBoxContainer();
+            keys.AddThemeConstantOverride("separation", 6);
+            _card.AddChild(keys);
+            keys.AddChild(ColumnParts.Label(Core.Lang.T("act.on_key"), 13, NotebookColumn.Ink));
+            for (int k = 1; k <= 3; k++)
+            {
+                int key = k;
+                var b = ColumnParts.Small(k.ToString(), () => { guns.PutOnKey(index, key); _screen.Refresh(); });
+                b.CustomMinimumSize = new Vector2(40, 28);
+                b.Disabled = s.Slot == k;
+                keys.AddChild(b);
+            }
+        }
         if (_screen.Other is not { } to) return;
         string one = grid.Mine ? to.Key == "ground" ? "act.drop" : "act.put_one" : d.Big ? "act.lift" : "act.take_one";
         acts.AddChild(ColumnParts.Small(Core.Lang.T(one), () => _screen.SendAcross(grid, index, 1)));

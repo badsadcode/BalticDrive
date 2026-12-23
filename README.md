@@ -22,7 +22,7 @@ godot --path . -- --map=mazowsze --place=Warszawa
 
 Keys: W/S drive and brake, A/D steer, Space handbrake, C camera, H lights, R back onto the road, F get in or out,
 F8 free camera (right mouse to look, WASD/QE, Shift/Ctrl faster). On foot: WASD, Shift run, Ctrl crouch, Q/E lean,
-V first/third person, 1/2/3 guns, F crates and the car, H medkit, M map.
+V first/third person, 1/2/3 your guns (the ones you've found), F crates and the car, H medkit, M map.
 
 Command-line options (after `--`): `--map=NAME`, `--mapdir=PATH`, `--place=NAME` or `--start=x,z` (world metres),
 `--fly`, and the tests below.
@@ -59,6 +59,7 @@ godot --path . -- --map=mazowsze --views="68891:639700:60:0:-12;68891:639498:400
 * `--autotest=itempics` — renders pictures for items that have none into `Assets/UI/icons/items` (D149).
 * `--autotest=boot` (add `--lang=pl` for Polish) — F behind the car opens its boot; things moved in, too much refused, the load's weight on the car; Tab from the seat; the boots of found cars logged; the containers file put back, even after a crash (D125).
 * `--autotest=fridge` — a generator left running by a fridge while you're 800 m away for an hour of play: it burns its tank meanwhile and stops; the kabanos in the fridge comes out younger than the one left out (D127). The interior test's `--interior-fridge` opens a real fridge with a generator running (the prompt and the note).
+* `--autotest=gunlife --startgun=revolver` — a gun as a thing: keys, loaded rounds through ground, cupboard save and pack, unloading, a shell's pellets, dying, the odds of finding one (D162). `--startgun=NAME|none` on any run: the gun you start with.
 * `--autotest=gunlineup [--guns=res://folder]` — the game's guns (NoorArmory's) hung in rows on the street with their names and lengths, pistols at 2.5x (D130). The shooting tests (`shoot`, `range`, `tpgun`, `banditlook`) cover how they're held and fired.
 * `--autotest=treelineup --trees=FOLDER` (with `--off=trees` and an open `--start=`) — every .glb in a folder loaded at run time, stood in a row with name, height and triangles, photographed four at a time (tree candidates, docs/TREES.md).
 * `--autotest=looks` — the survivor screen (D137): opened, three random survivors, Done, the dressed player photographed; your own look file put back.

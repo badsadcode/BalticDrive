@@ -239,6 +239,8 @@ public sealed partial class Leads : Node
     private Loot Fill()
     {
         int R(int lo, int hi) => _rng.Next(lo, hi + 1);
-        return new Loot(R(1, 3), "tin of beans", R(1, 3), R(1, 2), new[] { ("ak", R(45, 75)), ("mosin", R(10, 20)), ("pistol", R(16, 32)) });
+        // and, more often than not, a gun (D162)
+        var guns = _rng.NextDouble() < 0.6 ? new[] { WeaponDef.Every[_rng.Next(WeaponDef.Every.Length)].Found(_rng) } : Array.Empty<Items.ItemStack>();
+        return new Loot(R(1, 3), "tin of beans", R(1, 3), R(1, 2), new[] { ("ak", R(45, 75)), ("mosin", R(20, 40)), ("scrap_pistol", R(4, 10)) }, guns);
     }
 }

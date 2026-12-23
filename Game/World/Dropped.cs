@@ -22,6 +22,8 @@ public sealed partial class Dropped : Node3D
     {
         public string Id = "";
         public int Count = 1;
+        /// <summary>Rounds loaded, for a gun (D162).</summary>
+        public int Load;
         public double Made = -1, X, Y, Z;
         public float Yaw;
         [System.Text.Json.Serialization.JsonIgnore] public int Tag;
@@ -70,7 +72,7 @@ public sealed partial class Dropped : Node3D
     public Thing Drop(ItemStack s, Vector3 at, float yaw)
     {
         var (x, y, z) = WorldOrigin.ToWorld(at);
-        var t = new Thing { Id = s.Id, Count = s.Count, Made = s.Made, X = x, Y = y, Z = z, Yaw = yaw, Tag = ++_tags };
+        var t = new Thing { Id = s.Id, Count = s.Count, Made = s.Made, Load = s.Load, X = x, Y = y, Z = z, Yaw = yaw, Tag = ++_tags };
         _all.Add(t);
         if (_all.Count > Most) Remove(_all[0]);
         Make(t);
@@ -91,8 +93,15 @@ public sealed partial class Dropped : Node3D
             can.Scale = Vector3.One * Power.Generators.CanScale;
             root.AddChild(can);
             // its feet on the ground, wherever the model has its middle
-            float low = can.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().Select(m => (root.GlobalTransform.AffineInverse() * m.GlobalTransform * m.GetAabb()).Position.Y).DefaultIfEmpty(0).Min();
-            can.Position = new Vector3(0, -low, 0);
+            can.Position = new Vector3(0, -Low(root, can), 0);
+            return;
+        }
+        // a gun is itself, lying on its side (D162)
+        if (OnFoot.WeaponDef.OfItem(t.Id) is { } gun && OnFoot.GunModel.Make(gun) is { } it)
+        {
+            root.AddChild(it);
+            it.RotationDegrees = new Vector3(0, 0, 90);
+            it.Position = new Vector3(0, -Low(root, it) + 0.004f, 0);
             return;
         }
         // its model, if there is one (docs/ITEM_MODELS_BRIEF.md)
@@ -110,6 +119,9 @@ public sealed partial class Dropped : Node3D
         _shade ??= new StandardMaterial3D { AlbedoColor = new Color(0, 0, 0, 0.35f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         root.AddChild(new MeshInstance3D { Mesh = _disc, MaterialOverride = _shade, Scale = new Vector3(size * 0.8f, 1, size * 0.5f), Position = new Vector3(0, 0.012f, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
     }
+    /// <summary>The lowest point of a model under <paramref name="root"/>.</summary>
+    private static float Low(Node3D root, Node3D model) => model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()
+        .Select(m => (root.GlobalTransform.AffineInverse() * m.GlobalTransform * m.GetAabb()).Position.Y).DefaultIfEmpty(0).Min();
     private static StandardMaterial3D? _shade;
     private static readonly CylinderMesh _disc = new() { TopRadius = 0.5f, BottomRadius = 0.5f, Height = 0.004f, RadialSegments = 14 };
 

@@ -30,7 +30,7 @@ public static class GunSound
 
         if (d < 70f)
         {
-            var near = SoundBank.Get("shot_" + gun.Id, () => AudioSynth.NearShot(gun.Boom, gun.Pitch));
+            var near = SoundBank.Get("shot_" + gun.Key, () => AudioSynth.NearShot(gun.Boom, gun.Pitch));
             // your own shot is right at your ear: dry (no reverb) and full strength; it sounded far away through the
             // reverb (Tom)
             if (own) After(tree, 0, () => Play2D(from, near, 0, "Master"));
@@ -39,7 +39,7 @@ public static class GunSound
         // the distant boom: always there beyond 40 m, blending in as the crack fades
         if (d > 40f)
         {
-            var far = SoundBank.Get("shot_far_" + gun.Id, () => AudioSynth.FarShot(gun.Boom));
+            var far = SoundBank.Get("shot_far_" + gun.Key, () => AudioSynth.FarShot(gun.Boom));
             After(tree, arrive, () => Play3D(from, at, far, 10 + gun.Boom * 4, 3000, 2500));
         }
 

@@ -236,7 +236,8 @@ public partial class Walker : CharacterBody3D, IHittable
         AddChild(Guns);
         Body = new Survival(this);
         AddChild(Body);
-        Weapons.Stock(Body.Pack);      // spare rounds are in the pack (D151)
+        Weapons.Stock(Body.Pack);      // your first gun and its rounds are in the pack (D151, D162)
+        Guns.Carry(Body.Pack);
         WorldOrigin.Shifted += OnShifted;
         Deactivate();
     }

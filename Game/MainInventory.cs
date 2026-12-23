@@ -39,6 +39,7 @@ public partial class Main
         w.Autopilot = _ => (Vector2.Zero, false);
         _inventory.Health = () => w.Body.Health;
         _inventory.Note = s => w.Body.Say(s);
+        _inventory.Guns = w.Guns;
         _inventory.Open(w.Body.Pack, onlyThat ? null : _arms, _around, first, BalticDrive.OnFoot.Survival.Usable, (id, stage) => w.Body.UseItem(id, stage), SyncAround,
             () =>
             {
@@ -100,7 +101,7 @@ public partial class Main
     private UI.Place GroundPlace(Vector3 at)
     {
         _ground = new Inventory().Grid(12, 4, big: true);
-        foreach (var t in _dropped?.Around(at, GroundReach) ?? new()) _ground.Restore(new ItemStack(t.Id, t.Count, t.Made, Tag: t.Tag));
+        foreach (var t in _dropped?.Around(at, GroundReach) ?? new()) _ground.Restore(new ItemStack(t.Id, t.Count, t.Made, Tag: t.Tag, Load: t.Load));
         foreach (var g in _generators?.Around(at, GroundReach + 0.4f) ?? Enumerable.Empty<Power.Generators.Gen>()) _ground.Restore(new ItemStack(Power.Generators.ItemId(g), 1));
         _ground.Grid(12, 4, big: true, grow: true);
         _ground.Rows = Math.Max(4, _ground.Deep + 3);

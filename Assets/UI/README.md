@@ -6,7 +6,7 @@ Drawn at 2× size; `UI/Skin.cs` shrinks them to screen size and builds nine-slic
 
 ## Icons and the notebook (v1)
 
-`icons/`: item icons (one per item id, 78), category and freshness badges, and the crafting notebook's art (a page,
+`icons/`: item icons (one per item id, 78; the guns' and shells' are rendered from the game's own models by `--autotest=itempics`, D162), category and freshness badges, and the crafting notebook's art (a page,
 sticker tabs, pencil marks, a coffee ring), made by Tom with Codex on 22 November 2026 from `docs/ICON_ASSETS_BRIEF.md`
 (D117/D118). Tom's own art, like the rest. Only the pieces the game uses are here; the rest of the delivery stays in
 `data/inbox`.

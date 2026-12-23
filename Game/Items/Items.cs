@@ -21,8 +21,9 @@ public sealed record ItemDef(string Id, string Name, string Plural, string Categ
 /// <summary>A pile of one item. <paramref name="Made"/>: when it was made, in <see cref="Core.WorldClock"/> seconds, for food
 /// that goes off (D115); -1 for things that don't. <paramref name="X"/>, <paramref name="Y"/>: its top left square in a container with a
 /// grid (D149; -1: not laid out), <paramref name="Turned"/>: lying on its side. <paramref name="Tag"/>: which thing on the ground it is
-/// (<see cref="World.Dropped"/>), 0 for anything else.</summary>
-public readonly record struct ItemStack(string Id, int Count, double Made = -1, int X = -1, int Y = -1, bool Turned = false, int Tag = 0);
+/// (<see cref="World.Dropped"/>), 0 for anything else. <paramref name="Load"/>: rounds loaded in a gun, wherever it goes (D162);
+/// <paramref name="Slot"/>: the key it's on (1 to 3) while it's in your pack, 0: none.</summary>
+public readonly record struct ItemStack(string Id, int Count, double Made = -1, int X = -1, int Y = -1, bool Turned = false, int Tag = 0, int Load = 0, int Slot = 0);
 
 /// <summary>
 /// Everything you can carry (D89, Tom: "the items data-driven game with crafting recipes"): the definitions are data,
@@ -234,7 +235,7 @@ public sealed class Inventory
     /// <summary>Adds up to <paramref name="n"/>; returns how many went in. <paramref name="made"/>: when food was made
     /// (default: now); things that don't go off ignore it. Weight always counts; with no square free it still goes in, on
     /// top of the rest (what you've just made or filled isn't lost), unless <paramref name="squeeze"/> is false.</summary>
-    public int Add(string id, int n, double made = double.NaN, bool squeeze = true)
+    public int Add(string id, int n, double made = double.NaN, bool squeeze = true, int load = 0)
     {
         var d = ItemDb.Get(id);
         if (d == null || n <= 0 || Cols > 0 && d.Big && !TakesBig) return 0;
@@ -253,7 +254,7 @@ public sealed class Inventory
         while (left > 0)
         {
             int add = Math.Min(left, Math.Max(1, d.Stack));
-            var s = new ItemStack(id, add, made);
+            var s = new ItemStack(id, add, made, Load: load);
             if (Cols > 0)
             {
                 if ((Spot(id, Rows) ?? (squeeze ? Spot(id, 999) ?? (0, Deep, false) : null)) is not { } p) break;
@@ -294,7 +295,7 @@ public sealed class Inventory
         {
             if (!to.Free(x, y, w, h, to.Rows, to == this && whole ? index : -1)) { why = "full"; return 0; }
             if (to == this && whole) { Stacks[index] = s with { X = x, Y = y, Turned = turned }; Changed?.Invoke(); return n; }
-            to.Stacks.Add(new ItemStack(s.Id, n, s.Made, x, y, turned));
+            to.Stacks.Add(new ItemStack(s.Id, n, s.Made, x, y, turned, Load: s.Load));
         }
         TakeAt(index, n);
         if (to != this) to.Changed?.Invoke();
@@ -306,16 +307,19 @@ public sealed class Inventory
     {
         if (index < 0 || index >= Stacks.Count) return 0;
         var s = Stacks[index];
-        int k = to.Add(s.Id, Math.Min(n, s.Count), s.Made < 0 ? double.NaN : s.Made, squeeze: false);
+        int k = to.Add(s.Id, Math.Min(n, s.Count), s.Made < 0 ? double.NaN : s.Made, squeeze: false, load: s.Load);
         if (k > 0) TakeAt(index, k);
         return k;
     }
+
+    /// <summary>A pile changed in place (a gun loaded, or put on another key).</summary>
+    public void Set(int index, ItemStack s) { Stacks[index] = s; Changed?.Invoke(); }
 
     /// <summary>A saved pile, back where it lay.</summary>
     public void Restore(ItemStack s) { if ((ItemDb.Get(s.Id) != null || s.Id.Contains(':')) && s.Count > 0) Stacks.Add(s); }
 
     /// <summary>Adds a stack as it is (keeping its age).</summary>
-    public int Add(ItemStack s, bool squeeze = true) => Add(s.Id, s.Count, s.Made < 0 ? double.NaN : s.Made, squeeze);
+    public int Add(ItemStack s, bool squeeze = true) => Add(s.Id, s.Count, s.Made < 0 ? double.NaN : s.Made, squeeze, s.Load);
 
     private void TakeAt(int i, int k)
     {
@@ -370,7 +374,7 @@ public sealed class Inventory
                 if (Stacks[j].Id == id && (stage == null || Freshness.Stage(Stacks[j]) == stage) && (i < 0 || Stacks[j].Made < Stacks[i].Made)) i = j;
             if (i < 0) break;
             var st = Stacks[i];
-            int k = to.Add(st.Id, Math.Min(n - moved, st.Count), st.Made < 0 ? double.NaN : st.Made, squeeze: false);
+            int k = to.Add(st.Id, Math.Min(n - moved, st.Count), st.Made < 0 ? double.NaN : st.Made, squeeze: false, load: st.Load);
             if (k == 0) break;
             TakeAt(i, k);
             moved += k;
@@ -457,7 +461,8 @@ public static class LootTables
             foreach (var e in t.Items)
             {
                 if ((r -= W(e)) > 0) continue;
-                if (e.Item != "empty")
+                if (OnFoot.WeaponDef.OfItem(e.Item) is { } gun) res.Add(gun.Found(rng));      // a gun, with whatever was left in it (D162)
+                else if (e.Item != "empty")
                     res.Add(new ItemStack(e.Item, rng.Next(e.Min, e.Max + 1), ItemDb.Get(e.Item) is { } fd ? Freshness.FoundMade(fd, rng) : -1));   // found food has an age (D115)
                 break;
             }

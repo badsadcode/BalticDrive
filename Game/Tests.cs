@@ -249,7 +249,7 @@ public sealed class Tests
         return true;
     }
 
-    private double _gunsT = -1;
+    private double _lifeT = -1;
     private bool _gunsLook;
     private int _gunsStep;
     private Camera3D? _gunsCam;
@@ -259,14 +259,14 @@ public sealed class Tests
     /// and length; a shot of each row.</summary>
     private bool GunLineup(double delta)
     {
-        if (_gunsT < 0)
+        if (_lifeT < 0)
         {
             if (_settledFor < 2.0 || _main.Car == null) return true;
-            _gunsT = 0;
+            _lifeT = 0;
             _main.ToggleOnFoot();
             return true;
         }
-        _gunsT += delta;
+        _lifeT += delta;
         var w = _main.Walker!;
         var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw));
         var side = new Vector3(-fwd.Z, 0, fwd.X);   // to the camera's right
@@ -274,7 +274,7 @@ public sealed class Tests
         Vector3 RowAt(int row) => origin + Vector3.Up * (3.6f - row * 0.55f);
         if (_gunsStep == 0)
         {
-            if (_gunsT < 1) return true;
+            if (_lifeT < 1) return true;
             string folder = Main.Args.GetValueOrDefault("guns", "res://Assets/Guns/Armory");
             var names = DirAccess.GetFilesAt(folder).Select(f => f.TrimSuffix(".import")).Where(f => f.EndsWith(".glb")).Select(f => f[..^4]).Distinct().OrderBy(f => f).ToArray();
             var basis = new Basis(Vector3.Up.Cross(side), Vector3.Up, side);   // +Z (muzzle) to the right, +Y up
@@ -305,7 +305,7 @@ public sealed class Tests
             _main.AddChild(_gunsCam);
             _gunsCam.MakeCurrent();
             w.Visible = false;
-            _gunsStep = 1; _gunsT = 0;
+            _gunsStep = 1; _lifeT = 0;
             return true;
         }
         string[] shots = { "guns_row_1", "guns_row_2", "guns_row_3" };
@@ -315,8 +315,8 @@ public sealed class Tests
             var mid = RowAt(k) + Vector3.Down * 0.08f;
             _gunsCam!.GlobalPosition = mid - fwd * 2.6f;
             _gunsCam.LookAt(mid, Vector3.Up);
-            if (_gunsT < 0.6) return true;
-            Shot(shots[k]); _gunsStep++; _gunsT = 0; return true;
+            if (_lifeT < 0.6) return true;
+            Shot(shots[k]); _gunsStep++; _lifeT = 0; return true;
         }
         return false;
     }
@@ -769,7 +769,20 @@ public sealed class Tests
             ("generator", gen, -22),
             ("rounds_rifle", Parts(rifle.ToArray()), -28),
             ("rounds_pistol", Parts(pistol.ToArray()), -34),
+            ("shells", Parts((new CylinderMesh { TopRadius = .15f, BottomRadius = .15f, Height = .62f, RadialSegments = 28 }, new Vector3(-.17f, .12f, 0), new Vector3(0, 0, 8), M(.62f, .10f, .08f)),
+                (new CylinderMesh { TopRadius = .158f, BottomRadius = .158f, Height = .2f, RadialSegments = 28 }, new Vector3(-.115f, -.27f, 0), new Vector3(0, 0, 8), brass), (new CylinderMesh { TopRadius = .178f, BottomRadius = .178f, Height = .03f, RadialSegments = 28 }, new Vector3(-.1f, -.375f, 0), new Vector3(0, 0, 8), brass),
+                (new CylinderMesh { TopRadius = .15f, BottomRadius = .15f, Height = .62f, RadialSegments = 28 }, new Vector3(.22f, .06f, .2f), new Vector3(0, 0, -12), M(.62f, .10f, .08f)),
+                (new CylinderMesh { TopRadius = .158f, BottomRadius = .158f, Height = .2f, RadialSegments = 28 }, new Vector3(.138f, -.325f, .2f), new Vector3(0, 0, -12), brass), (new CylinderMesh { TopRadius = .178f, BottomRadius = .178f, Height = .03f, RadialSegments = 28 }, new Vector3(.116f, -.43f, .2f), new Vector3(0, 0, -12), brass)), -14),
         };
+        // the guns (D162): themselves, side on, the muzzle to the right
+        all = all.Concat(OnFoot.WeaponDef.Every.Select(g =>
+        {
+            var side = new Node3D();
+            var m = OnFoot.GunModel.Make(g)!;
+            m.RotationDegrees = Vector3.Zero;
+            side.AddChild(m); m.RotationDegrees = new Vector3(0, 90, 0);
+            return (g.Item, side, -8f);
+        })).ToArray();
         if (Main.Args.TryGetValue("only", out var only)) all = all.Where(a => only.Split(',').Contains(a.Id)).ToArray();
         foreach (var (id, model, pitch) in all)
         {
@@ -1575,7 +1588,7 @@ public sealed class Tests
         if (At(19.8)) { inv.Close(); RestoreKnowledge(); return false; }
         return true;
     }
-    private bool _heat, _allot, _clanClock, _bodyWin, _itemFloor, _trial, _gear;
+    private bool _heat, _allot, _clanClock, _bodyWin, _gunLife, _itemFloor, _trial, _gear;
     private string? _woodBackup;
     private Power.Campfires.Fire? _fire;
     private Vector3 _fireSpot;
@@ -1797,6 +1810,115 @@ public sealed class Tests
         return true;
     }
 
+    private double _gunLifeT = -1;
+    private int _gunLifeHits;
+    /// <summary>--autotest=gunlife (D162; run it with --startgun=revolver): a gun as a thing: on its key, fired, reloaded, put on the ground
+    /// and picked up, into a cupboard's save and back, other guns found, keys swapped, unloaded, dying with them. True while running.</summary>
+    private bool GunLifeTest(double delta)
+    {
+        if (_gunLifeT < 0)
+        {
+            if (_settledFor < 2 || _main.Car == null) return true;
+            _gunLifeT = 0; _main.ToggleOnFoot(); _main.Walker!.SetView(true); return true;
+        }
+        double before = _gunLifeT; _gunLifeT += delta;
+        bool At(double t) => before < t && _gunLifeT >= t;
+        var w = _main.Walker!; var g = w.Guns; var pack = w.Body.Pack;
+        void Say(string s) => Log.Info("Test", "gunlife: " + s);
+        void Check(string what, bool ok) { if (ok) Say("ok: " + what); else Log.Error("Test", "gunlife: WRONG: " + what); }
+        void Press(Key k) { Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = true }); Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = false }); }
+        string Bag() => string.Join(", ", pack.Stacks.Select(s => $"{s.Id}x{s.Count}" + (s.Id.StartsWith("gun_") ? $" [{s.Load}] key {s.Slot}" : "")));
+        if (At(1)) { Say("start: " + Bag()); Check("one gun to start with, on key 1", pack.Stacks.Count(s => s.Id.StartsWith("gun_")) == 1 && g.Own(1) >= 0); Press(Key.Key2); }
+        if (At(1.3)) { Check("nothing on key 2: hands stay empty", g.Current == null); Press(Key.Key1); }
+        if (At(2)) { Check("key 1 takes it out", g.InHand == 1 && g.Current?.Item == "gun_revolver"); g.TestTrigger = true; }
+        if (At(2.1)) g.TestTrigger = false;
+        if (At(2.8)) { Check("a shot leaves five", pack.Stacks[g.Own(1)].Load == 5); Shot("gunlife_1_revolver"); g.StartReload(); }
+        if (At(6.8)) { Check("reloaded from the pack", pack.Stacks[g.Own(1)].Load == 6 && pack.Count("rounds_pistol") == 17); g.TestTrigger = true; }
+        if (At(6.9)) g.TestTrigger = false;
+        if (At(7.5)) _main.OpenInventory(null);
+        if (At(8))
+        {
+            // put down: it lies there as itself, with its five rounds, and is out of your hands
+            var win = _main.InventoryWindow!;
+            var mine = win.GridOf("pack")!;
+            win.SendAcross(mine, g.Own(1), 1);
+            Check("put down: hands empty", g.Current == null && g.Own(1) < 0);
+            var lies = _main.Dropped!.All.LastOrDefault(t => t.Id == "gun_revolver");
+            Check("on the ground with five in it", lies?.Load == 5);
+            win.Close();
+            w.Face(lies?.Node?.GlobalPosition ?? w.GlobalPosition);
+        }
+        if (At(8.8)) { Shot("gunlife_2_ground"); }
+        if (At(9.5)) _main.OpenInventory(null);
+        if (At(10))
+        {
+            var win = _main.InventoryWindow!; var floor = win.GridOf("ground")!;
+            win.SendAcross(floor, floor.Inv.Stacks.FindIndex(s => s.Id == "gun_revolver"), 1);
+            Check("picked up: key 1, five in it", g.Own(1) is >= 0 and var i && pack.Stacks[i].Load == 5);
+            Check("nothing left on the ground", !_main.Dropped!.All.Any(t => t.Id == "gun_revolver"));
+            // a cupboard's save and back (a scratch world)
+            var box = Items.Containers.Get("test_guns", "box", "none", null);
+            box.Stacks.Clear();
+            pack.Send(g.Own(1), 1, box);
+            Items.Containers.Save();
+            Items.Containers.Get("test_other", "x", "none", null);      // (another world loaded: the first is read again from the file)
+            box = Items.Containers.Get("test_guns", "box", "none", null);
+            Check("saved in a cupboard with five in it", box.Stacks.Count == 1 && box.Stacks[0].Load == 5);
+            box.MoveAllTo(pack);
+            Items.Containers.Forget("test_guns"); Items.Containers.Forget("test_other");
+            Check("back in the pack with five", g.Own(1) is >= 0 and var j && pack.Stacks[j].Load == 5);
+            pack.Add(new Items.ItemStack("gun_scrap_pistol", 1, Load: 1)); pack.Add("shells", 6);
+            pack.Add(new Items.ItemStack("gun_para_carbine", 1, Load: 12)); pack.Add("rounds_rifle", 30);
+            pack.Add(new Items.ItemStack("gun_service_pistol", 1, Load: 3));
+            win.Refresh();
+            Say("found three more: " + Bag());
+            Check("the next two on keys 2 and 3, the fourth on none", pack.Stacks[g.Own(2)].Id == "gun_scrap_pistol" && pack.Stacks[g.Own(3)].Id == "gun_para_carbine" && pack.Stacks.Count(s => s.Id.StartsWith("gun_") && s.Slot == 0) == 1);
+            win.Pick(win.GridOf("pack")!, g.Own(3));
+        }
+        if (At(10.8)) Shot("gunlife_3_bag");
+        if (At(11.2))
+        {
+            g.TakeOwn(3);
+            g.PutOnKey(g.Own(3), 1);
+            Check("keys swapped, the carbine still in the hands", g.InHand == 1 && g.Current?.Key == "para_carbine" && pack.Stacks[g.Own(3)].Id == "gun_revolver");
+            g.PutOnKey(pack.Stacks.FindIndex(s => s.Id == "gun_service_pistol"), 1);
+            Check("the fourth on key 1: the carbine is put away", g.Current == null && pack.Stacks[g.Own(1)].Id == "gun_service_pistol");
+            int had = pack.Count("rounds_pistol");
+            Check("unloaded: three rounds back in the pack", g.Unload(g.Own(1)) == 3 && pack.Count("rounds_pistol") == had + 3 && pack.Stacks[g.Own(1)].Load == 0);
+            _main.InventoryWindow!.Close();
+            _main.SetUpRange();
+            Press(Key.Key2);
+        }
+        if (At(12.2))
+        {
+            Check("the scrap pistol on key 2", g.Current?.Key == "scrap_pistol"); 
+            // six metres from the paper target
+            var (_, paper, aim) = _main.Range!.Targets.First(t => t.Name.StartsWith("paper"));
+            var to = paper.GlobalPosition - w.GlobalPosition; to.Y = 0;
+            w.GlobalPosition = paper.GlobalPosition - to.Normalized() * 6 + Vector3.Up * 0.2f;
+            w.Face(paper.GlobalPosition + aim);
+        }
+        if (At(12.6)) { _gunLifeHits = g.Hits; g.TestAim = true; }
+        if (At(13.2)) g.TestTrigger = true;
+        if (At(13.25)) Shot("gunlife_4_shell");
+        if (At(13.3)) g.TestTrigger = false;
+        if (At(14)) { Check("a shell is one hit, not nine", g.Hits == _gunLifeHits + 1); Shot("gunlife_5_pellets"); g.TestAim = false; g.StartReload(); }
+        if (At(16.8)) { Check("another shell in", pack.Stacks[g.Own(2)].Load == 1 && pack.Count("shells") == 5); g.Take(OnFoot.WeaponDef.Every.First(d => d.Key == "assault_rifle")); Check("F11's gun is lent, not yours", g.InHand == 0 && !pack.Stacks.Any(s => s.Id == "gun_assault_rifle")); }
+        if (At(17.4)) { w.Body.Damage(500); }
+        if (At(19)) { _main.Respawn(); Check("dead and awake: your guns are still yours, the rest is with the body", pack.Stacks.Count == 4 && pack.Stacks.All(s => s.Id.StartsWith("gun_"))); Say("end: " + Bag()); }
+        if (At(20))
+        {
+            // the odds, over a thousand of each
+            var rng = new Random(5);
+            foreach (var kind in new[] { "drawer", "wardrobe", "shelf", "boot" })
+                Say($"{kind}: {Enumerable.Range(0, 5000).Count(i => Items.LootTables.Roll(kind, null, $"t{kind}{i}").Any(s => s.Id.StartsWith("gun_"))) / 50.0:0.0} in 100 have a gun");
+            foreach (var kind in new[] { Map.MapPoiKind.Police, Map.MapPoiKind.Hardware, Map.MapPoiKind.Camp, Map.MapPoiKind.Fuel, Map.MapPoiKind.Shop })
+                Say($"{kind} crate: {Enumerable.Range(0, 1000).Count(i => OnFoot.CacheField.Fill(new Map.MapPoi { Name = "", Kind = kind }, rng).Items?.Any(s => s.Id.StartsWith("gun_")) == true) / 10.0:0.0} in 100 have a gun");
+            Say("done"); return false;
+        }
+        return true;
+    }
+
     private double _bodyT = -1;
     /// <summary>--autotest=bodywindow (D151): two bandits fall a few metres ahead; F at one opens the inventory window with what they had on them,
     /// rounds as things in squares; one stack taken into the pack. True while running.</summary>
@@ -1821,6 +1943,12 @@ public sealed class Tests
         }
         if (At(5)) Log.Info("Test", $"bodywindow: window opened {_main.OpenCacheWindow()}");
         if (At(6.5)) Shot("body_window");
+        if (At(6.8) && _main.Caches!.AllNear(w.GlobalPosition, 3).FirstOrDefault(c => c.Gun != null) is { } from)
+        {
+            bool lay = from.Gun!.Visible;
+            _main.InventoryWindow!.TakeAll();
+            Log.Info("Test", $"bodywindow: the gun beside the body: there {lay}, after taking all {from.Gun.Visible}");
+        }
         if (At(7)) { _main.InventoryWindow!.Close(); Log.Info("Test", $"bodywindow: done; pack [{Items.Inventory.Say(w.Body.Pack.Stacks)}]"); return false; }
         return true;
     }
@@ -2252,6 +2380,7 @@ public sealed class Tests
         _gear = Main.Args.GetValueOrDefault("autotest", "") == "trialgear";
         _itemFloor = Main.Args.GetValueOrDefault("autotest", "") == "itemfloor";
         _bodyWin = Main.Args.GetValueOrDefault("autotest", "").Contains("bodywindow");
+        _gunLife = Main.Args.GetValueOrDefault("autotest", "") == "gunlife";
         _clanClock = Main.Args.GetValueOrDefault("autotest", "").Contains("clanclock");
         _books = Main.Args.GetValueOrDefault("autotest", "").Contains("books");
         _skills = Main.Args.GetValueOrDefault("autotest", "").Contains("skills");
@@ -2334,7 +2463,7 @@ public sealed class Tests
         if (Now(1.0)) g.TestAim = true;
         if (Now(1.8)) Shot($"shoot_{id}_aim");
         if (Now(2.0)) g.TestTrigger = true;
-        if (Now(id == "ak" ? 2.5 : 2.05)) g.TestTrigger = false;
+        if (Now(id == "ak" ? 2.5 : 2.15)) g.TestTrigger = false;      // (longer than a slow frame)
         if (Now(2.02)) Shot($"shoot_{id}_fire");
         // the first frame after a shot really left (D66: the muzzle light)
         if (g.Fired > _shootFired && !_shootFlashTaken.Contains(id)) { _shootFlashTaken.Add(id); Shot($"shoot_{id}_flash"); }
@@ -3901,6 +4030,11 @@ public sealed class Tests
         {
             if (ItemFloorTest(delta)) return;
             _itemFloor = false;
+        }
+        if (_gunLife)
+        {
+            if (GunLifeTest(delta)) return;
+            _gunLife = false;
         }
         if (_bodyWin)
         {

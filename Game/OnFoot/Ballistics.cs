@@ -20,6 +20,7 @@ public sealed partial class Ballistics : Node
         public Vector3 P, From, V;
         public float Life, Mass, Damage;
         public Rid Shooter;
+        public bool Quiet;
         public Action<string?, BulletHit, string>? OnHit;
     }
 
@@ -50,9 +51,9 @@ public sealed partial class Ballistics : Node
     }
 
     /// <summary>Sends a bullet off. <paramref name="onHit"/> hears what it hit (the target's line or null, the hit,
-    /// the surface).</summary>
-    public void Fire(Vector3 from, Vector3 velocity, float massKg, float damage, Rid shooter, Action<string?, BulletHit, string>? onHit = null) =>
-        _bullets.Add(new Bullet { P = from, From = from, V = velocity, Life = 4f, Mass = massKg, Damage = damage, Shooter = shooter, OnHit = onHit });
+    /// the surface). <paramref name="quiet"/>: its impact makes no sound (all but one of a shell's pellets, D162).</summary>
+    public void Fire(Vector3 from, Vector3 velocity, float massKg, float damage, Rid shooter, Action<string?, BulletHit, string>? onHit = null, bool quiet = false) =>
+        _bullets.Add(new Bullet { P = from, From = from, V = velocity, Life = 4f, Mass = massKg, Damage = damage, Shooter = shooter, OnHit = onHit, Quiet = quiet });
 
     public override void _Process(double delta)
     {
@@ -81,7 +82,7 @@ public sealed partial class Ballistics : Node
                 var bh = new BulletHit(at, n, v, b.Mass, at.DistanceTo(b.From), b.Damage);
                 var said = Hits.Apply(collider, bh);
                 b.OnHit?.Invoke(said, bh, surface);
-                Impact(at, n, surface, collider as Node3D);
+                Impact(at, n, surface, collider as Node3D, b.Quiet);
                 _bullets.RemoveAt(i);
                 continue;
             }
@@ -92,7 +93,7 @@ public sealed partial class Ballistics : Node
 
     /// <param name="on">What was hit: the hole is stuck to it (D65: holes in a car stayed hanging in the air where
     /// it had been, and holes left in the scene root drifted when the floating origin moved).</param>
-    private void Impact(Vector3 at, Vector3 n, string surface, Node3D? on = null)
+    private void Impact(Vector3 at, Vector3 n, string surface, Node3D? on = null, bool quiet = false)
     {
         var dust = surface switch
         {
@@ -131,7 +132,7 @@ public sealed partial class Ballistics : Node
         if (MathF.Abs(n.Dot(Vector3.Up)) > 0.98f) mark.LookAt(mark.GlobalPosition - n, Vector3.Forward); else mark.LookAt(mark.GlobalPosition - n, Vector3.Up);
         _marks.Enqueue(mark);
         while (_marks.Count > 60) { var old = _marks.Dequeue(); if (IsInstanceValid(old)) old.QueueFree(); }
-        if (surface is not ("metal" or "paper")) Play3D(this, at, surface == "hard" ? "hit_hard" : "hit_soft", -6);   // targets ring on their own
+        if (!quiet && surface is not ("metal" or "paper")) Play3D(this, at, surface == "hard" ? "hit_hard" : "hit_soft", -6);   // targets ring on their own
     }
 
     /// <summary>A generated sound at a place (shared by impacts and distant shots).</summary>

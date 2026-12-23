@@ -38,6 +38,8 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
     private readonly BanditField _field;
     private readonly Random _rng;
     private Node3D _model = null!, _holder = null!;
+    /// <summary>The gun in the hands, or lying by the body.</summary>
+    public Node3D GunNode => _holder;
     private AnimationTree? _tree;
     private WalkCycle? _cycle;
     private GunHold? _hold;
@@ -558,7 +560,8 @@ public sealed partial class Bandit : CharacterBody3D, IHittable
         float a = (float)(_rng.NextDouble() * Math.Tau), r = spread * MathF.Sqrt((float)_rng.NextDouble());
         dir = (dir + side * MathF.Cos(a) * r + up * MathF.Sin(a) * r).Normalized();
         // a bandit's bullet does 30 % of what the same gun does to them: a fight you can survive (an AK hit 10, the Mosin 28)
-        Ballistics.Get(this).Fire(muzzle, dir * Gun.MuzzleVelocity, Gun.BulletGrams / 1000f, Gun.Damage * 0.3f, GetRid());
+        for (int i = 0; i < Gun.Pellets; i++)
+            Ballistics.Get(this).Fire(muzzle, Gun.Scatter(dir) * Gun.MuzzleVelocity, Gun.BulletGrams / 1000f, Gun.Damage * 0.3f, GetRid(), quiet: i > 0);
         Audio.GunSound.Play(this, muzzle, Gun, own: false);   // late by distance, a boom from afar, echoes (D53)
         _flash.LightEnergy = 12;   // (D66: a flash you can see them by at night)
         _flashOff = 0.07f;
@@ -784,10 +787,10 @@ public sealed partial class BanditField : Node3D
     {
         Killed++;
         Fell?.Invoke(b);
-        // what they had on them: a few rounds for their gun, sometimes food or a medkit
+        // what they had on them: the gun they were holding (D162), a few rounds for it, sometimes food or a medkit
         var loot = new Loot(_rng.NextDouble() < 0.4 ? 1 : 0, "tin of beans", _rng.NextDouble() < 0.3 ? 1 : 0, _rng.NextDouble() < 0.25 ? 1 : 0,
-            new[] { (b.Gun.Key, b.Gun.Mode == FireMode.Auto ? 20 : b.Gun.Mode == FireMode.Semi ? 10 : 5) });
-        _caches?.Drop(b.GlobalPosition, loot, Core.Lang.T("loot.pockets"));
+            new[] { (b.Gun.Key, b.Gun.Handful(_rng)) }, new[] { b.Gun.Found(_rng) });
+        _caches?.Drop(b.GlobalPosition, loot, Core.Lang.T("loot.pockets"), b.GunNode);
     }
 
     public void Update(double now)

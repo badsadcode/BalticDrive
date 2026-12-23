@@ -45,8 +45,8 @@ public static class Containers
             string path = ProjectSettings.GlobalizePath(FilePath);
             var all = File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, List<object[]>>>>(File.ReadAllText(path)) ?? new() : new();
             if (_map == Main.SaveWorld) all.Remove("mazowsze");
-            all[_map] = _open.ToDictionary(kv => kv.Key, kv => kv.Value.Stacks.Select(s => s.X >= 0 ? new object[] { s.Id, s.Count, s.Made, s.X, s.Y, s.Turned ? 1 : 0 }      // where it lies too (D149)
-                : s.Made >= 0 ? new object[] { s.Id, s.Count, s.Made } : new object[] { s.Id, s.Count }).ToList());
+            all[_map] = _open.ToDictionary(kv => kv.Key, kv => kv.Value.Stacks.Select(s => s.X >= 0 ? new object[] { s.Id, s.Count, s.Made, s.X, s.Y, s.Turned ? 1 : 0, s.Load }      // where it lies too (D149), what's loaded in it (D162)
+                : s.Load > 0 ? new object[] { s.Id, s.Count, s.Made, -1, -1, 0, s.Load } : s.Made >= 0 ? new object[] { s.Id, s.Count, s.Made } : new object[] { s.Id, s.Count }).ToList());
             File.WriteAllText(path, JsonSerializer.Serialize(all));
         }
         catch (Exception ex) { Log.Error("Containers", ex.Message); }
@@ -68,7 +68,7 @@ public static class Containers
             {
                 var inv = new Inventory();
                 foreach (var s in stacks)
-                    if (s.Length > 5) inv.Restore(new ItemStack(s[0].GetString()!, s[1].GetInt32(), s[2].GetDouble(), s[3].GetInt32(), s[4].GetInt32(), s[5].GetInt32() != 0));
+                    if (s.Length > 5) inv.Restore(new ItemStack(s[0].GetString()!, s[1].GetInt32(), s[2].GetDouble(), s[3].GetInt32(), s[4].GetInt32(), s[5].GetInt32() != 0, Load: s.Length > 6 ? s[6].GetInt32() : 0));
                     else inv.Add(s[0].GetString()!, s[1].GetInt32(), s.Length > 2 ? s[2].GetDouble() : double.NaN);
                 _open[id] = inv;
             }

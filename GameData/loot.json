@@ -1,5 +1,5 @@
 {
- "_about": "What turns up where (D89). containers: per kind of furniture with a 'loot_<kind>' marker (BadBuilding's NoorFengShui): how many draws (min..max, some may come up empty) and the weighted items with how many of each per draw. rooms: the same container gives a little more of some items in some rooms (the medicine cabinet in a bathroom, a cupboard in a kitchen). Weights are relative; an 'empty' entry is a draw that finds nothing.",
+ "_about": "What turns up where (D89). containers: per kind of furniture with a 'loot_<kind>' marker (BadBuilding's NoorFengShui): how many draws (min..max, some may come up empty) and the weighted items with how many of each per draw. rooms: the same container gives a little more of some items in some rooms (the medicine cabinet in a bathroom, a cupboard in a kitchen). Weights are relative; an 'empty' entry is a draw that finds nothing. D162: guns are rare here on purpose; each comes with whatever was left in it.",
  "containers": {
   "drawer": {
    "draws": [
@@ -86,6 +86,22 @@
     {
      "item": "book_pierwsza_pomoc",
      "weight": 0.15
+    },
+    {
+     "item": "gun_service_pistol",
+     "weight": 0.07
+    },
+    {
+     "item": "gun_revolver",
+     "weight": 0.07
+    },
+    {
+     "item": "rounds_pistol",
+     "weight": 0.4,
+     "count": [
+      2,
+      9
+     ]
     }
    ]
   },
@@ -138,6 +154,22 @@
     {
      "item": "book",
      "weight": 1
+    },
+    {
+     "item": "gun_infantry_rifle",
+     "weight": 0.08
+    },
+    {
+     "item": "gun_scrap_rifle",
+     "weight": 0.06
+    },
+    {
+     "item": "rounds_rifle",
+     "weight": 0.2,
+     "count": [
+      2,
+      6
+     ]
     }
    ]
   },
@@ -522,6 +554,26 @@
     {
      "item": "plastic_barrel",
      "weight": 0.2
+    },
+    {
+     "item": "gun_scrap_pistol",
+     "weight": 0.2
+    },
+    {
+     "item": "shells",
+     "weight": 0.5,
+     "count": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "rounds_rifle",
+     "weight": 0.3,
+     "count": [
+      2,
+      6
+     ]
     }
    ]
   },
@@ -585,6 +637,30 @@
      "count": [
       1,
       2
+     ]
+    },
+    {
+     "item": "gun_scrap_rifle",
+     "weight": 0.12
+    },
+    {
+     "item": "gun_scrap_pistol",
+     "weight": 0.12
+    },
+    {
+     "item": "shells",
+     "weight": 0.4,
+     "count": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "rounds_pistol",
+     "weight": 0.3,
+     "count": [
+      3,
+      10
      ]
     }
    ]

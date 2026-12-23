@@ -49,6 +49,8 @@ public partial class InventoryScreen : Control
     /// closes on its own. Set by whoever opens the window.</summary>
     public Func<float>? Health;
     public Action<string>? Note;
+    /// <summary>Your guns (D162): what their cards can do.</summary>
+    public BalticDrive.OnFoot.Weapons? Guns;
     public bool Busy => _making != null;
     public Recipe? Making => _making;
     /// <summary>0..1 of the thing being made.</summary>

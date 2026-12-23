@@ -2634,3 +2634,23 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * The ids "mosin", "ak" and "pistol" stay: saves and loot use them.
 * BadGun's five guns, their exporter and `WeaponDef.BadGun` are removed; they are in the history before this. Nothing else uses them.
 * Bandits carry the scrap rifle and scrap pistol too (Tom, 23 Dec: "Yes, scrap fits them"; for BadGun's guns he had not wanted that style).
+
+## D162 — Guns are things you find (23 Dec; Tom: "in the game, there will be guns. And what each character gets will be random", then "let's do according to your proposition")
+* **A gun is an item** (`gun_<file>` in `GameData/items.json`, category "weapon"): its weight is the one NoorArmory gives it, a rifle lies
+  across seven squares by two, a pistol two by two. Its picture is rendered from its own model (`--autotest=itempics`), and on the ground it lies as itself.
+* **What's loaded stays in the gun** wherever it goes: `ItemStack.Load`, saved with cupboards, boots, crates and things on the ground. The card can unload it.
+* **1, 2, 3 are your own guns** (`ItemStack.Slot`): each found takes the first free key, the card moves it to another; a fourth has none until you give it one.
+  A gun that leaves the pack leaves your hands. F11 stays a testing cheat: it lends a gun that isn't in your pack, and rounds for it.
+* **You start with one gun, any of the nine**, loaded, and about three loads more (10 to 60 rounds). `--startgun=revolver` (or `none`) chooses.
+  What you carry isn't saved between sessions (as before), so each session rolls again.
+* **Bandits leave the gun they were holding** and a few rounds for it; it is gone from beside the body once you take it.
+* **In the world:** police crates 1 in 2, camps 1 in 7, hardware shops and garages 1 in 8 (home-made ones), petrol stations 1 in 15, a gang's stash 6 in 10,
+  and in homes about 1 wardrobe in 70 and 1 drawer in 200. All follow the sandbox's loot setting but the bandits' and the stash.
+* **Dying:** the guns still stay with you and everything else lies by the body (D55, Tom's pick then). Now that guns are things this could change: Tom's to say.
+* **Each gun is itself** (`WeaponDef.Tune`), on top of its kind's handling: the assault rifle 600 a minute, 42 damage and more kick against the drum gun's 900 and 26;
+  the para carbine quicker, jumpier and wider; the scrap rifle weaker, louder and less true than the infantry rifle; the steel pistol steadier and slower;
+  the revolver 58 damage, six rounds, a heavy kick; the scrap pistol fires a **shell** (new item): nine pellets of 17, half a metre wide either way at ten metres.
+  Figures for playing, not from any book; to be judged by hand. `shoot` and `range` still pass (the looser drum gun missed one can of twelve).
+* Test: `--autotest=gunlife --startgun=revolver`. It found that six buttons on a gun's card pushed the inventory window off the screen (keys now have their own row),
+  and that the ammunition line stood on the weight line when aiming (one line now).
+* Left for later: camp guards with random guns: camp people have no poses for holding one yet.

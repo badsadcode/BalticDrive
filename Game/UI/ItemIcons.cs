@@ -12,7 +12,7 @@ public static class ItemIcons
     public static Texture2D? Get(string id)
     {
         if (id.IndexOf(':') is var c && c > 0) id = id[..c];
-        return Small($"res://Assets/UI/icons/items/{id}.png", 112);
+        return Small($"res://Assets/UI/icons/items/{id}.png", id.StartsWith("gun_") ? 256 : 112);      // (a rifle lies across seven squares)
     }
 
     /// <summary>The part of an item's picture that isn't empty.</summary>
@@ -61,13 +61,13 @@ public static class ItemIcons
     public static Color Of(string? cat) => cat switch
     {
         "food" => new Color(0.86f, 0.66f, 0.32f), "drink" => new Color(0.42f, 0.66f, 0.86f), "medical" => new Color(0.84f, 0.4f, 0.4f),
-        "tool" => new Color(0.6f, 0.72f, 0.52f), "material" => new Color(0.68f, 0.62f, 0.78f), "fuel" => new Color(0.86f, 0.44f, 0.24f), "ammo" => new Color(0.80f, 0.66f, 0.34f),
+        "tool" => new Color(0.6f, 0.72f, 0.52f), "material" => new Color(0.68f, 0.62f, 0.78f), "fuel" => new Color(0.86f, 0.44f, 0.24f), "ammo" => new Color(0.80f, 0.66f, 0.34f), "weapon" => new Color(0.72f, 0.74f, 0.76f),
         "book" => new Color(0.74f, 0.58f, 0.42f), _ => new Color(0.62f, 0.62f, 0.6f),
     };
 
     public static readonly (string Id, string Name)[] Categories =
     {
         ("all", "All"), ("food", "Food"), ("drink", "Drink"), ("medical", "Medical"), ("tool", "Tools"), ("material", "Materials"),
-        ("fuel", "Fuel"), ("ammo", "Ammunition"), ("book", "Books"), ("junk", "Junk"),
+        ("fuel", "Fuel"), ("weapon", "Guns"), ("ammo", "Ammunition"), ("book", "Books"), ("junk", "Junk"),
     };
 }

@@ -202,12 +202,12 @@ public sealed partial class Survival : Node
         Down?.Invoke(_cause);
     }
 
-    /// <summary>What you had on you (D55): food, water, medkits and every spare round come off into the package left
+    /// <summary>What you had on you (D55; the guns are things in the pack since D162, and still stay): food, water, medkits and every spare round come off into the package left
     /// where you fell. The guns and what's loaded in them stay with you (Tom's pick).</summary>
     public Loot PackUp()
     {
-        var loot = new Loot(0, "", 0, 0, Array.Empty<(string, int)>(), Pack.Stacks.ToList());      // (spare rounds are in the pack, D151)
-        Pack.Stacks.Clear();
+        var loot = new Loot(0, "", 0, 0, Array.Empty<(string, int)>(), Pack.Stacks.Where(s => WeaponDef.OfItem(s.Id) == null).ToList());      // (spare rounds are in the pack, D151)
+        Pack.Stacks.RemoveAll(s => WeaponDef.OfItem(s.Id) == null);
         return loot;
     }
 
@@ -262,6 +262,8 @@ public sealed partial class CacheField : Node3D
         public string Key = "", Place = "";
         public MapPoiKind Kind;
         public Loot Loot = null!;
+        /// <summary>The gun lying by a fallen bandit (D162): gone from their side once you've taken it.</summary>
+        public Node3D? Gun;
         public bool Opened;
         /// <summary>A lead's stash (D54): not removed with distance; <see cref="Leads"/> looks after it.</summary>
         public bool Keep;
@@ -379,7 +381,23 @@ public sealed partial class CacheField : Node3D
     }
 
     /// <summary>What a place holds. A kebab place gives kebabs (Tom's first wish on foot).</summary>
-    private static Loot Fill(MapPoi poi, Random rng)
+    internal static Loot Fill(MapPoi poi, Random rng)
+    {
+        var loot = FillPlain(poi, rng);
+        // now and then a gun too (D162): most likely where there were some; with a few rounds that fit it
+        var (chance, kinds) = poi.Kind switch
+        {
+            MapPoiKind.Police => (0.5, new[] { "service_pistol", "service_pistol", "steel_pistol", "revolver", "assault_rifle", "para_carbine" }),
+            MapPoiKind.Hardware or MapPoiKind.Garage => (0.12, new[] { "scrap_pistol", "scrap_pistol", "scrap_rifle" }),
+            MapPoiKind.Camp => (0.15, new[] { "infantry_rifle", "scrap_rifle", "revolver" }),
+            MapPoiKind.Fuel => (0.06, new[] { "scrap_pistol", "revolver" }),
+            _ => (0, Array.Empty<string>()),
+        };
+        if (rng.NextDouble() >= chance * Core.Sandbox.Get("loot.abundance") || WeaponDef.OfItem("gun_" + kinds[rng.Next(kinds.Length)]) is not { } gun) return loot;
+        return loot with { Items = new[] { gun.Found(rng), new ItemStack(Weapons.Round(gun), gun.Handful(rng)) } };
+    }
+
+    private static Loot FillPlain(MapPoi poi, Random rng)
     {
         string name = poi.Name.ToLowerInvariant();
         string food = name.Contains("kebab") || name.Contains("kebap") ? "kebab"
@@ -455,9 +473,9 @@ public sealed partial class CacheField : Node3D
     private int _drops;
 
     /// <summary>A searchable spot with no crate: what a fallen bandit had on them (D47).</summary>
-    public void Drop(Vector3 at, Loot loot, string place)
+    public void Drop(Vector3 at, Loot loot, string place, Node3D? gun = null)
     {
-        var c = new Cache { Key = $"drop:{++_drops}", Place = place, Kind = MapPoiKind.Camp, Loot = loot, CollisionLayer = 0, CollisionMask = 0 };
+        var c = new Cache { Gun = gun, Key = $"drop:{++_drops}", Place = place, Kind = MapPoiKind.Camp, Loot = loot, CollisionLayer = 0, CollisionMask = 0 };
         AddChild(c);
         c.GlobalPosition = at;
         _live[c.Key] = c;
@@ -474,6 +492,7 @@ public sealed partial class CacheField : Node3D
         inv = new Inventory().Grid(6, body ? 6 : 4, big: true);
         foreach (var s in c.Loot.Stacks()) inv.Restore(s);
         inv.Grid(6, body ? 6 : 4, big: true, grow: true);
+        inv.Changed += () => { if (IsInstanceValid(c) && c.Gun != null && IsInstanceValid(c.Gun)) c.Gun.Visible = inv.Stacks.Any(s => WeaponDef.OfItem(s.Id) != null); };
         return _contents[c.Key] = inv;
     }
 

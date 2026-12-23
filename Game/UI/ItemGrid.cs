@@ -104,6 +104,19 @@ public partial class ItemGrid : Control
             on.DrawString(font, at + Vector2.One, $"×{s.Count}", HorizontalAlignment.Right, 28, 13, new Color(0, 0, 0, 0.8f * alpha));
             on.DrawString(font, at, $"×{s.Count}", HorizontalAlignment.Right, 28, 13, new Color(Skin.Text, alpha));
         }
+        // a gun: what's in it, and the key it's on (D162)
+        if (BalticDrive.OnFoot.WeaponDef.OfItem(s.Id) is { } gun)
+        {
+            string load = $"{s.Load}/{gun.Magazine}";
+            var at = new Vector2(r.End.X - 60, r.End.Y - 6);
+            on.DrawString(font, at + Vector2.One, load, HorizontalAlignment.Right, 56, 13, new Color(0, 0, 0, 0.8f * alpha));
+            on.DrawString(font, at, load, HorizontalAlignment.Right, 56, 13, new Color(Skin.Text, alpha));
+            if (s.Slot > 0)
+            {
+                on.DrawRect(new Rect2(r.Position + new Vector2(4, 4), new Vector2(17, 17)), new Color(Skin.Accent, 0.9f * alpha));
+                on.DrawString(font, r.Position + new Vector2(4, 17), s.Slot.ToString(), HorizontalAlignment.Center, 17, 13, new Color(0.1f, 0.08f, 0.05f, alpha));
+            }
+        }
         if (stage is Freshness.Stale or Freshness.Rotten && ItemIcons.Freshness(stage) is { } badge)
             on.DrawTextureRect(badge, new Rect2(r.Position + new Vector2(4, 4), new Vector2(15, 15)), false,
                 (stage == Freshness.Stale ? new Color(0.95f, 0.78f, 0.35f) : new Color(0.7f, 0.75f, 0.35f)) with { A = alpha });
