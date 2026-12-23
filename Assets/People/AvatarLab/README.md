@@ -13,6 +13,6 @@ Beside each: `<person>_Grips.json`, how these hands hold a gun (the finger poses
 `<person>_FP_Arms.glb` (arms in first person) and `<person>_FP_Body.glb` (your own body without its head, for looking down).
 
 What they had in their hands was left out: the game gives them guns. Made by `tools/people/export_avatarlab.cjs`: copy it into a checkout's
-`tools/`, run `vite --port 5299`, then `electron tools/export_avatarlab.cjs OUTDIR`. Import twice after a fresh clone.
+`tools/`, run `vite --port 5299`, then `electron tools/export_avatarlab.cjs OUTDIR`. Then `python tools/people/avatarlab_finish.py OUTDIR` here (D165). Import twice after a fresh clone.
 
 `masks/`: what each spot of the texture is, for `Shaders/People` (D164); made by `tools/people/avatarlab_masks.py`.

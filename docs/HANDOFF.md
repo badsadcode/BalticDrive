@@ -13,7 +13,7 @@ Warsaw and drive across Europe to find your friends. A concept; its open questio
 
 ## On trial since 23 Dec (D155–D160)
 
-F11 at the wheel: BadMotors cars. F11 on foot: all of NoorArmory's guns, which are the game's own since D161 (lent for a try: your own are things in the pack, on 1 to 3, D162); Shift+F11: AvatarLab's people as your body. Bandits are AvatarLab's for good (D159). F12: how people are shaded, flat, smooth or with skin and cloth (D164, a trial: Tom picks).
+F11 at the wheel: BadMotors cars. F11 on foot: all of NoorArmory's guns, which are the game's own since D161 (lent for a try: your own are things in the pack, on 1 to 3, D162); Shift+F11: AvatarLab's people as your body. Bandits are AvatarLab's for good (D159). People are smooth, with skin and cloth shaders (`Shaders/People`, D165).
 How to export again is in the README beside the models. Not run yet: dying while you are an AvatarLab body. Tom's to choose: the cars' size, who goes chunky next, NoorArmory's additions to the Interchange spec.
 
 ## All of Poland (30 Nov, D133–D134)

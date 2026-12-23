@@ -5,47 +5,42 @@ using Godot;
 
 namespace BalticDrive.OnFoot;
 
-/// <summary>How people are shaded (D164, a trial): every facet showing, as they were made; smooth, with only the sharp edges
-/// kept; or smooth with the skin, cloth, leather and hair shader (Shaders/People). F12 goes round them, or
-/// <c>--people=flat|smooth|shaded</c>. The smooth meshes are made here from the flat ones, once each, by the rule AvatarLab's own
-/// "smooth" switch follows; they lose the importer's distant versions, so whichever look wins belongs in the files.</summary>
+/// <summary>How people are shaded (D164, D165): smooth, with only the sharp edges kept, and the skin, cloth, leather and hair shader
+/// (Shaders/People). AvatarLab's people come smooth, with their place at rest in CUSTOM0 (tools/people/avatarlab_finish.py); the brick
+/// ones, exported flat, are smoothed here, once each mesh.</summary>
 public static class PersonShading
 {
-    public enum Look { Flat, Smooth, Shaded }
-    public static Look Current = Main.Args.GetValueOrDefault("people", "flat") switch { "smooth" => Look.Smooth, "shaded" => Look.Shaded, _ => Look.Flat };
-
-    /// <summary>Edges sharper than this stay edges.</summary>
+    /// <summary>Edges sharper than this stay edges (as AvatarLab's own "smooth" switch has it).</summary>
     private const float Crease = 55;
-    private const string Group = "people_shaded";
 
     private sealed record Before(Mesh Mesh, Material?[] Materials);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MeshInstance3D, Before> Was = new();
     private static readonly Dictionary<Mesh, ArrayMesh> SmoothOf = new();
     private static readonly Dictionary<string, ShaderMaterial> Shaded = new();
 
-    /// <summary>Shades everything hanging on this skeleton the way <see cref="Current"/> says. Safe to call again.</summary>
+    /// <summary>Shades everything hanging on this skeleton. Safe to call again. <paramref name="materials"/> false: the meshes only.</summary>
     public static void Apply(Skeleton3D skel, bool materials = true)
     {
         Undo(skel);
-        if (!skel.IsInGroup(Group)) skel.AddToGroup(Group);
-        if (!materials) skel.SetMeta("own_materials", true);
-        if (Current == Look.Flat) return;
-        int h = skel.FindBone("Head");
-        var head = h < 0 ? new Vector3(0, 1.5f, 0) : skel.GetBoneGlobalRest(h).Origin;
+        var head = Head(skel);
         foreach (var mi in skel.GetChildren().OfType<MeshInstance3D>())
         {
-            if (mi.Mesh is not ArrayMesh flat || mi.MaterialOverride != null) continue;
-            int n = flat.GetSurfaceCount();
+            if (mi.Mesh is not ArrayMesh came || mi.MaterialOverride != null) continue;
+            int n = came.GetSurfaceCount();
+            if (n == 0) continue;
             var over = Enumerable.Range(0, n).Select(mi.GetSurfaceOverrideMaterial).ToArray();
-            Was.Add(mi, new Before(flat, over));
-            mi.Mesh = Smooth(flat);
+            Was.Add(mi, new Before(came, over));
+            if ((came.SurfaceGetFormat(0) & Mesh.ArrayFormat.FormatCustom0) == 0) mi.Mesh = Smooth(came);
             for (int s = 0; s < n; s++)
             {
                 if (over[s] != null) mi.SetSurfaceOverrideMaterial(s, over[s]);
-                if (Current == Look.Shaded && !skel.HasMeta("own_materials") && (over[s] ?? flat.SurfaceGetMaterial(s)) is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } m) mi.SetSurfaceOverrideMaterial(s, Shade(m, head));
+                if (materials && (over[s] ?? came.SurfaceGetMaterial(s)) is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } m) mi.SetSurfaceOverrideMaterial(s, Shade(m, head));
             }
         }
     }
+
+    /// <summary>Where the head bone is, at rest.</summary>
+    public static Vector3 Head(Skeleton3D skel) => skel.FindBone("Head") is var h and >= 0 ? skel.GetBoneGlobalRest(h).Origin : new Vector3(0, 1.5f, 0);
 
     /// <summary>Back to the meshes and materials they came with.</summary>
     public static void Undo(Skeleton3D skel)
@@ -57,14 +52,6 @@ public static class PersonShading
             for (int s = 0; s < b.Materials.Length; s++) mi.SetSurfaceOverrideMaterial(s, b.Materials[s]);
             Was.Remove(mi);
         }
-    }
-
-    /// <summary>The next look, for everybody in the world.</summary>
-    public static Look Next(SceneTree tree)
-    {
-        Current = (Look)(((int)Current + 1) % 3);
-        foreach (var n in tree.GetNodesInGroup(Group)) if (n is Skeleton3D s) Apply(s);
-        return Current;
     }
 
     // ---- smooth -------------------------------------------------------------------------------------------------------------
@@ -147,6 +134,13 @@ public static class PersonShading
         if (Shaded.TryGetValue(key, out var known)) return known;
         bool two = m.CullMode == BaseMaterial3D.CullModeEnum.Disabled;
         var s = new ShaderMaterial { Shader = two ? _two ??= GD.Load<Shader>("res://Shaders/People/person_two_sided.gdshader") : _one ??= GD.Load<Shader>("res://Shaders/People/person.gdshader") };
+        Fill(s, m, head);
+        return Shaded[key] = s;
+    }
+
+    /// <summary>What Shaders/People/person.gdshaderinc wants to know, from the material a person came with.</summary>
+    public static void Fill(ShaderMaterial s, BaseMaterial3D m, Vector3 head)
+    {
         s.SetShaderParameter("albedo", m.AlbedoColor);
         s.SetShaderParameter("head", head);
         if (m.AlbedoTexture != null) { s.SetShaderParameter("albedo_tex", m.AlbedoTexture); s.SetShaderParameter("albedo_near", m.AlbedoTexture); }
@@ -162,8 +156,8 @@ public static class PersonShading
         {
             s.SetShaderParameter("kind", (float)Kind(m.ResourceName));
             s.SetShaderParameter("rough", m.Roughness);
+            s.SetShaderParameter("dust", 0.17f);      // plain colours on big flat sides: the full amount bleached the jeans
         }
-        return Shaded[key] = s;
     }
 
     /// <summary>What a brick person's material is, by its name (tools/people/export_player.ts): 0 hard, 1 skin, 2 cloth, 3 leather, 4 hair.</summary>

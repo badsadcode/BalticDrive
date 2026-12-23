@@ -3,9 +3,6 @@
 // eye when aiming; this keeps the sleeves' ends, the gloves and the hands.
 shader_type spatial;
 render_mode cull_back;
-uniform vec4 albedo : source_color = vec4(1.0);
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform bool has_texture = false;
 uniform ivec4 keep_binds = ivec4(0);
 // AvatarLab's sleeves (D160): squeezed towards the line from elbow to wrist, so that the hand keeps its size. Left and right arm.
 uniform ivec4 fore_left = ivec4(0);
@@ -26,24 +23,21 @@ vec3 slim(vec3 p, float w, vec3 elbow, vec3 wrist, float longer) {
 	return mix(p, on + (p - on) * t, w);
 }
 
-void vertex() {
+float arms(inout vec3 p, uvec4 bones, vec4 weights) {
 	float w = 0.0, l = 0.0, r = 0.0;
 	for (int i = 0; i < 4; i++) {
-		int b = int(BONE_INDICES[i]);
-		if (b < 128 && ((keep_binds[b / 32] >> (b % 32)) & 1) == 1) w += BONE_WEIGHTS[i];
-		if (b < 128 && ((fore_left[b / 32] >> (b % 32)) & 1) == 1) l += BONE_WEIGHTS[i];
-		if (b < 128 && ((fore_right[b / 32] >> (b % 32)) & 1) == 1) r += BONE_WEIGHTS[i];
+		int b = int(bones[i]);
+		if (b < 128 && ((keep_binds[b / 32] >> (b % 32)) & 1) == 1) w += weights[i];
+		if (b < 128 && ((fore_left[b / 32] >> (b % 32)) & 1) == 1) l += weights[i];
+		if (b < 128 && ((fore_right[b / 32] >> (b % 32)) & 1) == 1) r += weights[i];
 	}
-	keep = w;
 	if (fore_thickness < 1.0) {
-		VERTEX = slim(VERTEX, l, elbow_left, wrist_left, stretch.x);
-		VERTEX = slim(VERTEX, r, elbow_right, wrist_right, stretch.y);
+		p = slim(p, l, elbow_left, wrist_left, stretch.x);
+		p = slim(p, r, elbow_right, wrist_right, stretch.y);
 	}
+	return w;	// how much of it is forearm or hand
 }
 
-void fragment() {
-	if (keep < 0.5) discard;
-	vec4 c = has_texture ? texture(albedo_tex, UV) : vec4(1.0);
-	ALBEDO = c.rgb * albedo.rgb;
-	ROUGHNESS = 0.9;
-}
+// skin, cloth and light as on everybody (D165)
+#define FP_ARMS
+#include "People/person.gdshaderinc"

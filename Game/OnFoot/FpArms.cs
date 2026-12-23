@@ -39,7 +39,7 @@ public sealed partial class FpArms : Node3D
         AddChild(holder);
         var (skel, tree) = PlayerLook.BuildArms(holder);
         if (skel == null) return;
-        PersonShading.Apply(skel, false);        // smooth or not as everybody, but in a material of their own
+        PersonShading.Apply(skel, false);        // the materials are the arms' own, below
         if (tree != null) tree.Active = false;   // posed by the arm IK alone
         foreach (var mi in skel.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
@@ -71,11 +71,7 @@ public sealed partial class FpArms : Node3D
                     _slim.Add(arm);
                 }
                 if (mi.GetActiveMaterial(sf) is BaseMaterial3D m)
-                {
-                    arm.SetShaderParameter("albedo", m.AlbedoColor);
-                    arm.SetShaderParameter("has_texture", m.AlbedoTexture != null);
-                    if (m.AlbedoTexture != null) arm.SetShaderParameter("albedo_tex", m.AlbedoTexture);
-                }
+                    PersonShading.Fill(arm, m, PersonShading.Head(skel));
                 mi.SetSurfaceOverrideMaterial(sf, arm);
             }
         }

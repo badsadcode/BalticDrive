@@ -2671,3 +2671,13 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * **What is skin and what is cloth:** the brick people say it by material name. AvatarLab's have one texture for everything, so a mask of 1 to 3 KB
   each (`Assets/People/AvatarLab/masks`, `tools/people/avatarlab_masks.py`) says it; worth asking AvatarLab to export it itself.
 * First-person arms get the smooth normals but keep their own simple shader for now.
+
+## D165 — People are smooth, with the skin and cloth shaders (23 Dec; Tom: "Smooth with shaders")
+* The one look now, for everybody; F12, `--people=` and the flat look are gone.
+* **AvatarLab's thirty files** are exported again (still commit f71e110) with its smooth switch on, so the importer makes their distant versions again.
+  `tools/people/avatarlab_finish.py` then writes each spot's place at rest into the file (as spare texture coordinates, CUSTOM0 in the shader) and refuses
+  a character whose texture layout changed, whose mask would no longer fit. None had changed.
+* **The brick people** are still smoothed in the game, once a mesh: they come in some hundred small files and are too simple to need distant versions. Half the dust.
+* **First-person arms** share the skin and cloth shader (`Shaders/FpArms.gdshader` includes it); only the slimming and cutting is their own.
+* **Cost:** forty people within 22 m, 13.0 ms a frame on the graphics card against 12.9 with plain materials (`--autotest=shading`). The slow unevenness is made
+  per vertex to keep it so.

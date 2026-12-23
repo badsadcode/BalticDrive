@@ -18,6 +18,7 @@ uniform float dust = 0.35;	// the road on trouser legs and boots
 
 varying vec3 rest_at;
 varying vec3 rest_normal;
+varying float broad;	// slow unevenness, 0 to 1; made per vertex, which costs next to nothing
 varying vec3 creep;	// for light(): how far light comes round the edge; red furthest in skin
 varying float fuzz;
 
@@ -38,9 +39,16 @@ float noise3(vec3 p) {
 void vertex() {
 	rest_at = CUSTOM0.xyz;
 	rest_normal = CUSTOM1.xyz;
+	broad = noise3(CUSTOM0.xyz * 7.0) * 0.65 + noise3(CUSTOM0.xyz * 19.0) * 0.35;
+#ifdef FP_ARMS
+	keep = arms(VERTEX, BONE_INDICES, BONE_WEIGHTS);
+#endif
 }
 
 void fragment() {
+#ifdef FP_ARMS
+	if (keep < 0.5) discard;
+#endif
 	float k = textured ? floor(texture(kind_tex, UV).r * 5.1 + 0.5) : kind;
 	float skin = k == 1.0 ? 1.0 : 0.0;
 	float cloth = k == 2.0 ? 1.0 : 0.0;
@@ -60,7 +68,6 @@ void fragment() {
 		metal = orm.b;
 	}
 	float edge = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-	float broad = noise3(rest_at * 7.0) * 0.65 + noise3(rest_at * 19.0) * 0.35;
 
 	if (skin > 0.5) {
 		// blood nearer the surface: cheeks, nose and ears, and the hands; never quite one flat colour

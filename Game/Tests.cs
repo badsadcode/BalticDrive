@@ -675,8 +675,8 @@ public sealed class Tests
     private int _shadeStep;
     private readonly List<Node3D> _shadeFolk = new();
 
-    /// <summary>--autotest=shading (D164): five of AvatarLab's people and one brick one in a row, standing still, photographed flat, smooth
-    /// and with the skin and cloth shaders: the row, then each from close by. The evening: --hour=18.</summary>
+    /// <summary>--autotest=shading (D164): five of AvatarLab's people and one brick one in a row, standing still, photographed:
+    /// the row, then each from close by; then what the shaders cost with a crowd. The evening: --hour=18.</summary>
     private bool ShadingTest(double delta)
     {
         if (_shadeT < 0)
@@ -717,17 +717,10 @@ public sealed class Tests
             _shadeStep = 1; _shadeT = 0;
             return true;
         }
-        int looks = 3, views = _shadeFolk.Count + 1, k = _shadeStep - 1;
-        if (k >= looks * views) { Log.Info("Test", $"shading: done, {looks * views} pictures"); return false; }
-        int view = k % views;
+        int views = _shadeFolk.Count + 1, view = _shadeStep - 1;
+        if (view >= views) return ShadeCrowd(w, fwd, side);
         if (_shadeT - delta <= 0 || _shadeT < 0.05)
         {
-            if (view == 0)
-            {
-                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                while ((int)OnFoot.PersonShading.Current != k / views) OnFoot.PersonShading.Next(_main.GetTree());
-                Log.Info("Test", $"shading: {OnFoot.PersonShading.Current}, changed in {System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:0} ms");
-            }
             var on = view == 0 ? w.GlobalPosition + fwd * 4.5f + side * 1.5f + Vector3.Up * 0.95f : _shadeFolk[view - 1].GlobalPosition + Vector3.Up * 1.42f;
             _peopleCam!.Fov = view == 0 ? 38 : 32;
             _peopleCam.GlobalPosition = view == 0 ? on - fwd * 4.6f + Vector3.Up * 0.5f : on - fwd * 1.5f + side * 0.55f + Vector3.Up * 0.05f;
@@ -735,8 +728,53 @@ public sealed class Tests
             _peopleCam.MakeCurrent();
         }
         if (_shadeT < (view == 0 ? 1.2 : 0.6)) return true;
-        Shot($"shade_{view}_{k / views}_{OnFoot.PersonShading.Current}");
+        Shot($"shade_{view}");
         _shadeStep++; _shadeT = 0;
+        return true;
+    }
+
+    private readonly List<Skeleton3D> _shadeCrowd = new();
+    private readonly List<double> _shadeGpu = new();
+    private int _shadeRound = -1;
+    /// <summary>What it costs: forty people 4 to 22 m away, the graphics card's time a frame with the shaders and with the materials they came
+    /// with, in turns, twice.</summary>
+    private bool ShadeCrowd(OnFoot.Walker w, Vector3 fwd, Vector3 side)
+    {
+        var vp = _main.GetViewport().GetViewportRid();
+        if (_shadeRound < 0)
+        {
+            RenderingServer.ViewportSetMeasureRenderTime(vp, true);
+            for (int i = 0; i < 40; i++)
+            {
+                var hold = new Node3D(); _main.AddChild(hold);
+                var at = w.GlobalPosition + fwd * (4 + i / 8 * 4.5f) + side * ((i % 8 - 3.5f) * 1.1f + 1.5f);
+                var (x, _, z) = WorldOrigin.ToWorld(at);
+                hold.GlobalPosition = at with { Y = _main.World!.Height(x, z) };
+                hold.LookAt(hold.GlobalPosition - fwd, Vector3.Up);
+                var turned = new Node3D(); hold.AddChild(turned);
+                var (skel, tree) = BalticDrive.OnFoot.CharacterRig.BuildPerson(turned, BalticDrive.OnFoot.Bandit.Looks[i % BalticDrive.OnFoot.Bandit.Looks.Length]);
+                if (tree != null) tree.Active = false;
+                if (skel != null) _shadeCrowd.Add(skel);
+            }
+            var eye = w.GlobalPosition + side * 1.5f + Vector3.Up * 1.7f;
+            _peopleCam!.Fov = 60; _peopleCam.GlobalPosition = eye; _peopleCam.LookAt(eye + fwd * 10 - Vector3.Up * 0.8f, Vector3.Up);
+            foreach (var mi in _shadeCrowd[0].GetChildren().OfType<MeshInstance3D>())
+                for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
+                {
+                    using var d = RenderingServer.MeshGetSurface(mi.Mesh.GetRid(), s);
+                    Log.Info("Test", $"shading: {mi.Name} surface {s}: {(d.TryGetValue("lods", out var l) ? l.AsGodotArray().Count : 0)} distant versions");
+                }
+            _shadeRound = 0; _shadeT = 0;
+            return true;
+        }
+        if (_shadeT > 1.5) _shadeGpu.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp));
+        if (_shadeT < 4) return true;
+        _shadeGpu.Sort();
+        Log.Info("Test", $"shading: crowd of {_shadeCrowd.Count}, {(_shadeRound % 2 == 0 ? "shaders" : "plain")}: {_shadeGpu[_shadeGpu.Count / 2]:0.00} ms a frame on the graphics card (median of {_shadeGpu.Count})");
+        if (_shadeRound == 0) Shot("shade_crowd");
+        _shadeGpu.Clear(); _shadeRound++; _shadeT = 0;
+        if (_shadeRound == 4) { Log.Info("Test", "shading: done"); return false; }
+        foreach (var s in _shadeCrowd) if (_shadeRound % 2 == 0) OnFoot.PersonShading.Apply(s); else OnFoot.PersonShading.Undo(s);
         return true;
     }
     private static (Skeleton3D? Skel, AnimationTree? Tree) CharacterRigOf(Node3D under, string name) =>
