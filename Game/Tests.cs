@@ -671,7 +671,7 @@ public sealed class Tests
     }
 
     private double _shadeT = -1;
-    private bool _shade;
+    private bool _shade, _campFolk;
     private int _shadeStep;
     private readonly List<Node3D> _shadeFolk = new();
 
@@ -775,6 +775,70 @@ public sealed class Tests
         _shadeGpu.Clear(); _shadeRound++; _shadeT = 0;
         if (_shadeRound == 4) { Log.Info("Test", "shading: done"); return false; }
         foreach (var s in _shadeCrowd) if (_shadeRound % 2 == 0) OnFoot.PersonShading.Apply(s); else OnFoot.PersonShading.Undo(s);
+        return true;
+    }
+    private int _folkStep = -1;
+    private double _folkT;
+    private Node3D? _folkRow;
+    /// <summary>--autotest=campfolk (D166): everything the camps' grown-ups do, with what they hold, eight at a time from the front and from the
+    /// side; then all of them standing.</summary>
+    private bool CampFolkTest(double delta)
+    {
+        if (_folkStep < 0)
+        {
+            if (_settledFor < 2.0 || _main.Car == null) return true;
+            _folkStep = 0; _main.ToggleOnFoot();
+            return true;
+        }
+        _folkT += delta;
+        var w = _main.Walker!;
+        if (_folkStep == 0 && _folkRow == null) { if (_folkT < 1) return true; _folkT = delta; }
+        var fwd = new Vector3(-MathF.Sin(w.Yaw), 0, -MathF.Cos(w.Yaw));
+        var side = new Vector3(fwd.Z, 0, -fwd.X);
+        (string Clip, string? Prop)[] does = { ("ShovelDig", "shovel"), ("PourCan", "can"), ("SearchLow", null), ("Saw", null), ("AxeChop", "axe"), ("Hammer", "hammer"), ("StirPot", "ladle"), ("FillBottle", "can"),
+            ("SitIdle", "mug"), ("SitDrink", "mug"), ("SitEat", "bowl"), ("Eat", "bowl"), ("Drink", "mug"), ("CarryBoxIdle", "crate"), ("CarryBoxWalk", "crate"), ("WarmHands", null),
+            ("Idle", null), ("WalkNatural", null), ("WalkOld", null), ("Run", null), ("Talk", null), ("Listen", null), ("CrossArms", null), ("HandsInPockets", null),
+            ("IdleNatural", null), ("Wave", null), ("Shrug", null), ("Point", null), ("ScratchHead", null), ("Yawn", null), ("Stretch", null), ("Idle", null) };
+        int rows = does.Length / 8, all = Factions.CampPeople.All.Length / 8, row = _folkStep / 3, shot = _folkStep % 3;
+        if (row >= rows + all) { Log.Info("Test", "campfolk: done"); return false; }
+        if (_folkT - delta <= 0 || _folkRow == null)
+        {
+            if (_peopleCam == null)
+            {
+                _main.AddChild(_peopleCam = new Camera3D { Near = 0.05f, Fov = 40 });
+                foreach (var l in _main.FindChildren("*", "CanvasLayer", true, false).OfType<CanvasLayer>()) l.Visible = false;
+                w.Visible = false;
+            }
+            if (shot == 0)
+            {
+                _folkRow?.QueueFree(); _main.AddChild(_folkRow = new Node3D());
+                for (int i = 0; i < 8; i++)
+                {
+                    var hold = new Node3D(); _folkRow.AddChild(hold);
+                    var at = w.GlobalPosition + fwd * 14f + side * ((i - 3.5f) * 1.25f);
+                    var (x, _, z) = WorldOrigin.ToWorld(at);
+                    hold.GlobalPosition = at with { Y = _main.World!.Height(x, z) };
+                    hold.LookAt(hold.GlobalPosition - fwd, Vector3.Up);
+                    var turned = new Node3D { RotationDegrees = new Vector3(0, 180, 0) }; hold.AddChild(turned);
+                    var (clip, prop) = row < rows ? does[row * 8 + i] : ("Idle", null);
+                    string who = Factions.CampPeople.All[row < rows ? (row * 8 + i * 5) % Factions.CampPeople.All.Length : (row - rows) * 8 + i];
+                    var (skel, player, size) = Factions.CampPeople.Build(turned, who);
+                    if (skel == null || player == null) { Log.Error("Test", $"campfolk: {who} didn't load"); continue; }
+                    if (!player.HasAnimation(clip)) { Log.Error("Test", $"campfolk: no clip {clip}"); continue; }
+                    player.GetAnimation(clip).LoopMode = Animation.LoopModeEnum.Linear;
+                    player.Play(clip); player.Seek(player.GetAnimation(clip).Length * 0.35, true); player.SpeedScale = 0.0f;
+                    if (prop != null) { skel.ForceUpdateAllBoneTransforms(); Factions.CampProps.Give(skel, prop); }
+                    if (row >= rows) Log.Info("Test", $"campfolk: {who} size {size:0.000}, head at {skel.ToGlobal(skel.GetBoneGlobalPose(skel.FindBone("Head")).Origin).Y - hold.GlobalPosition.Y:0.00} m");
+                }
+            }
+            var mid = w.GlobalPosition + fwd * 14f + Vector3.Up * 0.85f;
+            _peopleCam.GlobalPosition = shot == 0 ? mid - fwd * 7.2f + Vector3.Up * 0.5f : mid + side * (shot == 1 ? -2.5f : 2.5f) - fwd * 3.4f + side * 1.6f + Vector3.Up * 0.35f;
+            _peopleCam.LookAt(shot == 0 ? mid : mid + side * (shot == 1 ? -2.5f : 2.5f), Vector3.Up);
+            _peopleCam.MakeCurrent();
+        }
+        if (_folkT < 0.8) return true;
+        Shot($"folk_{row}_{"abc"[shot]}");
+        _folkStep++; _folkT = 0;
         return true;
     }
     private static (Skeleton3D? Skel, AnimationTree? Tree) CharacterRigOf(Node3D under, string name) =>
@@ -2107,6 +2171,7 @@ public sealed class Tests
     /// <summary>--autotest=allotments (D150), with --start= near the camp: the people there and what they're at through a day; talking to
     /// four of them and being fed; digging a bed (standing goes up); walking about among them; then a shot: they hide, and what they think
     /// of you. The clans' world is a fresh one, never saved. True while running.</summary>
+    private readonly List<double> _allotGpu = new(), _allotCpu = new();
     private bool AllotmentsTest(double delta)
     {
         if (_allotT < 0)
@@ -2167,7 +2232,21 @@ public sealed class Tests
             double t = 43 + k++ * 26;
             if (At(t)) { _main.Atmosphere.Hour = hour; var (gx, gz) = Factions.CampPlan.Ahead(h.Yaw + 0.5f, 9.5); StandAt(h.X + gx, h.Z + gz, h.X, h.Z); }
             if (At(t + 8)) Who(name + ", on the way");
+            if (At(t + 14)) { _allotGpu.Clear(); _allotCpu.Clear(); RenderingServer.ViewportSetMeasureRenderTime(_main.GetViewport().GetViewportRid(), true); }
+            if (_allotT > t + 14 && _allotT < t + 23) { _allotGpu.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(_main.GetViewport().GetViewportRid())); _allotCpu.Add(delta * 1000); }
+            if (At(t + 23) && _allotGpu.Count > 0) { _allotGpu.Sort(); _allotCpu.Sort(); Log.Info("Test", $"allotments: {name}: {_allotCpu[_allotCpu.Count / 2]:0.0} ms a frame, {_allotGpu[_allotGpu.Count / 2]:0.0} of them the graphics card's, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} game code, {Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000:0.0} a physics step; draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); }
             if (At(t + 24)) { Who(name); Shot("allot_" + name); }
+            // from among them
+            if (At(t + 24.3))
+            {
+                if (_peopleCam == null) _main.AddChild(_peopleCam = new Camera3D { Near = 0.05f, Fov = 50 });
+                var (cx, cz) = Factions.CampPlan.Ahead(h.Yaw + 0.5f + k * 1.1f, 5.2);
+                _peopleCam.GlobalPosition = WorldOrigin.ToLocal(h.X + cx, world.Height(h.X + cx, h.Z + cz) + 1.75, h.Z + cz);
+                _peopleCam.LookAt(WorldOrigin.ToLocal(h.X, world.Height(h.X, h.Z) + 0.8, h.Z), Vector3.Up);
+                _peopleCam.MakeCurrent();
+            }
+            if (At(t + 25.3)) Shot($"allot_{name}_near");
+            if (At(t + 25.8)) _peopleCam!.ClearCurrent();
         }
         if (At(175) && camp.People.FirstOrDefault(p => !p.Hidden && p.Written < 0 && !p.Child) is { } poor)
         {
@@ -2176,6 +2255,12 @@ public sealed class Tests
             Log.Info("Test", $"allotments: shot {poor.Called}: dead {poor.Dead}; they think {clans.Sim.Faction(camp.Faction)?.Rep:0.0} ({clans.Standing(camp.Faction)}), afraid {clans.Afraid}");
         }
         if (At(178)) Shot("allot_shot");
+        if (At(181) && camp.People.FirstOrDefault(p => p.Dead) is { } fallen)
+        {
+            var lies = fallen.Lies;
+            _peopleCam!.GlobalPosition = lies + new Vector3(1.5f, 1.9f, 1.5f); _peopleCam.LookAt(lies, Vector3.Up); _peopleCam.MakeCurrent();
+        }
+        if (At(182)) { Shot("allot_fallen"); _peopleCam!.ClearCurrent(); }
         if (At(195)) { Who("after the shot"); return false; }
         return true;
     }
@@ -2517,7 +2602,7 @@ public sealed class Tests
         _fridge = Main.Args.GetValueOrDefault("autotest", "").Contains("fridge");
         _build = Main.Args.GetValueOrDefault("autotest", "") == "build";
         _people = Main.Args.GetValueOrDefault("autotest", "") == "people";
-        _shade = Main.Args.GetValueOrDefault("autotest", "") == "shading";
+        _shade = Main.Args.GetValueOrDefault("autotest", "") == "shading"; _campFolk = Main.Args.GetValueOrDefault("autotest", "") == "campfolk";
         _gunsLook = Main.Args.GetValueOrDefault("autotest", "") == "gunlineup";
         _treesLook = Main.Args.GetValueOrDefault("autotest", "") == "treelineup";
         _looks = Main.Args.GetValueOrDefault("autotest", "") == "looks";
@@ -4225,6 +4310,12 @@ public sealed class Tests
         {
             if (ShadingTest(delta)) return;
             _shade = false;
+            Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
+        }
+        if (_campFolk)
+        {
+            if (CampFolkTest(delta)) return;
+            _campFolk = false;
             Log.Info("Test", "done"); _main.GetTree().Quit(0); return;
         }
         if (_people)

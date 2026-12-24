@@ -2681,3 +2681,17 @@ New exports from NoorArmory 7a38c34 and AvatarLab f71e110, which built what D158
 * **First-person arms** share the skin and cloth shader (`Shaders/FpArms.gdshader` includes it); only the slimming and cutting is their own.
 * **Cost:** forty people within 22 m, 13.0 ms a frame on the graphics card against 12.9 with plain materials (`--autotest=shading`). The slow unevenness is made
   per vertex to keep it so.
+
+## D166 — The camp's grown-ups are AvatarLab's (24 Dec; Tom: "The camp people")
+* **Who:** 24 chunky people written one by one (`tools/people/camp_people.json`): Tadeusz, Danuta, Jadwiga and Henryk as they were dressed before, and 20 allotment
+  folk (7 men, 7 women, 3 old of each). A camp gives everybody a body by their seed and age, and shares out the rarest first, so doubles only come when a kind runs out.
+* **Children stay brick:** AvatarLab makes adults only, on purpose, and we don't work round it. They stand out more now.
+* **Two skeletons, two files of clips** (AvatarLab's crowds): all men play `camp_clips_m`, all women `camp_clips_f`, 32 clips, instead of a set each. Size is a scale on
+  the person; walking clips play as fast as that person really goes. 512 px textures: its one-texture-for-all mode would lose the plaid and the knitting.
+* **In their hands:** the camp's own tools in AvatarLab's hand mount (`CampProps.Give`). Crates stay level between both hands; soup is a level bowl in the left hand and
+  bread in the right; mugs are half as big again, or the fist hides them.
+* **Skin under dungarees** is cut out by `avatarlab_finish.py`: it came through the cloth when a leg bent.
+* **Cost:** a camp of 24 to 28, 15.4 to 17.5 ms a frame on the graphics card against 15.4 to 17.4 with the brick people, and up to a quarter fewer draw calls. Some runs were held
+  at 66 ms by something outside the game, with either kind of people: compare only runs without that.
+* **Arriving:** the slowest of the 28 to appear takes 19 to 84 ms in the tests (which start inside the camp, so nothing is fetched ahead); a brick one took 580 to 1150.
+* `--autotest=campfolk` shows every clip with its tool; `--autotest=allotments` also measures and looks from among them.

@@ -104,6 +104,7 @@ public static class CampProps
                 case "can": s.Post(new Vector3(0, -0.28f, 0), 0.10f, 0.09f, 0.2f, new Color(0.25f, 0.42f, 0.36f), 10).Post(new Vector3(0.08f, -0.24f, 0), 0.022f, 0.016f, 0.24f, new Color(0.25f, 0.42f, 0.36f), 6, new Vector3(0, 0, -0.95f)).Box(new Vector3(0, -0.04f, 0), new Vector3(0.02f, 0.10f, 0.02f), Iron); break;
                 case "mug": s.Post(new Vector3(0, -0.05f, 0.03f), 0.038f, 0.042f, 0.09f, White, 10); break;
                 case "bowl": s.Post(new Vector3(0, -0.02f, 0.06f), 0.05f, 0.085f, 0.06f, White, 10); break;
+                case "bread": s.Ball(new Vector3(0, 0, 0.055f), new Vector3(0.045f, 0.05f, 0.04f), new Color(0.62f, 0.42f, 0.22f)); break;
                 case "ladle": s.Post(new Vector3(0, -0.5f, 0), 0.010f, 0.010f, 0.6f, Iron, 5).Ball(new Vector3(0.02f, -0.5f, 0), new Vector3(0.05f, 0.035f, 0.05f), Iron); break;
                 case "hammer": s.Post(new Vector3(0, -0.06f, 0), 0.013f, 0.013f, 0.3f, Pale, 6).Box(new Vector3(0, 0.24f, 0), new Vector3(0.12f, 0.035f, 0.035f), Iron); break;
                 case "axe": s.Post(new Vector3(0, -0.12f, 0), 0.016f, 0.016f, 0.62f, Pale, 6).Box(new Vector3(0.06f, 0.45f, 0), new Vector3(0.15f, 0.12f, 0.025f), Iron); break;
@@ -117,6 +118,51 @@ public static class CampProps
             Tools[id] = mesh = s.Mesh();
         }
         return new MeshInstance3D { Mesh = mesh };
+    }
+
+    /// <summary>How a tool sits in AvatarLab's hand mount (D166): there things run along +Y out of the thumb's side of the fist, edges and
+    /// spouts to +Z; the shovel and the ladle above hang down from the hand and are turned over. Cups are bigger than life, or a chunky fist
+    /// hides them.</summary>
+    private static Transform3D InSocket(string id) => id switch
+    {
+        "shovel" or "ladle" => new Transform3D(new Basis(Vector3.Right, MathF.PI), Vector3.Zero),
+        "axe" or "hammer" or "can" => new Transform3D(new Basis(Vector3.Up, -MathF.PI / 2), Vector3.Zero),
+        "mug" => new Transform3D(Basis.FromScale(Vector3.One * 1.5f), new Vector3(0, 0, 0.045f)),
+        _ => Transform3D.Identity,
+    };
+
+    /// <summary>Puts a tool in the hands of one of <see cref="CampPeople"/>. A crate goes level between both hands, a bowl level in the left
+    /// one with bread in the right; <see cref="Level"/> keeps them so while they move.</summary>
+    public static Node3D Give(Skeleton3D skel, string id)
+    {
+        if (id is "crate" or "bowl")
+        {
+            var held = new Node3D { Name = id };
+            held.AddChild(Tool(id));
+            if (id == "bowl") held.AddChild(Tool("bread"));
+            skel.AddChild(held);
+            Level(skel, held);
+            return held;
+        }
+        var bone = new BoneAttachment3D { BoneName = "hand_r_socket" };
+        skel.AddChild(bone);
+        var tool = Tool(id);
+        tool.Transform = InSocket(id);
+        bone.AddChild(tool);
+        return bone;
+    }
+
+    public static void Level(Skeleton3D skel, Node3D held)
+    {
+        int l = skel.FindBone("hand_l_socket"), r = skel.FindBone("hand_r_socket");
+        if (l < 0 || r < 0) return;
+        Transform3D left = skel.GetBoneGlobalPose(l), right = skel.GetBoneGlobalPose(r);
+        if (held.GetChildCount() == 1) held.GetChild<Node3D>(0).Position = (left.Origin + right.Origin) / 2 - new Vector3(0.22f, 0.02f, 0.10f);      // (where Tool draws its middle)
+        else
+        {
+            held.GetChild<Node3D>(0).Transform = new Transform3D(Basis.FromScale(Vector3.One * 1.3f), left.Origin + new Vector3(0, 0.07f, -0.03f));
+            held.GetChild<Node3D>(1).Transform = right;
+        }
     }
 
     // ---- vegetables ------------------------------------------------------------------------------------------------------------

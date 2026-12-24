@@ -64,6 +64,7 @@ godot --path . -- --map=mazowsze --views="68891:639700:60:0:-12;68891:639498:400
 * `--autotest=treelineup --trees=FOLDER` (with `--off=trees` and an open `--start=`) — every .glb in a folder loaded at run time, stood in a row with name, height and triangles, photographed four at a time (tree candidates, docs/TREES.md).
 * `--autotest=looks` — the survivor screen (D137): opened, three random survivors, Done, the dressed player photographed; your own look file put back.
 * `--autotest=shading` — AvatarLab's people and a brick one in a row, then each from close by, then what the shaders cost with a crowd of forty (D165); evening with `--hour=18`.
+* `--autotest=campfolk` — everything the camps' grown-ups do, with what they hold, eight at a time; then all 24 of them standing (D166).
 * `--autotest=people` — five of the bandits' BadCharacters bodies in a row on the street, each playing one of its own clips (walk, run, sprint, crouch; crawl, carry; talk, eat, sit), a shot of each set and a close-up (D129).
 * `--autotest=build` (add `--lang=pl` for Polish) — the four things you build: each placed with its ghost (red at the car first, then turned until it fits) and built with F; barricade boards cut only at the workbench; the crate opened and filled, half an hour of rain bottled, the barricade shot down; the containers file put back (D128).
 * `--autotest=takecar` — out of the car, take the nearest wreck if it runs (else why not), drive it, back to the old car (D99). With `--sb.wrecks.runners=1` every wreck runs.

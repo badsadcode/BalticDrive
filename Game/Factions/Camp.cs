@@ -30,7 +30,7 @@ public sealed partial class Camp : Node3D
         CampProps.Fetch();
         _prep ??= System.Threading.Tasks.Task.Run(() => CampProps.Prepare(Plan, World));
         var area = new LocalArea(_clans.Sim, Settlement!.Node, Most);
-        foreach (var n in area.Npcs) if (n.Role is not ("raider" or "monster")) Look(n).Look.Fetch();
+        foreach (var n in area.Npcs) if (n.Role is not ("raider" or "monster")) { var who = Look(n); if (who.Body is { } body) CampPeople.Fetch(body); else who.Look.Fetch(); }
     }
     /// <summary>Real people at most, before visitors.</summary>
     private const int Most = 24;
@@ -46,6 +46,8 @@ public sealed partial class Camp : Node3D
     /// <summary>Who has which place to stand or sit, and the hour each chose last.</summary>
     private readonly Dictionary<string, (double X, double Z)> _taken = new();
     private readonly Dictionary<string, int> _chose = new();
+    /// <summary>Who got which of <see cref="CampPeople"/>.</summary>
+    private readonly Dictionary<string, string> _bodies = new();
     private readonly Dictionary<string, double> _arrived = new();
     private readonly HashSet<string> _waved = new();
     private readonly HashSet<int> _dug = new();
@@ -168,20 +170,22 @@ public sealed partial class Camp : Node3D
     }
 
     /// <summary>Who somebody is and what they wear: written, or made up from their seed (the same every time).</summary>
-    private (string Name, string Title, string Age, PlayerLook Look, int Written) Look(LocalArea.Npc n)
+    private (string Name, string Title, string Age, PlayerLook Look, int Written, string? Body) Look(LocalArea.Npc n)
     {
         if (n.Person is { } pid && Settlement!.People.FirstOrDefault(p => p.Id == pid) is { } person && _clans.Written.FirstOrDefault(c => c.Settlement == _settlement && c.Name == person.Name) is { } cast)
-            return (cast.Name, cast.Title, cast.Age, cast.Look, cast.Role);
+            return (cast.Name, cast.Title, cast.Age, cast.Look, cast.Role, cast.Person);
         uint h = (uint)(long)n.Seed;
         string name = ClanLooks.Tidy(n.Name, out bool woman);
         string age = n.Role == "elder" ? "old" : n.Role == "child" ? "child" : Hash.F01(h * 7) < 0.3f ? "old" : "mid";
-        return (name, "", age, ClanLooks.Make(h, woman, age), -1);
+        string? body = null;
+        if (age != "child" && !_bodies.TryGetValue(n.Id, out body)) _bodies[n.Id] = body = CampPeople.Pick(h, woman, age, _bodies.Values);
+        return (name, "", age, ClanLooks.Make(h, woman, age), -1, body);
     }
 
     private Settler Make(LocalArea.Npc n)
     {
         var who = Look(n);
-        return new Settler(this, n.Id, who.Name, who.Title, n.Role, who.Age, who.Look) { Written = who.Written };
+        return new Settler(this, n.Id, who.Name, who.Title, n.Role, who.Age, who.Look, who.Body) { Written = who.Written };
     }
 
     // ---- the day ---------------------------------------------------------------------------------------------------------------

@@ -63,7 +63,7 @@ public sealed class ClanWorld
         public double HurtHour { get; set; } = -1e9;
     }
 
-    public sealed record Cast(string Settlement, int Role, string Name, string Title, string Age, OnFoot.PlayerLook Look);
+    public sealed record Cast(string Settlement, int Role, string Name, string Title, string Age, OnFoot.PlayerLook Look, string? Person);
 
     public readonly Simulation Sim;
     public readonly Dictionary<string, (double X, double Z)> Places = new();
@@ -88,7 +88,7 @@ public sealed class ClanWorld
             var look = new OnFoot.PlayerLook { Body = l.GetProperty("body").GetString()!, Face = l.GetProperty("face").GetInt32(), Skin = l.GetProperty("skin").GetString()!, Hair = l.GetProperty("hair").GetString()! };
             foreach (var w in l.GetProperty("wear").EnumerateObject())
                 look.Wear[w.Name] = new OnFoot.PlayerLook.Garment { Id = w.Value[0].GetString()!, Color = w.Value[1].GetString()!, Color2 = w.Value[2].GetString()! };
-            Written.Add(new Cast(c.GetProperty("settlement").GetString()!, c.GetProperty("role").GetInt32(), c.GetProperty("name").GetString()!, Lang.Pick(c, "title") ?? "", c.GetProperty("age").GetString()!, look));
+            Written.Add(new Cast(c.GetProperty("settlement").GetString()!, c.GetProperty("role").GetInt32(), c.GetProperty("name").GetString()!, Lang.Pick(c, "title") ?? "", c.GetProperty("age").GetString()!, look, c.TryGetProperty("person", out var body) ? body.GetString() : null));
         }
         Sim.On("*", Notice);
     }

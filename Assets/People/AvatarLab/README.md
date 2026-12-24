@@ -16,3 +16,13 @@ What they had in their hands was left out: the game gives them guns. Made by `to
 `tools/`, run `vite --port 5299`, then `electron tools/export_avatarlab.cjs OUTDIR`. Then `python tools/people/avatarlab_finish.py OUTDIR` here (D165). Import twice after a fresh clone.
 
 `masks/`: what each spot of the texture is, for `Shaders/People` (D164); made by `tools/people/avatarlab_masks.py`.
+
+## The camps' grown-ups (D166)
+
+`camp_*.glb`: 24 people of AvatarLab commit b675b39, listed in `tools/people/camp_people.json`, without clips of their own; `camp_clips_m.glb` and `camp_clips_f.glb` are
+the men's and the women's. Made in a copy of AvatarLab with four small changes: `src/core/crowd.ts` takes a given `list` of recipes, `src/export/crowd.ts` names files after them,
+`src/view/atlas.ts` also draws each spot's kind (into `window.kinds`), and `src/lab.ts` hands out `exportCrowd`, `frameRig`, `frameOf`, `ARCHETYPE` and `MATERIALS`. Then
+`electron tools/export_camp.cjs TOOLS_PEOPLE_FOLDER OUTDIR` and `python tools/people/avatarlab_finish.py OUTDIR` here.
+
+**Before exporting the fourteen above again:** from commit b675b39 on the same seeds give other clothes. Use f71e110.
+AvatarLab has since got the masks as an export option of its own (`masks: true`).

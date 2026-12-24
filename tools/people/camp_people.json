@@ -1,0 +1,31 @@
+{
+ "_about": "The grown-ups of the camps (D166), made with AvatarLab (tools/people/export_camp.cjs). seed: face and build; wear: AvatarLab garments, Part=material#colour; frame m or f. The first four are written people (GameData/factions/warsaw.json).",
+ "people": [
+  {"id":"camp_tadeusz","seed":11,"sex":"m","age":69,"weight":0.6,"skin":"#e3b594","hair":["short","#d8d4cc"],"beard":"moustache","wear":["sweater:Knit=knit#6a7a4a","trousers:Cloth=cotton#5a4e40","rubberboots:Rubber=rubber#3f5a3a","glasses","flatcap"],"cloth":["#6a7a4a"]},
+  {"id":"camp_danuta","seed":12,"sex":"f","age":66,"weight":0.62,"skin":"#ecc2a2","hair":["bun","#b9b2a8"],"wear":["blouse:Cloth=cotton#b86a5a","skirt:Cloth=cotton#4a5a6a","ridingboots","apron:Leather=cotton#d9cfb8","scarf:Knit=knit#d0a040"],"cloth":["#b86a5a"]},
+  {"id":"camp_jadwiga","seed":15,"sex":"f","age":71,"weight":0.45,"skin":"#e6ba9a","hair":["bun","#e6e2da"],"wear":["sweater:Knit=knit#8a7a8a","trousers:Cloth=cotton#4a4a4a","rubberboots:Rubber=rubber#2a2a2a","coat:Cloth=cotton#6a3a4a","glasses","fingerless"],"cloth":["#6a3a4a"]},
+  {"id":"camp_henryk","seed":16,"sex":"m","age":44,"weight":0.85,"skin":"#dda883","hair":["short","#4a3a2c"],"beard":"full","wear":["tshirt:Fabric=cotton#e8e2d4","cargo:Cloth=canvas#5a5a48","workboots","waistapron:Cloth=stripes#e4e2da#a8483a","scrubcap:Cloth=cotton#c04a3a"],"cloth":["#e8e2d4"]},
+
+  {"id":"camp_m1","seed":21,"sex":"m","age":52,"weight":0.55,"skin":"#d9a37c","hair":["receding","#5a4a3a"],"beard":"stubble","wear":["buttonshirt:Fabric=plaid#8a4a3a#2a2422","overalls:Denim=denim#3f5068","rubberboots:Rubber=rubber#3f5a3a","strawhat:Straw=linen#c9a862"]},
+  {"id":"camp_m2","seed":22,"sex":"m","age":29,"weight":0.4,"skin":"#e8bd9c","hair":["messy","#8a6a42"],"beard":"none","wear":["hoodie:Fabric=cotton#5a6a5a","jeans:Denim=denim#3f5068","workboots","gloves"]},
+  {"id":"camp_m3","seed":23,"sex":"m","age":38,"weight":0.65,"skin":"#dda883","hair":["short","#a85a30"],"beard":"full","wear":["nordicsweater","worktrousers:Cloth=canvas#5a4a34,tape=0","treadboots","beanie:Knit=knit#4a5a6a"]},
+  {"id":"camp_m4","seed":24,"sex":"m","age":47,"weight":0.8,"skin":"#c68f66","hair":["buzz","#2a221c"],"beard":"moustache","wear":["longsleeve:Fabric=stripes#d8d2c4#3a4a5a","trousers:Cloth=cotton#4a4438","workboots","pocketvest","cap"]},
+  {"id":"camp_m5","seed":25,"sex":"m","age":33,"weight":0.5,"skin":"#e3b594","hair":["sidepart","#3a2a1c"],"beard":"short","wear":["buttonshirt:Fabric=plaid#3a5a8a#23303f","jeans:Denim=denim#4a5a70","workboots","suspenders:Elastic=canvas#6b2a24"]},
+  {"id":"camp_m6","seed":26,"sex":"m","age":26,"weight":0.35,"skin":"#8a5a3c","hair":["curly","#1f1814"],"beard":"none","wear":["sweater:Knit=knit#b07a3a","cargo:Cloth=canvas#4a5048","sneakers","scarf:Knit=knit#5a3a3a"]},
+  {"id":"camp_m7","seed":27,"sex":"m","age":41,"weight":0.6,"skin":"#e8bd9c","hair":["short","#6a4a34"],"beard":"goatee","wear":["boilersuit:Cloth=cotton#4a5a6a","workboots","fingerless","beanie:Knit=knit#8a4a3a"]},
+  {"id":"camp_mo1","seed":28,"sex":"m","age":70,"weight":0.5,"skin":"#ecc2a2","hair":["receding","#c8c4bc"],"beard":"full","wear":["buttonshirt:Fabric=cotton#b8ae98","trousers:Cloth=cotton#4a4238","workboots","waistcoat","flatcap","glasses"]},
+  {"id":"camp_mo2","seed":29,"sex":"m","age":66,"weight":0.75,"skin":"#dda883","hair":["bald","#a8a298"],"beard":"moustache","wear":["sweater:Knit=knit#6a4a4a","trousers:Cloth=cotton#4a4a48","suspenders:Elastic=canvas#2a2a2c","rubberboots:Rubber=rubber#2a2c2e","buckethat"]},
+  {"id":"camp_mo3","seed":30,"sex":"m","age":74,"weight":0.42,"skin":"#e3b594","hair":["short","#e0dcd4"],"beard":"none","wear":["nordicsweater:Knit=nordic#4a5a4a","trousers:Cloth=cotton#5a5448","workboots","coat:Cloth=cotton#5a5044","ushanka"]},
+
+  {"id":"camp_f1","seed":31,"sex":"f","age":34,"weight":0.45,"skin":"#ecc2a2","hair":["braids","#c09a5a"],"wear":["buttonshirt:Fabric=plaid#a85a3a#3a2a24","overalls:Denim=denim#3f5068","rubberboots:Rubber=rubber#8a3a2e"]},
+  {"id":"camp_f2","seed":32,"sex":"f","age":27,"weight":0.35,"skin":"#e3b594","hair":["ponytail","#5a3a24"],"wear":["hoodie:Fabric=cotton#8a5a6a","jeans:Denim=denim#35455c","workboots","fingerless"]},
+  {"id":"camp_f3","seed":33,"sex":"f","age":45,"weight":0.7,"skin":"#dda883","hair":["bob","#7a3a24"],"wear":["sweater:Knit=knit#3f5f5a","skirt:Cloth=cotton#6a5a48","ridingboots","apron:Leather=cotton#8a9a86"]},
+  {"id":"camp_f4","seed":34,"sex":"f","age":39,"weight":0.5,"skin":"#c68f66","hair":["bun","#241c16"],"wear":["longsleeve:Fabric=cotton#b0884a","cargo:Cloth=canvas#4a5048","workboots","scrubcap:Cloth=cotton#a8483a"]},
+  {"id":"camp_f5","seed":35,"sex":"f","age":31,"weight":0.4,"skin":"#e8bd9c","hair":["long","#a85a30"],"wear":["nordicsweater:Knit=nordic#8a4a3a","jeans:Denim=denim#5a6472","ridingboots","beanie:Knit=knit#d0c4a8"]},
+  {"id":"camp_f6","seed":36,"sex":"f","age":24,"weight":0.4,"skin":"#7a4e34","hair":["afro","#1f1814"],"wear":["tshirt:Fabric=cotton#c8a850","overalls:Denim=denim#4a5a48","sneakers","jacket:Shell=denim#4a5a78"]},
+  {"id":"camp_f7","seed":37,"sex":"f","age":49,"weight":0.65,"skin":"#ecc2a2","hair":["short","#8a6a4a"],"wear":["boilersuit:Cloth=cotton#6f7a5a","workboots","gloves","headband"]},
+  {"id":"camp_fo1","seed":38,"sex":"f","age":68,"weight":0.7,"skin":"#e6ba9a","hair":["bun","#c8c4bc"],"wear":["sweater:Knit=knit#7a5a7a","skirt:Cloth=cotton#4a4448","rubberboots:Rubber=rubber#3f5a3a","apron:Leather=cotton#c8b8a0","glasses"]},
+  {"id":"camp_fo2","seed":39,"sex":"f","age":73,"weight":0.5,"skin":"#ecc2a2","hair":["short","#e6e2da"],"wear":["buttonshirt:Fabric=cotton#8a9ab0","trousers:Cloth=cotton#5a5248","workboots","parka:Shell=canvas#5a6a4a","scarf:Knit=knit#a8483a"]},
+  {"id":"camp_fo3","seed":40,"sex":"f","age":65,"weight":0.6,"skin":"#dda883","hair":["braids","#a8a298"],"wear":["longsleeve:Fabric=cotton#6a8a8a","overalls:Denim=denim#5a4a5a","rubberboots:Rubber=rubber#2a2c2e","strawhat:Straw=linen#c9a862","glasses"]}
+ ]
+}

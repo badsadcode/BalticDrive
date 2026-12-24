@@ -14,7 +14,7 @@ namespace BalticDrive.Factions;
 public sealed record Doing(string What, double X, double Z, float Yaw, string Clip, string? Prop = null, bool Inside = false, float Seat = 0);
 
 /// <summary>
-/// Somebody who lives in a camp (D150): a BadCharacters body in their own clothes, the same person every visit (BadFactions gives
+/// Somebody who lives in a camp (D150): one of <see cref="CampPeople"/> (D166; a child: a brick body in their own clothes), the same person every visit (BadFactions gives
 /// the id, name and role). Walks between places along the map's free ground, and does what <see cref="Camp"/> says. Can be
 /// talked to, bumped into, and, if you're that kind of person, shot.
 /// </summary>
@@ -37,6 +37,9 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
 
     private readonly Camp _camp;
     private readonly PlayerLook _look;
+    /// <summary>Which of <see cref="CampPeople"/> they are; null: dressed from the brick wardrobe.</summary>
+    public readonly string? Person;
+    private float _size = 1;
     private readonly List<(double X, double Z)> _path = new();
     private Task<List<(double X, double Z)>?>? _route;
     private double _wx, _wz;
@@ -49,11 +52,11 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
     private Vector3? _lookAt;
     private float _gesture;
 
-    public Settler(Camp camp, string id, string name, string title, string role, string age, PlayerLook look)
+    public Settler(Camp camp, string id, string name, string title, string role, string age, PlayerLook look, string? person)
     {
-        _camp = camp; Id = id; FullName = name; Title = title; Role = role; Age = age; _look = look;
+        _camp = camp; Id = id; FullName = name; Title = title; Role = role; Age = age; _look = look; Person = person;
         Child = role == "child";
-        _pace = (Age == "old" ? 0.85f : Child ? 1.5f : 1.25f) * (0.92f + 0.16f * Hash.F01(Hash.Of(id.Length, id[^1], 3)));
+        _pace = (Age == "old" ? 0.8f : Child ? 1.5f : 1.25f) * (0.92f + 0.16f * Hash.F01(Hash.Of(id.Length, id[^1], 3)));
         Name = "Settler";
         SyncToPhysics = false;
     }
@@ -71,6 +74,8 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.3f * tall, Height = 1.75f * tall }, Position = new Vector3(0, 0.88f * tall, 0) });
         var model = new Node3D { Name = "Model", RotationDegrees = new Vector3(0, 180, 0), Scale = Vector3.One * tall };
         AddChild(model);
+        if (Person != null) (_skel, _player, _size) = CampPeople.Build(model, Person);
+        if (_skel != null) { foreach (var mi in _skel.GetChildren().OfType<MeshInstance3D>()) mi.VisibilityRangeEnd = 190; return; }
         if (Body(_look.Body) is not { } scene) return;
         var root = scene.Instantiate<Node3D>();
         model.AddChild(root);
@@ -139,7 +144,7 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
         if (_path.Count > 0 && !Talking)
         {
             double dx = _path[0].X - _wx, dz = _path[0].Z - _wz, left = Math.Sqrt(dx * dx + dz * dz);
-            float step = (Hurry ? 4.2f : _pace) * dt;
+            float speed = Hurry ? 4.2f : Now?.Prop == "crate" ? MathF.Min(_pace, 0.95f) : _pace, step = speed * dt;
             if (left <= step + 0.03) { (_wx, _wz) = _path[0]; _path.RemoveAt(0); if (_path.Count == 0) Arrive(); }
             else
             {
@@ -152,7 +157,7 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
                     _wx += ex / e * (0.85 - e) - dz / left * side * step * 0.7; _wz += ez / e * (0.85 - e) + dx / left * side * step * 0.7;
                 }
                 Turn(CampPlan.YawTo(dx, dz), dt * 6);
-                Play(Hurry ? "Run" : Now?.Prop == "crate" ? "CarryBoxWalk" : Age == "old" ? "WalkOld" : Child ? "Run" : "WalkNatural");
+                Play(Hurry ? "Run" : Now?.Prop == "crate" ? "CarryBoxWalk" : Age == "old" ? "WalkOld" : Child ? "Run" : "WalkNatural", speed);
                 if (Now?.Prop == "crate") Hold("crate");
             }
         }
@@ -162,6 +167,7 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
             if ((_gesture -= dt) <= 0) Play(Now is { Seat: > 0 } && _path.Count == 0 ? Now.Clip : "Listen");
         }
         else if (Now is { } d) Turn(d.Yaw, dt * 5);
+        if (_propId is "crate" or "bowl" && Person != null && _prop != null && Visible && _player is { Active: true }) CampProps.Level(_skel!, _prop);
         Place(dt * 12);
     }
 
@@ -181,12 +187,13 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
 
     private static readonly HashSet<string> Once = new() { "Wave", "Talk", "Shrug", "Point", "ScratchHead", "Clap", "Yawn", "Stretch" };
 
-    private void Play(string clip, float speed = 1)
+    /// <param name="pace">For walking clips, how fast they really go (m/s): the feet keep up with it.</param>
+    private void Play(string clip, float pace = 0)
     {
         if (_player == null || _clip == clip && _player.IsPlaying()) return;
         if (!_player.HasAnimation(clip)) clip = "Idle";
         _player.GetAnimation(clip).LoopMode = Once.Contains(clip) ? Animation.LoopModeEnum.None : Animation.LoopModeEnum.Linear;
-        _player.Play(clip, 0.35, speed);
+        _player.Play(clip, 0.35, Person != null && pace > 0 && CampPeople.SpeedOf(clip) is var made and > 0 ? pace / (made * _size) : 1);
         _clip = clip;
     }
 
@@ -213,11 +220,15 @@ public sealed partial class Settler : AnimatableBody3D, IHittable
         _propId = prop ?? "";
         _prop?.QueueFree(); _prop = null;
         if (prop == null || _skel == null) return;
+        if (Person != null) { _prop = CampProps.Give(_skel, prop); return; }
         var bone = new BoneAttachment3D { BoneName = "RightHand" };
         _skel.AddChild(bone);
         bone.AddChild(CampProps.Tool(prop));
         _prop = bone;
     }
+
+    /// <summary>Where the body is (it falls away from where they stood).</summary>
+    public Vector3 Lies => _skel is { } s && s.FindBone("Hips") is var b and >= 0 ? s.ToGlobal(s.GetBoneGlobalPose(b).Origin) : GlobalPosition;
 
     // ---- if you're that kind of person ---------------------------------------------------------------------------------------
 
